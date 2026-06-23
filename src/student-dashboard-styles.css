@@ -1,0 +1,383 @@
+/* Student Dashboard Styles */
+.student-dashboard {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f0f2f5;
+  font-family: Roboto, Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #333;
+  font-size: 14px;
+  zoom: 1;
+}
+.sd-navbar {
+  flex-shrink: 0;
+  background: #fff;
+  color: #2563eb;
+  border-bottom: 1px solid #e8e8e8;
+}
+.sd-navbar-top {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 20px;
+  gap: 14px;
+}
+.sd-nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #2563eb;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sd-nav-logo svg { width: 22px; height: 22px; }
+.sd-nav-divider { width: 1px; height: 20px; background: rgba(37,99,235,.15); }
+.sd-nav-supervisor {
+  font-size: 12px;
+  color: rgba(37,99,235,.55);
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(37,99,235,.15);
+  white-space: nowrap;
+}
+.sd-nav-link {
+  font-size: 14px;
+  color: rgba(37,99,235,.78);
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  transition: background .2s;
+}
+.sd-nav-link:hover { background: rgba(37,99,235,.08); }
+.sd-nav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sd-nav-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(37,99,235,.65);
+  cursor: pointer;
+  transition: background .2s;
+  font-size: 16px;
+  background: none;
+  border: none;
+}
+.sd-nav-icon-btn:hover { background: rgba(37,99,235,.1); }
+.sd-nav-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 20px;
+  transition: background .2s;
+}
+.sd-nav-user:hover { background: rgba(37,99,235,.08); }
+.sd-nav-user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(37,99,235,.15);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+.sd-nav-user-name { font-size: 13px; }
+
+.sd-navbar-sub {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 20px;
+  background: rgba(37,99,235,.06);
+  font-size: 13px;
+  gap: 6px;
+}
+.sd-navbar-sub a { color: rgba(37,99,235,.65); text-decoration: none; }
+.sd-navbar-sub a:hover { color: #2563eb; }
+
+/* Body */
+.sd-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Main Content */
+.sd-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+
+/* Pinned Courses */
+.sd-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.sd-section-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.sd-join-btn {
+  height: 32px;
+  padding: 0 18px;
+  background: rgb(66, 133, 244);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity .2s;
+}
+.sd-join-btn:hover { opacity: .88; }
+
+.sd-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+@media (max-width: 1200px) { .sd-cards-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 768px) { .sd-cards-grid { grid-template-columns: 1fr; } }
+
+.sd-course-card {
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #f0f0f0;
+  transition: box-shadow .2s;
+}
+.sd-course-card:hover {
+  box-shadow: 0 4px 18px rgba(0,0,0,.08);
+}
+.sd-course-card-inner { padding: 22px 18px; display: flex; flex-direction: column; min-height: 260px; }
+.sd-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sd-card-semester {
+  font-size: 12px;
+  color: #999;
+  margin: 0;
+  flex: 1;
+}
+.sd-card-badge {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+.sd-card-badge.mixed { background: #e8f5e9; color: #2e7d32; }
+.sd-card-badge.student { background: #e3f2fd; color: #1565c0; }
+.sd-card-body h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #222;
+}
+.sd-card-info {
+  font-size: 12px;
+  color: #888;
+  margin: 0 0 4px;
+}
+.sd-card-divider { border: none; border-top: 1px solid #f0f0f0; margin: 10px 0 12px; width: 100%; }
+.sd-card-code {
+  font-size: 12px;
+  color: #2563eb;
+  margin: 0 0 8px;
+}
+.sd-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.sd-card-menu-wrap { position: relative; }
+.sd-card-menu-btn { background: none; border: none; color: #ccc; cursor: pointer; font-size: 20px; padding: 0 4px; line-height: 1; }
+.sd-card-menu-btn:hover { color: #666; }
+.sd-card-menu-dropdown { position: absolute; right: 0; top: 100%; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.1); z-index: 10; min-width: 100px; overflow: hidden; }
+.sd-card-menu-dropdown button { display: block; width: 100%; padding: 8px 14px; border: none; background: none; font-size: 13px; color: #555; cursor: pointer; text-align: left; }
+.sd-card-menu-dropdown button:hover { background: #f5f7fa; color: #e53e3e; }
+.sd-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sd-card-instructor {
+  font-size: 12px;
+  color: #aaa;
+}
+.sd-card-unpin {
+  font-size: 12px;
+  color: #ddd;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 0;
+  background: none;
+}
+.sd-card-unpin:hover { color: #888; }
+
+/* Tabs */
+.sd-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid #eee;
+  margin-bottom: 18px;
+}
+.sd-tab-btn {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #888;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all .2s;
+}
+.sd-tab-btn:hover { color: #444; }
+.sd-tab-btn.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+/* Course List Toolbar */
+.sd-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.sd-notice-text {
+  font-size: 13px;
+  color: #888;
+}
+.sd-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sd-archive-btn {
+  height: 30px;
+  padding: 0 14px;
+  background: #fff;
+  color: #666;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.sd-archive-btn:hover { border-color: #2563eb; color: #2563eb; }
+.sd-search-box {
+  width: 220px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  font-size: 12px;
+  outline: none;
+}
+.sd-search-box:focus { border-color: #2563eb; }
+
+/* Semester Blocks */
+.sd-semester-block {
+  margin-bottom: 18px;
+}
+.sd-semester-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  margin-bottom: 10px;
+}
+.sd-semester-header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #444;
+}
+.sd-toggle-btn {
+  font-size: 12px;
+  color: #2563eb;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Course Rows */
+.sd-course-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #f2f2f2;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  gap: 14px;
+  transition: box-shadow .2s;
+}
+.sd-course-row:hover {
+  box-shadow: 0 2px 10px rgba(0,0,0,.06);
+}
+.sd-row-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.sd-row-info {
+  flex: 1;
+  min-width: 0;
+}
+.sd-row-info h4 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #222;
+}
+.sd-row-info p {
+  margin: 0;
+  font-size: 12px;
+  color: #999;
+}
+.sd-row-code {
+  font-size: 12px;
+  color: #2563eb;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.sd-row-instructor {
+  font-size: 12px;
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .sd-main { padding: 14px; }
+  .sd-navbar-top { gap: 8px; }
+  .sd-nav-logo { font-size: 15px; }
+}

@@ -1,0 +1,87 @@
+.lanyard-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.lanyard-wrapper canvas {
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+/* ==================== 3D 翻转卡片容器 ==================== */
+.ai-flip-container {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 300px;
+  height: 300vh;
+  z-index: 9000;
+  perspective: 1200px;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  padding-top: 40px;
+  background: transparent;
+}
+
+.ai-flip-inner {
+  width: 260px;
+  height: 320px;
+  position: relative;
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.ai-flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+/* 正面：Lanyard 3D 卡片 */
+.ai-flip-front {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: auto;
+  cursor: grab;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* 背面：AI 聊天界面 —— 模拟卡片内嵌 */
+.ai-flip-back {
+  position: absolute;
+  top: 12%;
+  left: 12%;
+  bottom: 12%;
+  right: 12%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+  pointer-events: auto;
+  border-radius: 16px;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, #f9fbff 0%, #f0f6ff 100%);
+  padding: 5%;
+  box-sizing: border-box;
+}
+
+/* 背面内嵌聊天面板 */
+.ai-chat-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .ai-flip-inner {
+    width: 240px;
+    height: 300px;
+  }
+}

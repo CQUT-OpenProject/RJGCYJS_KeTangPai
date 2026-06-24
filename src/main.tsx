@@ -34,6 +34,11 @@ import {
 import "./styles.css";
 import "./student-dashboard-styles.css";
 import * as api from "./api";
+import TargetCursor from "./TargetCursor";
+import "./TargetCursor.css";
+import { Suspense, lazy } from "react";
+const Lanyard = lazy(() => import("./Lanyard"));
+import "./Lanyard.css";
 
 type Product = {
   chip: string;
@@ -158,45 +163,51 @@ function App() {
     };
   }, []);
 
+  let page: React.ReactNode;
+
   if (path === "/regist" || hash === "#/regist") {
-    return <RegisterPage />;
-  }
-
-  if (hash && hash.startsWith("#/teacher-course/")) {
-    return <TeacherCourseDetail />;
-  }
-
-  if (hash && hash.startsWith("#/course/")) {
-    return <StudentCourseDetail />;
-  }
-
-  if (path === "/teacher-dashboard" || hash === "#/teacher-dashboard") {
-    return <TeacherDashboard />;
-  }
-
-  if (path === "/student-dashboard" || hash === "#/student-dashboard") {
-    return <StudentDashboard />;
-  }
-
-  if (path === "/login" || hash === "#/login") {
-    return <LoginPage />;
+    page = <RegisterPage />;
+  } else if (hash && hash.startsWith("#/teacher-course/")) {
+    page = <TeacherCourseDetail />;
+  } else if (hash && hash.startsWith("#/course/")) {
+    page = <StudentCourseDetail />;
+  } else if (path === "/teacher-dashboard" || hash === "#/teacher-dashboard") {
+    page = <TeacherDashboard />;
+  } else if (path === "/student-dashboard" || hash === "#/student-dashboard") {
+    page = <StudentDashboard />;
+  } else if (path === "/login" || hash === "#/login") {
+    page = <LoginPage />;
+  } else {
+    page = (
+      <div className="site-shell">
+        <Header />
+        <main className="official-website">
+          <BackgroundDecor />
+          <Hero />
+          <Products />
+          <Blend />
+          <Wisdom />
+          <Mechanism />
+          <News />
+          <CTA />
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
   return (
-    <div className="site-shell">
-      <Header />
-      <main className="official-website">
-        <BackgroundDecor />
-        <Hero />
-        <Products />
-        <Blend />
-        <Wisdom />
-        <Mechanism />
-        <News />
-        <CTA />
-      </main>
-      <Footer />
-    </div>
+    <>
+      {page}
+      <TargetCursor
+        targetSelector="button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip"
+        spinDuration={3}
+        hideDefaultCursor={true}
+        parallaxOn={true}
+        cursorColor="#4f7cff"
+        cursorColorOnTarget="#6c5ce7"
+      />
+    </>
   );
 }
 
@@ -665,6 +676,136 @@ var courseData: CourseRecord[] = [
 
 
 
+// ===================== AI 辅助组件（3D 翻转卡片模式）=====================
+const QUICK_COMMANDS = [
+  { label: "批改作业", prompt: "请帮我批改作业", color: "#4f7cff" },
+  { label: "全班检查", prompt: "请帮我进行全班检查", color: "#8b5cf6" },
+  { label: "学情分析", prompt: "请帮我做学情分析", color: "#10b981" },
+  { label: "询问其他", prompt: "请帮我解答问题", color: "#f59e0b" },
+];
+
+function AiAssistant({ pageType, pageData }: { pageType: string; pageData: Record<string, unknown> }) {
+  const [flipped, setFlipped] = React.useState(false);
+  const [viewState, setViewState] = React.useState<"idle" | "chat">("idle");
+  const [input, setInput] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [messages, setMessages] = React.useState<api.AiMessage[]>([]);
+  const [expanded, setExpanded] = React.useState(false);
+  const [currentCmd, setCurrentCmd] = React.useState("");
+  const pointerDownRef = React.useRef<{ x: number; y: number } | null>(null);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    pointerDownRef.current = { x: e.clientX, y: e.clientY };
+  };
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!pointerDownRef.current) return;
+    const dx = e.clientX - pointerDownRef.current.x;
+    const dy = e.clientY - pointerDownRef.current.y;
+    if (Math.sqrt(dx * dx + dy * dy) < 5 && !flipped) setFlipped(true);
+    pointerDownRef.current = null;
+  };
+
+  const handleSend = async (text: string, historyOverride?: api.AiMessage[]) => {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+    const userMsg: api.AiMessage = { role: "user", content: trimmed, timestamp: new Date().toISOString() };
+    const base = historyOverride !== undefined ? historyOverride : messages;
+    const newHistory = [...base, userMsg];
+    setMessages(newHistory);
+    setInput("");
+    setLoading(true);
+    setExpanded(false);
+    try {
+      const res = await api.aiChat({ pageType, pageData, message: trimmed, history: newHistory });
+      setMessages((prev) => [...prev, { role: "assistant", content: res.data.reply, timestamp: new Date().toISOString() }]);
+    } catch {
+      setMessages((prev) => [...prev, { role: "assistant", content: "抱歉，AI 助手暂时不可用，请稍后再试。", timestamp: new Date().toISOString() }]);
+    } finally { setLoading(false); }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(input); }
+  };
+
+  const handleQuickCmd = (cmd: typeof QUICK_COMMANDS[number]) => {
+    setCurrentCmd(cmd.label);
+    setViewState("chat");
+    setMessages([]);
+    setExpanded(false);
+    handleSend(cmd.prompt, []);
+  };
+
+  const handleBack = () => {
+    if (viewState === "chat") {
+      setViewState("idle");
+      setCurrentCmd("");
+      setMessages([]);
+      setInput("");
+    } else {
+      setFlipped(false);
+    }
+  };
+
+  const lastReply = messages.length > 0 && messages[messages.length - 1].role === "assistant"
+    ? messages[messages.length - 1].content : "";
+  const needsExpand = lastReply.length > 80;
+
+  return (
+    <div className="ai-flip-container">
+      <div className={`ai-flip-inner ${flipped ? "flipped" : ""}`}>
+        <div className="ai-flip-front" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+          <Suspense fallback={<div style={{ padding: 20, textAlign: "center", color: "#999" }}>加载中…</div>}>
+            <Lanyard position={[0, 0, 2.5]} gravity={[0, -40, 0]} fov={32} frontImage="/assets/ai-assistant.png" imageFit="contain" lanyardWidth={6} />
+          </Suspense>
+        </div>
+        <div className="ai-flip-back">
+          <div className="ai-chat-inner">
+            <div className="ai-assistant-header">
+              <button className="ai-back-btn" onClick={handleBack}>←</button>
+              <span className="ai-chat-title">{currentCmd || "AI 智能助手"}</span>
+            </div>
+            {viewState === "idle" ? (
+              <div className="ai-idle-body">
+                <div className="ai-quick-grid">
+                  {QUICK_COMMANDS.map((cmd) => (
+                    <button key={cmd.label} className="ai-quick-btn" onClick={() => handleQuickCmd(cmd)}>
+                      <span className="ai-quick-back" style={{ background: `linear-gradient(135deg, ${cmd.color}, ${cmd.color}dd)` }}></span>
+                      <span className="ai-quick-front">
+                        <span className="ai-quick-text">{cmd.label}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="ai-chat-body">
+                  {lastReply && !loading && (
+                    <div className="ai-reply-card">
+                      <div className={`ai-reply-content ${expanded ? "expanded" : ""}`}>{lastReply}</div>
+                      {needsExpand && (
+                        <button className="ai-expand-btn" onClick={() => setExpanded(!expanded)}>
+                          {expanded ? "收起 ↑" : "展开 ↓"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {loading && <div className="ai-assistant-loading">AI 思考中<span>.</span><span>.</span><span>.</span></div>}
+                </div>
+                <div className="ai-assistant-input">
+                  <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown}
+                    placeholder="继续对话…" rows={1} />
+                  <button onClick={() => handleSend(input)} disabled={!input.trim() || loading}>发送</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StudentCourseDetail() {
   const hash = window.location.hash;
   const courseName = decodeURIComponent(hash.replace("#/course/", ""));
@@ -800,6 +941,7 @@ function StudentCourseDetail() {
           </section>
         </main>
       </div>
+      <AiAssistant pageType="student-course-detail" pageData={{ courseName: course.name, classInfo: course.classInfo, joinCode: course.joinCode, instructor: course.instructor, activeTab, contentMode }} />
     </div>
   );
 }
@@ -981,6 +1123,7 @@ function TeacherCourseDetail() {
           ))}
         </aside>
       </div>
+      <AiAssistant pageType="teacher-course-detail" pageData={{ courseName: course.name, classInfo: course.classInfo, joinCode: course.joinCode, instructor: course.instructor, activeTab, contentMode }} />
     </div>
   );
 }
@@ -1143,6 +1286,7 @@ function TeacherDashboard() {
           ))}
         </aside>
       </div>
+      <AiAssistant pageType="teacher-dashboard" pageData={{ activeTab, search, courses: teacherCourses.map(c => c.name) }} />
     </div>
   );
 }
@@ -1316,6 +1460,7 @@ function StudentDashboard() {
           ))}
         </aside>
       </div>
+      <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: pinnedCourses.map(c => c.name) }} />
     </div>
   );
 }

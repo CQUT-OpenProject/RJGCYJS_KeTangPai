@@ -362,3 +362,27 @@ export async function getNewsDetail(newsId: string): Promise<ApiResponse<NewsIte
 export async function getProducts(): Promise<ApiResponse<{ name: string; desc: string[]; tags: string[] }[]>> {
   return TODO("getProducts");
 }
+
+// ---------- AI 辅助模块 ----------
+
+export interface AiMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+}
+
+export interface AiChatParams {
+  pageType: string;
+  pageData: Record<string, unknown>;
+  message: string;
+  history: AiMessage[];
+}
+
+export interface AiChatResponse {
+  reply: string;
+  suggestions: string[];
+}
+
+export async function aiChat(params: AiChatParams): Promise<ApiResponse<AiChatResponse>> {
+  return TODO("aiChat");
+}

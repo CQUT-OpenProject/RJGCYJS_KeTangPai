@@ -1,5 +1,6 @@
 package com.xinke.auth.controller;
 
+import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.auth.dto.LoginRequest;
 import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
@@ -43,11 +44,13 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @SaCheckLogin
     public SuccessVO logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return authService.logout(authorization);
     }
 
     @GetMapping("/profile")
+    @SaCheckLogin
     public UserVO getProfile(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return authService.getProfile(authorization);
     }

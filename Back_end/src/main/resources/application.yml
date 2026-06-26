@@ -42,3 +42,14 @@ app:
     sms-code: ${AUTH_SMS_CODE:123456}
     sms-expire-minutes: ${AUTH_SMS_EXPIRE_MINUTES:5}
     token-ttl-hours: ${AUTH_TOKEN_TTL_HOURS:24}
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: ${AUTH_TOKEN_TTL_SECONDS:86400}
+  active-timeout: ${AUTH_TOKEN_ACTIVE_TIMEOUT:-1}
+  is-concurrent: true
+  is-share: false
+  is-read-header: true
+  is-read-body: false
+  is-read-cookie: false

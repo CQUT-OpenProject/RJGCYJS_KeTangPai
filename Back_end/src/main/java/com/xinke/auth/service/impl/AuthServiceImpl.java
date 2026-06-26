@@ -101,7 +101,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public SuccessVO logout(String authorization) {
-        authTokenService.parseBearerToken(authorization);
+        authTokenService.logout();
         return new SuccessVO(true);
     }
 

@@ -1,5 +1,8 @@
 package com.xinke.common.handler;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.response.ApiResponse;
@@ -20,6 +23,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ApiResponse<Void> handleBusinessException(BusinessException exception) {
         return ApiResponse.fail(exception.getCode(), exception.getMessage());
+    }
+
+    @ExceptionHandler(NotLoginException.class)
+    public ApiResponse<Void> handleNotLogin(NotLoginException exception) {
+        return ApiResponse.fail(ResponseCode.UNAUTHORIZED.getCode(), "未认证或Token已过期");
+    }
+
+    @ExceptionHandler({NotRoleException.class, NotPermissionException.class})
+    public ApiResponse<Void> handleSaTokenForbidden(RuntimeException exception) {
+        return ApiResponse.fail(ResponseCode.FORBIDDEN.getCode(), "无权限访问该接口");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

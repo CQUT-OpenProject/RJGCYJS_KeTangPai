@@ -1060,6 +1060,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   background: #fff;
   box-shadow: 0 24px 72px rgba(15, 23, 42, .22);
 }
+.td-create-dialog {
+  width: min(480px, 100%);
+}
 .td-join-head {
   height: 58px;
   display: flex;
@@ -1117,6 +1120,10 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .td-join-field input:focus {
   border-color: #4285f4;
   box-shadow: 0 0 0 3px rgba(66, 133, 244, .14);
+}
+.td-create-dialog .td-join-field input {
+  font-size: 14px;
+  text-transform: none;
 }
 .td-join-error {
   min-height: 38px;

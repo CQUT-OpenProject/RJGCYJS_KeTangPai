@@ -9,15 +9,24 @@ import {
   PenLine,
   Search,
   UsersRound,
+  X,
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import UserMenu from "../components/UserMenu";
+import { getErrorMessage } from "../utils/authForms";
 
 interface TeacherDashboardProps {
   showAiAssistant?: boolean;
   showAiNavigation?: boolean;
 }
+
+const initialCreateCourseForm: api.CreateCourseParams = {
+  name: "",
+  classInfo: "",
+  semester: "2025-2026 第二学期",
+  type: "teacher",
+};
 
 export default function TeacherDashboard({
   showAiAssistant = true,
@@ -29,6 +38,10 @@ export default function TeacherDashboard({
   const [teacherCourses, setTeacherCourses] = React.useState<api.Course[]>([]);
   const [loadingCourses, setLoadingCourses] = React.useState(false);
   const [courseError, setCourseError] = React.useState("");
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [createForm, setCreateForm] = React.useState<api.CreateCourseParams>(initialCreateCourseForm);
+  const [createLoading, setCreateLoading] = React.useState(false);
+  const [createError, setCreateError] = React.useState("");
   const menuItems = [
     { label: "我的课堂", active: true },
     { label: "备课区" },
@@ -101,6 +114,59 @@ export default function TeacherDashboard({
     setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
   };
 
+  const openCreateDialog = () => {
+    setCreateForm(initialCreateCourseForm);
+    setCreateError("");
+    setCreateOpen(true);
+  };
+
+  const closeCreateDialog = () => {
+    if (createLoading) return;
+    setCreateOpen(false);
+    setCreateError("");
+  };
+
+  const updateCreateForm = <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => {
+    setCreateForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const handleCreateCourse = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = createForm.name.trim();
+    const classInfo = createForm.classInfo.trim();
+    const semester = createForm.semester.trim();
+
+    if (!name) {
+      setCreateError("请输入课程名称");
+      return;
+    }
+    if (!semester) {
+      setCreateError("请输入学期");
+      return;
+    }
+
+    setCreateLoading(true);
+    setCreateError("");
+    try {
+      const res = await api.createCourse({
+        name,
+        classInfo,
+        semester,
+        type: "teacher",
+      });
+      setSearch("");
+      setCourseError("");
+      setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]);
+      setSemesters((current) => ({ ...current, [res.data.semester || "未设置学期"]: true }));
+      setCreateOpen(false);
+      setCreateForm(initialCreateCourseForm);
+    } catch (err) {
+      setCreateError(getErrorMessage(err, "创建课程失败"));
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
   return (
     <div className="teacher-dashboard teacher-dashboard-home">
       <header className="td-home-header">
@@ -134,9 +200,9 @@ export default function TeacherDashboard({
             <button
               className="td-home-create-btn"
               type="button"
-              onClick={() => api.createCourse({ name: "", classInfo: "", semester: "", type: "teacher" }).catch(() => {})}
+              onClick={openCreateDialog}
             >
-              + 创建/加入课程
+              + 创建课程
             </button>
           </div>
 
@@ -266,6 +332,96 @@ export default function TeacherDashboard({
       {showAiAssistant ? (
         <AiAssistant pageType="teacher-dashboard" pageData={{ activeTab, search, courses: teacherCourses.map((course) => course.name) }} />
       ) : null}
+      {createOpen ? (
+        <CreateCourseDialog
+          form={createForm}
+          loading={createLoading}
+          error={createError}
+          onChange={updateCreateForm}
+          onClose={closeCreateDialog}
+          onSubmit={handleCreateCourse}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function CreateCourseDialog({
+  form,
+  loading,
+  error,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  form: api.CreateCourseParams;
+  loading: boolean;
+  error: string;
+  onChange: <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => void;
+  onClose: () => void;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <div className="td-join-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        className="td-join-dialog td-create-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="td-create-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="td-join-head">
+          <h2 id="td-create-title">创建课程</h2>
+          <button className="td-join-close" type="button" aria-label="关闭" onClick={onClose} disabled={loading}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <form className="td-join-form" onSubmit={onSubmit}>
+          <label className="td-join-field">
+            <span>课程名称</span>
+            <input
+              value={form.name}
+              onChange={(event) => onChange("name", event.target.value)}
+              placeholder="请输入课程名称"
+              autoFocus
+              maxLength={120}
+              disabled={loading}
+            />
+          </label>
+
+          <label className="td-join-field">
+            <span>班级信息</span>
+            <input
+              value={form.classInfo}
+              onChange={(event) => onChange("classInfo", event.target.value)}
+              placeholder="请输入班级或课程说明"
+              maxLength={160}
+              disabled={loading}
+            />
+          </label>
+
+          <label className="td-join-field">
+            <span>学期</span>
+            <input
+              value={form.semester}
+              onChange={(event) => onChange("semester", event.target.value)}
+              placeholder="例如：2025-2026 第二学期"
+              maxLength={80}
+              disabled={loading}
+            />
+          </label>
+
+          {error ? <div className="td-join-error">{error}</div> : null}
+
+          <div className="td-join-actions">
+            <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
+            <button className="td-join-submit" type="submit" disabled={loading || !form.name.trim() || !form.semester.trim()}>
+              {loading ? "创建中..." : "创建课程"}
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

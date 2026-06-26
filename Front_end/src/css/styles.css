@@ -2591,6 +2591,14 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   color: #fff;
   border-color: #4f7cff;
 }
+.ai-chat-inner .ai-compact-suggestions {
+  padding: 6px 0 0;
+}
+.ai-chat-inner .ai-compact-suggestions .ai-suggestion-chip {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+}
 
 .ai-assistant-input {
   display: flex;

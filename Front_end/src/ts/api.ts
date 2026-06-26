@@ -611,5 +611,8 @@ export interface AiChatResponse {
 }
 
 export async function aiChat(params: AiChatParams): Promise<ApiResponse<AiChatResponse>> {
-  return TODO("aiChat");
+  return request("/ai/chat", {
+    method: "POST",
+    body: createJsonBody(params),
+  });
 }

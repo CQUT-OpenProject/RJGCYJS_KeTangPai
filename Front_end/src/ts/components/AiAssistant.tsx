@@ -24,6 +24,7 @@ export default function AiAssistant({
   const [input, setInput] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [messages, setMessages] = React.useState<api.AiMessage[]>([]);
+  const [suggestions, setSuggestions] = React.useState<string[]>([]);
   const [expanded, setExpanded] = React.useState(false);
   const [currentCmd, setCurrentCmd] = React.useState("");
   const pointerDownRef = React.useRef<{ x: number; y: number } | null>(null);
@@ -52,6 +53,7 @@ export default function AiAssistant({
     const newHistory = [...base, userMsg];
     setMessages(newHistory);
     setInput("");
+    setSuggestions([]);
     setLoading(true);
     setExpanded(false);
     try {
@@ -60,6 +62,7 @@ export default function AiAssistant({
         ...prev,
         { role: "assistant", content: res.data.reply, timestamp: new Date().toISOString() },
       ]);
+      setSuggestions(res.data.suggestions || []);
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -69,6 +72,7 @@ export default function AiAssistant({
           timestamp: new Date().toISOString(),
         },
       ]);
+      setSuggestions([]);
     } finally {
       setLoading(false);
     }
@@ -94,6 +98,7 @@ export default function AiAssistant({
       setViewState("idle");
       setCurrentCmd("");
       setMessages([]);
+      setSuggestions([]);
       setInput("");
     } else {
       setFlipped(false);
@@ -153,6 +158,15 @@ export default function AiAssistant({
                         <button className="ai-expand-btn" onClick={() => setExpanded(!expanded)}>
                           {expanded ? "收起 ↑" : "展开 ↓"}
                         </button>
+                      )}
+                      {suggestions.length > 0 && (
+                        <div className="ai-assistant-suggestions ai-compact-suggestions">
+                          {suggestions.map((suggestion) => (
+                            <button key={suggestion} className="ai-suggestion-chip" type="button" onClick={() => handleSend(suggestion)}>
+                              {suggestion}
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
                   )}

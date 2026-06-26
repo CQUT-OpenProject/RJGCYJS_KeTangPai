@@ -24,6 +24,7 @@ public class AnalyticsController {
         this.analyticsService = analyticsService;
     }
 
+    /** 查询指定课程的学情分析总览。 */
     @GetMapping("/{courseId}")
     @SaCheckLogin
     public AnalyticsVO analytics(
@@ -33,6 +34,7 @@ public class AnalyticsController {
         return analyticsService.analytics(authorization, courseId);
     }
 
+    /** 查询指定课程的成绩列表。 */
     @GetMapping("/{courseId}/grades")
     @SaCheckLogin
     public List<GradeVO> grades(
@@ -42,6 +44,7 @@ public class AnalyticsController {
         return analyticsService.grades(authorization, courseId);
     }
 
+    /** 查询指定课程的学习成就信息。 */
     @GetMapping("/{courseId}/achievement")
     @SaCheckLogin
     public AchievementVO achievement(
@@ -51,6 +54,7 @@ public class AnalyticsController {
         return analyticsService.achievement(authorization, courseId);
     }
 
+    /** 查询指定课程的课程介绍信息。 */
     @GetMapping("/{courseId}/introduction")
     @SaCheckLogin
     public CourseIntroductionVO introduction(
@@ -60,6 +64,7 @@ public class AnalyticsController {
         return analyticsService.introduction(authorization, courseId);
     }
 
+    /** 查询指定课程的知识图谱数据。 */
     @GetMapping("/{courseId}/knowledge-graph")
     @SaCheckLogin
     public KnowledgeGraphVO knowledgeGraph(

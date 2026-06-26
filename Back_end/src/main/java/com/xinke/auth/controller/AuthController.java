@@ -28,33 +28,39 @@ public class AuthController {
         this.authService = authService;
     }
 
+    /** 用户登录并获取访问令牌。 */
     @PostMapping("/login")
     public LoginVO login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 
+    /** 注册新的教师或学生账号。 */
     @PostMapping("/register")
     public SuccessVO register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
+    /** 发送短信验证码。 */
     @PostMapping("/sms/send")
     public SmsSendVO sendSms(@Valid @RequestBody SendSmsRequest request) {
         return authService.sendSms(request);
     }
 
+    /** 当前登录用户退出登录。 */
     @PostMapping("/logout")
     @SaCheckLogin
     public SuccessVO logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return authService.logout(authorization);
     }
 
+    /** 获取当前登录用户的个人资料。 */
     @GetMapping("/profile")
     @SaCheckLogin
     public UserVO getProfile(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return authService.getProfile(authorization);
     }
 
+    /** 通过验证码重置账号密码。 */
     @PostMapping("/password/reset")
     public SuccessVO resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         return authService.resetPassword(request);

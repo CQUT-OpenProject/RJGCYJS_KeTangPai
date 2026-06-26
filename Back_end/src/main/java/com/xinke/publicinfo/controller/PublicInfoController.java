@@ -21,6 +21,7 @@ public class PublicInfoController {
         this.publicInfoService = publicInfoService;
     }
 
+    /** 分页查询公开新闻列表。 */
     @GetMapping("/news")
     public PageResponse<NewsVO> news(
             @RequestParam(defaultValue = "1") int page,
@@ -29,11 +30,13 @@ public class PublicInfoController {
         return publicInfoService.news(page, pageSize);
     }
 
+    /** 查询公开新闻详情。 */
     @GetMapping("/news/{newsId}")
     public NewsVO newsDetail(@PathVariable String newsId) {
         return publicInfoService.newsDetail(newsId);
     }
 
+    /** 查询公开产品信息列表。 */
     @GetMapping("/products")
     public List<ProductVO> products() {
         return publicInfoService.products();

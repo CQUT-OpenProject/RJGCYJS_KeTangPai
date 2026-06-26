@@ -21,6 +21,7 @@ public class AiController {
         this.aiService = aiService;
     }
 
+    /** 发起 AI 对话并返回本轮回复。 */
     @PostMapping("/chat")
     @SaCheckLogin
     public AiChatVO chat(

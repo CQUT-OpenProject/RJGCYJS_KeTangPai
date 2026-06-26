@@ -42,6 +42,7 @@ public class CourseController {
         this.courseService = courseService;
     }
 
+    /** 教师创建新课程。 */
     @PostMapping("/create")
     @SaCheckRole("teacher")
     public CourseVO createCourse(
@@ -51,6 +52,7 @@ public class CourseController {
         return courseService.createCourse(authorization, request);
     }
 
+    /** 学生通过邀请码加入课程。 */
     @PostMapping("/join")
     @SaCheckRole("student")
     public JoinCourseVO joinCourse(
@@ -60,6 +62,7 @@ public class CourseController {
         return courseService.joinCourse(authorization, request);
     }
 
+    /** 查询教师正在教学的课程列表。 */
     @GetMapping("/teaching")
     @SaCheckRole("teacher")
     public PageResponse<CourseVO> teaching(
@@ -71,6 +74,7 @@ public class CourseController {
         return courseService.listTeachingCourses(authorization, page, pageSize, search);
     }
 
+    /** 查询学生正在学习的课程列表。 */
     @GetMapping("/learning")
     @SaCheckRole("student")
     public PageResponse<CourseVO> learning(
@@ -82,6 +86,7 @@ public class CourseController {
         return courseService.listLearningCourses(authorization, page, pageSize, search);
     }
 
+    /** 查询当前用户协助管理的课程列表。 */
     @GetMapping("/assisting")
     @SaCheckLogin
     public PageResponse<CourseVO> assisting(
@@ -93,6 +98,7 @@ public class CourseController {
         return courseService.listAssistingCourses(authorization, page, pageSize, search);
     }
 
+    /** 查询当前用户置顶的课程列表。 */
     @GetMapping("/pinned")
     @SaCheckLogin
     public PageResponse<CourseVO> pinned(
@@ -104,6 +110,7 @@ public class CourseController {
         return courseService.listPinnedCourses(authorization, page, pageSize, search);
     }
 
+    /** 查询当前用户归档的课程列表。 */
     @GetMapping("/archived")
     @SaCheckLogin
     public PageResponse<CourseVO> archived(
@@ -115,6 +122,7 @@ public class CourseController {
         return courseService.listArchivedCourses(authorization, page, pageSize, search);
     }
 
+    /** 查询指定课程详情。 */
     @GetMapping("/{courseId}")
     @SaCheckLogin
     public CourseDetailVO detail(
@@ -124,6 +132,7 @@ public class CourseController {
         return courseService.getCourseDetail(authorization, courseId);
     }
 
+    /** 教师更新指定课程信息。 */
     @PutMapping("/{courseId}")
     @SaCheckRole("teacher")
     public CourseVO update(
@@ -134,6 +143,7 @@ public class CourseController {
         return courseService.updateCourse(authorization, courseId, request);
     }
 
+    /** 设置或取消当前用户对指定课程的置顶。 */
     @PutMapping("/{courseId}/pin")
     @SaCheckLogin
     public SuccessVO pin(
@@ -144,6 +154,7 @@ public class CourseController {
         return courseService.togglePin(authorization, courseId, request);
     }
 
+    /** 教师归档指定课程。 */
     @PutMapping("/{courseId}/archive")
     @SaCheckRole("teacher")
     public SuccessVO archive(
@@ -153,6 +164,7 @@ public class CourseController {
         return courseService.archiveCourse(authorization, courseId);
     }
 
+    /** 查询指定课程的成员列表。 */
     @GetMapping("/{courseId}/members")
     @SaCheckLogin
     public List<MemberVO> members(
@@ -162,6 +174,7 @@ public class CourseController {
         return courseService.listMembers(authorization, courseId);
     }
 
+    /** 保存当前用户的课程排序。 */
     @PutMapping("/sort")
     @SaCheckLogin
     public SuccessVO sort(
@@ -171,6 +184,7 @@ public class CourseController {
         return courseService.sortCourses(authorization, request);
     }
 
+    /** 查询指定课程的动态列表。 */
     @GetMapping("/{courseId}/activities")
     @SaCheckLogin
     public List<ActivityVO> activities(
@@ -180,6 +194,7 @@ public class CourseController {
         return courseService.listActivities(authorization, courseId);
     }
 
+    /** 教师为指定课程新增章节。 */
     @PostMapping("/{courseId}/chapters")
     @SaCheckRole("teacher")
     public IdVO addChapter(
@@ -190,6 +205,7 @@ public class CourseController {
         return courseService.addChapter(authorization, courseId, request);
     }
 
+    /** 教师为指定课程新增内容资源。 */
     @PostMapping("/{courseId}/contents")
     @SaCheckRole("teacher")
     public IdVO addContent(
@@ -200,6 +216,7 @@ public class CourseController {
         return courseService.addContent(authorization, courseId, request);
     }
 
+    /** 查询指定课程的日历事件。 */
     @GetMapping("/{courseId}/calendar")
     @SaCheckLogin
     public List<CalendarEventVO> calendar(
@@ -209,6 +226,7 @@ public class CourseController {
         return courseService.listCalendar(authorization, courseId);
     }
 
+    /** 生成指定课程的课程包。 */
     @PostMapping("/{courseId}/package")
     @SaCheckLogin
     public CoursePackageVO createPackage(

@@ -33,6 +33,7 @@ public class ClassroomController {
         this.classroomService = classroomService;
     }
 
+    /** 教师发起一节课堂。 */
     @PostMapping("/start")
     @SaCheckRole("teacher")
     public ClassStartVO start(
@@ -42,6 +43,7 @@ public class ClassroomController {
         return classroomService.start(authorization, request);
     }
 
+    /** 教师发布指定课程的课堂签到。 */
     @PostMapping("/{courseId}/attendance")
     @SaCheckRole("teacher")
     public AttendanceVO attendance(
@@ -52,6 +54,7 @@ public class ClassroomController {
         return classroomService.attendance(authorization, courseId, request);
     }
 
+    /** 教师发布指定课程的课堂提问。 */
     @PostMapping("/{courseId}/question")
     @SaCheckRole("teacher")
     public QuestionVO question(
@@ -62,6 +65,7 @@ public class ClassroomController {
         return classroomService.question(authorization, courseId, request);
     }
 
+    /** 教师发布指定课程的抢答活动。 */
     @PostMapping("/{courseId}/rush")
     @SaCheckRole("teacher")
     public RushVO rush(
@@ -72,6 +76,7 @@ public class ClassroomController {
         return classroomService.rush(authorization, courseId, request);
     }
 
+    /** 查询指定课程的课堂黑板内容。 */
     @GetMapping("/{courseId}/blackboard")
     @SaCheckLogin
     public BlackboardVO blackboard(
@@ -81,6 +86,7 @@ public class ClassroomController {
         return classroomService.blackboard(authorization, courseId);
     }
 
+    /** 教师创建指定课程的直播入口。 */
     @PostMapping("/{courseId}/live")
     @SaCheckRole("teacher")
     public LiveVO live(
@@ -90,6 +96,7 @@ public class ClassroomController {
         return classroomService.live(authorization, courseId);
     }
 
+    /** 教师生成指定课程的课堂录制记录。 */
     @PostMapping("/{courseId}/record")
     @SaCheckRole("teacher")
     public RecordVO record(

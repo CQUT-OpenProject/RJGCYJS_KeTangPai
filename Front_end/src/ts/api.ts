@@ -17,6 +17,7 @@ export interface ApiResponse<T> {
 
 export interface User {
   id: string;
+  account?: string;
   name: string;
   role: "teacher" | "student";
   avatar: string;

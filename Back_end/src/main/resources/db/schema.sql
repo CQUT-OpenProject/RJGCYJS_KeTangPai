@@ -15,6 +15,7 @@ CREATE TABLE users (
   PRIMARY KEY (id),
   UNIQUE KEY uk_users_account (account),
   UNIQUE KEY uk_users_phone (phone),
+  UNIQUE KEY uk_users_email (email),
   KEY idx_users_role (role),
   KEY idx_users_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户表';

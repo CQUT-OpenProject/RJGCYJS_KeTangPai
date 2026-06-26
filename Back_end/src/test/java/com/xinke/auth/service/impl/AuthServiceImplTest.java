@@ -2,8 +2,10 @@ package com.xinke.auth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.SendSmsRequest;
 import com.xinke.auth.entity.SmsCode;
+import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.SmsCodeMapper;
 import com.xinke.auth.mapper.UserMapper;
 import com.xinke.auth.service.ImageCaptchaService;
@@ -81,10 +83,52 @@ class AuthServiceImplTest {
                 .hasMessageContaining("验证码发送过于频繁");
     }
 
+    @Test
+    void registerStoresEmailAccountAsEmailOnly() {
+        when(userMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(userMapper.insert(any(User.class))).thenReturn(1);
+
+        authService.register(registerRequest("student@example.com"));
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).insert(userCaptor.capture());
+        User savedUser = userCaptor.getValue();
+        assertThat(savedUser.getAccount()).isEqualTo("student@example.com");
+        assertThat(savedUser.getEmail()).isEqualTo("student@example.com");
+        assertThat(savedUser.getPhone()).isNull();
+    }
+
+    @Test
+    void registerStoresPhoneAccountAsPhoneOnly() {
+        when(userMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(0L);
+        when(userMapper.insert(any(User.class))).thenReturn(1);
+
+        authService.register(registerRequest("13800138000"));
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).insert(userCaptor.capture());
+        User savedUser = userCaptor.getValue();
+        assertThat(savedUser.getAccount()).isEqualTo("13800138000");
+        assertThat(savedUser.getPhone()).isEqualTo("13800138000");
+        assertThat(savedUser.getEmail()).isNull();
+    }
+
     private SendSmsRequest sendSmsRequest() {
         SendSmsRequest request = new SendSmsRequest();
         request.setPhone("13800138000");
         request.setType("login");
+        return request;
+    }
+
+    private RegisterRequest registerRequest(String account) {
+        RegisterRequest request = new RegisterRequest();
+        request.setAccount(account);
+        request.setPassword("password123");
+        request.setRole("student");
+        request.setName("张三");
+        request.setSchool("新科大学");
+        request.setCaptchaId("captcha-id");
+        request.setCaptchaCode("ABCD");
         return request;
     }
 }

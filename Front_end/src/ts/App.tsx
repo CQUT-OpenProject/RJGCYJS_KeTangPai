@@ -7,6 +7,7 @@ import StudentCourseDetail from "./pages/StudentCourseDetail";
 import StudentDashboard from "./pages/StudentDashboard";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import UserSettingPage from "./pages/UserSettingPage";
 import * as api from "./api";
 import { getUiFeatureConfig, loadUiFeatureConfig, type FeatureConfig } from "./config/uiFeatureConfig";
 
@@ -19,6 +20,7 @@ export default function App() {
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
   const hashTeacherDashboard = hash === "#/teacher-dashboard" || path === "/teacher-dashboard";
   const hashStudentDashboard = hash === "#/student-dashboard" || path === "/student-dashboard";
+  const hashUserSetting = hash === "#/main/UserSetting" || path === "/main/UserSetting";
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -74,6 +76,8 @@ export default function App() {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
   } else if (hash && hash.startsWith("#/course/")) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
+  } else if (hashUserSetting) {
+    page = <UserSettingPage />;
   } else if (hashTeacherDashboard || hashStudentDashboard) {
     page =
       resolvedDashboardRole === "teacher" ? (

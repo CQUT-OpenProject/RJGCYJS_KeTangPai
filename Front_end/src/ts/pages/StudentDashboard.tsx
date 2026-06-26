@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import UserMenu from "../components/UserMenu";
 import { studentCourseData } from "../data/courses";
 import type { CourseRecord } from "../types/course";
 
@@ -69,9 +70,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
             <button className="td-home-icon-circle" type="button" aria-label="通知" onClick={() => api.getNotifications().catch(() => {})}>
               <Bell size={18} />
             </button>
-            <button className="td-home-avatar" type="button" aria-label="个人中心" onClick={() => api.getProfile().catch(() => {})}>
-              <img src="/assets/teacher-avatar.png" alt="学生头像" />
-            </button>
+            <UserMenu avatarSrc="/assets/teacher-avatar.png" avatarAlt="学生头像" />
           </div>
         </div>
       </header>

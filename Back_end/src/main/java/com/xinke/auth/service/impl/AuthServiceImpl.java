@@ -35,6 +35,8 @@ import org.springframework.util.StringUtils;
 public class AuthServiceImpl implements AuthService {
 
     private static final String ACTIVE_STATUS = "active";
+    private static final String EMAIL_REGEXP = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
+    private static final String PHONE_REGEXP = "^1[3-9]\\d{9}$";
 
     private final UserMapper userMapper;
     private final SmsCodeMapper smsCodeMapper;
@@ -71,18 +73,23 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO register(RegisterRequest request) {
-        ensureAccountAvailable(request.getAccount());
+        String account = request.getAccount().trim();
+        ensureAccountAvailable(account);
         imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
 
         LocalDateTime now = DateTimeUtils.now();
         User user = new User();
         user.setId(IdUtils.uuid());
-        user.setAccount(request.getAccount());
-        user.setPasswordHash(PasswordUtils.hash(request.getAccount(), request.getPassword()));
+        user.setAccount(account);
+        user.setPasswordHash(PasswordUtils.hash(account, request.getPassword()));
         user.setRole(request.getRole());
         user.setName(request.getName());
         user.setSchool(request.getSchool());
-        user.setPhone(request.getAccount());
+        if (isPhone(account)) {
+            user.setPhone(account);
+        } else if (isEmail(account)) {
+            user.setEmail(account);
+        }
         user.setStatus(ACTIVE_STATUS);
         user.setDeleted(0);
         user.setCreatedAt(now);
@@ -138,7 +145,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO resetPassword(ResetPasswordRequest request) {
-        User user = findByAccountOrPhone(request.getAccount());
+        User user = findByAccountOrPhoneOrEmail(request.getAccount());
         if (user == null) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
         }
@@ -154,7 +161,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "账号和密码不能为空");
         }
         imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
-        User user = findByAccountOrPhone(request.getAccount());
+        User user = findByAccountOrPhoneOrEmail(request.getAccount());
         if (user == null) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
         }
@@ -169,7 +176,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "手机号和验证码不能为空");
         }
         verifySmsCode(request.getPhone(), request.getCode(), "login");
-        User user = findByAccountOrPhone(request.getPhone());
+        User user = findByAccountOrPhoneOrEmail(request.getPhone());
         if (user == null) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
         }
@@ -178,27 +185,43 @@ public class AuthServiceImpl implements AuthService {
 
     private User loginByWechat(LoginRequest request) {
         String account = StringUtils.hasText(request.getAccount()) ? request.getAccount() : "wechat_guest";
-        User user = findByAccountOrPhone(account);
+        User user = findByAccountOrPhoneOrEmail(account);
         if (user != null) {
             return user;
         }
         throw new BusinessException(ResponseCode.NOT_FOUND, "第三方账号未绑定");
     }
 
-    private User findByAccountOrPhone(String account) {
+    private User findByAccountOrPhoneOrEmail(String account) {
+        String normalizedAccount = account == null ? "" : account.trim();
+        if (!StringUtils.hasText(normalizedAccount)) {
+            return null;
+        }
         return userMapper.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getDeleted, 0)
-                .and(wrapper -> wrapper.eq(User::getAccount, account).or().eq(User::getPhone, account))
+                .and(wrapper -> wrapper.eq(User::getAccount, normalizedAccount)
+                        .or().eq(User::getPhone, normalizedAccount)
+                        .or().eq(User::getEmail, normalizedAccount))
                 .last("LIMIT 1"));
     }
 
     private void ensureAccountAvailable(String account) {
         Long count = userMapper.selectCount(new LambdaQueryWrapper<User>()
                 .eq(User::getDeleted, 0)
-                .and(wrapper -> wrapper.eq(User::getAccount, account).or().eq(User::getPhone, account)));
+                .and(wrapper -> wrapper.eq(User::getAccount, account)
+                        .or().eq(User::getPhone, account)
+                        .or().eq(User::getEmail, account)));
         if (count != null && count > 0) {
-            throw new BusinessException(ResponseCode.CONFLICT, "账号或手机号已存在");
+            throw new BusinessException(ResponseCode.CONFLICT, "账号、手机号或邮箱已存在");
         }
+    }
+
+    private boolean isPhone(String account) {
+        return account != null && account.matches(PHONE_REGEXP);
+    }
+
+    private boolean isEmail(String account) {
+        return account != null && account.matches(EMAIL_REGEXP);
     }
 
     private void verifySmsCode(String phone, String code, String type) {

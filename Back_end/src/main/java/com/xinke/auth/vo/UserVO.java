@@ -5,6 +5,7 @@ import com.xinke.auth.entity.User;
 public class UserVO {
 
     private String id;
+    private String account;
     private String name;
     private String role;
     private String avatar;
@@ -15,6 +16,7 @@ public class UserVO {
     public static UserVO from(User user) {
         UserVO vo = new UserVO();
         vo.setId(user.getId());
+        vo.setAccount(user.getAccount());
         vo.setName(user.getName());
         vo.setRole(user.getRole());
         vo.setAvatar(user.getAvatar());
@@ -30,6 +32,14 @@ public class UserVO {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getAccount() {
+        return account;
+    }
+
+    public void setAccount(String account) {
+        this.account = account;
     }
 
     public String getName() {

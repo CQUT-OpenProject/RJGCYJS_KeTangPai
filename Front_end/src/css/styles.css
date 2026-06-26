@@ -1144,6 +1144,10 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   color: #8b949e;
   font-size: 14px;
 }
+.td-home-load-state {
+  min-height: 280px;
+  justify-content: center;
+}
 .td-home-rail {
   position: fixed;
   right: 20px;
@@ -1336,6 +1340,26 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   width: min(1224px, calc(100vw - 32px));
   margin: 32px auto 0;
   position: relative;
+}
+.teacher-course-state {
+  min-height: 360px;
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  padding: 60px;
+  border: 1px solid #e1e7f0;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+}
+.teacher-course-state h2 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 20px;
+}
+.teacher-course-state a {
+  color: #3f6ed3;
+  font-size: 14px;
 }
 .teacher-course-hero {
   border-radius: 8px;
@@ -1537,6 +1561,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   border-radius: 50%;
   background: #eef0f4;
 }
+.teacher-course-card-avatar svg {
+  color: #3f6ed3;
+}
 .teacher-course-card-copy {
   min-width: 0;
   display: grid;
@@ -1551,6 +1578,41 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .teacher-course-card-line.title { width: min(300px, 56vw); height: 20px; }
 .teacher-course-card-line.meta { width: min(152px, 32vw); height: 16px; }
 .teacher-course-card-line.detail { width: min(192px, 44vw); height: 16px; }
+.teacher-course-activity-row {
+  align-items: center;
+}
+.teacher-course-activity-row .teacher-course-card-avatar {
+  display: grid;
+  place-items: center;
+  background: #eef4ff;
+}
+.teacher-course-activity-title {
+  color: #202124;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.teacher-course-activity-meta {
+  color: #7b8591;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.teacher-course-activity-detail {
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.teacher-course-empty-state {
+  min-height: 160px;
+  display: grid;
+  place-items: center;
+  padding: 36px;
+  border: 1px dashed #d5deeb;
+  border-radius: 6px;
+  background: #fff;
+  color: #7b8591;
+  font-size: 14px;
+}
 .teacher-course-floating-tools {
   position: fixed;
   right: max(12px, calc((100vw - 1224px) / 2 - 56px));

@@ -1,5 +1,5 @@
 import React from "react";
-import { Bell, BookOpen, Menu, Search } from "lucide-react";
+import { Bell, BookOpen, Menu } from "lucide-react";
 import * as api from "../api";
 import UserMenu from "../components/UserMenu";
 
@@ -10,52 +10,57 @@ type SettingRow = {
   value: React.ReactNode;
 };
 
-const fallbackUser: api.User = {
-  id: "ktp21849547",
-  name: "课堂派用户",
-  role: "student",
-  avatar: "/assets/teacher-avatar.png",
-  school: "未完善",
-  phone: "",
-  email: "",
-};
+const defaultAvatar = "/assets/teacher-avatar.png";
 
 export default function UserSettingPage() {
   const [activeTab, setActiveTab] = React.useState<SettingTab>("account");
-  const [user, setUser] = React.useState<api.User>(() => api.getAuthUser() || fallbackUser);
+  const [user, setUser] = React.useState<api.User | null>(() => api.getAuthUser());
 
   React.useEffect(() => {
+    let ignore = false;
+
     api.getProfile()
       .then((res) => {
+        if (ignore) return;
         setUser(res.data);
         api.updateAuthUser(res.data);
       })
       .catch(() => {});
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  const userName = user.name || "课堂派用户";
-  const avatar = user.avatar || "/assets/teacher-avatar.png";
-  const roleText = user.role === "teacher" ? "教师" : "学生";
+  const account = textValue(user?.account) || textValue(user?.id);
+  const userName = textValue(user?.name);
+  const profileName = userName || account;
+  const avatar = textValue(user?.avatar) || defaultAvatar;
+  const roleText = getRoleText(user?.role);
+  const loginContact = getLoginContact(user);
   const accountRows: SettingRow[] = [
-    { label: "账号", value: user.id || "未完善" },
+    { label: "账号", value: account },
     {
       label: "所属角色",
       value: (
         <span className="usp-row-value-inline">
           <span>{roleText}</span>
-          <button type="button">去设置</button>
+          {roleText && <button type="button">去设置</button>}
         </span>
       ),
     },
     {
-      label: "手机号",
+      label: loginContact.label,
       value: (
         <span className="usp-row-value-inline">
-          <span>{user.phone || "未完善"}</span>
-          <span className="usp-row-actions">
-            <button type="button">更换手机号</button>
-            <button type="button">解绑</button>
-          </span>
+          <span>{loginContact.value}</span>
+          {loginContact.actions.length > 0 && (
+            <span className="usp-row-actions">
+              {loginContact.actions.map((action) => (
+                <button type="button" key={action}>{action}</button>
+              ))}
+            </span>
+          )}
         </span>
       ),
     },
@@ -71,21 +76,21 @@ export default function UserSettingPage() {
   ];
   const profileRows: SettingRow[] = [
     { label: "姓名", value: userName },
-    { label: roleText === "学生" ? "学号" : "教工号", value: "未完善" },
-    { label: "学校", value: user.school || "未完善" },
-    { label: "院系", value: <Incomplete /> },
-    { label: "专业", value: <Incomplete /> },
-    { label: "班级", value: <Incomplete /> },
-    { label: "年级", value: "0" },
-    { label: "入学时间", value: <Incomplete /> },
+    { label: roleText === "教师" ? "教工号" : "学号", value: "" },
+    { label: "学校", value: textValue(user?.school) },
+    { label: "院系", value: "" },
+    { label: "专业", value: "" },
+    { label: "班级", value: "" },
+    { label: "年级", value: "" },
+    { label: "入学时间", value: "" },
   ];
   const bindRows: SettingRow[] = [
     {
       label: "邮箱绑定",
       value: (
         <span className="usp-row-value-inline">
-          <span>{user.email || <Incomplete />}</span>
-          {!user.email && <button type="button">立即绑定</button>}
+          <span>{textValue(user?.email)}</span>
+          {!textValue(user?.email) && <button type="button">立即绑定</button>}
         </span>
       ),
     },
@@ -93,8 +98,7 @@ export default function UserSettingPage() {
       label: "微信绑定",
       value: (
         <span className="usp-row-value-inline">
-          <span>已绑定</span>
-          <button type="button">解绑</button>
+          <span />
         </span>
       ),
     },
@@ -107,7 +111,7 @@ export default function UserSettingPage() {
           <button className="usp-menu-btn" type="button" aria-label="展开课程菜单">
             <Menu size={22} />
           </button>
-          <button className="usp-breadcrumb" type="button" onClick={() => goDashboard(user.role)}>
+          <button className="usp-breadcrumb" type="button" onClick={() => goDashboard(user?.role)}>
             我的课堂
           </button>
         </div>
@@ -130,7 +134,7 @@ export default function UserSettingPage() {
             <img src={avatar} alt="用户头像" />
           </span>
           <div className="usp-profile-meta">
-            <h1>{userName}</h1>
+            <h1>{profileName}</h1>
             <button type="button">开通课堂派VIP</button>
           </div>
         </div>
@@ -230,15 +234,48 @@ function NoticeRow({ title, desc }: { title: string; desc: string }) {
   );
 }
 
-function Incomplete() {
-  return (
-    <span className="usp-incomplete">
-      <Search size={14} />
-      未完善
-    </span>
-  );
+function textValue(value?: string | null) {
+  return value?.trim() || "";
 }
 
-function goDashboard(role: api.User["role"]) {
+function getRoleText(role?: api.User["role"]) {
+  if (role === "teacher") return "教师";
+  if (role === "student") return "学生";
+  return "";
+}
+
+function getLoginContact(user: api.User | null): { label: string; value: string; actions: string[] } {
+  const account = textValue(user?.account);
+  const phone = textValue(user?.phone);
+  const email = textValue(user?.email);
+  const accountIsEmail = isEmail(account);
+  const accountIsPhone = isPhone(account);
+
+  if (accountIsEmail || (!phone && email)) {
+    const value = email || (accountIsEmail ? account : "");
+    return {
+      label: "邮箱",
+      value,
+      actions: value ? ["更换邮箱", "解绑"] : [],
+    };
+  }
+
+  const value = phone || (accountIsPhone ? account : "");
+  return {
+    label: "手机号",
+    value,
+    actions: value ? ["更换手机号", "解绑"] : [],
+  };
+}
+
+function isEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isPhone(value: string) {
+  return /^1[3-9]\d{9}$/.test(value);
+}
+
+function goDashboard(role?: api.User["role"]) {
   window.location.hash = role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
 }

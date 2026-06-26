@@ -91,6 +91,16 @@ const wisdomCards: Card[] = [
   { icon: <GraduationCap />, title: "教学数据", detail: "以数据驱动课程改进，支撑个性化学习路径和质量评价。" },
 ];
 
+const getVisibleProducts = (showAiFeatureCards: boolean): Product[] => {
+  if (showAiFeatureCards) return products;
+  return products.filter((item) => item.chip !== "AI");
+};
+
+const getVisibleWisdomCards = (showAiFeatureCards: boolean): Card[] => {
+  if (showAiFeatureCards) return wisdomCards;
+  return wisdomCards.filter((item) => item.title !== "AI 智能体");
+};
+
 const mechanismFeatures = [
   ["机构空间", "面向院校和机构统一开课、统一管理。"],
   ["本地化部署", "支持私有化部署，满足数据安全和内网教学场景。"],
@@ -119,8 +129,14 @@ const news = [
   },
 ];
 
-export default function HomePage() {
+interface HomePageProps {
+  showAiFeatureCards?: boolean;
+}
+
+export default function HomePage({ showAiFeatureCards = true }: HomePageProps) {
   const authState = useVerifiedAuthState();
+  const visibleProducts = React.useMemo(() => getVisibleProducts(showAiFeatureCards), [showAiFeatureCards]);
+  const visibleWisdomCards = React.useMemo(() => getVisibleWisdomCards(showAiFeatureCards), [showAiFeatureCards]);
 
   return (
     <div className="site-shell">
@@ -128,9 +144,9 @@ export default function HomePage() {
       <main className="official-website">
         <BackgroundDecor />
         <Hero authState={authState} />
-        <Products />
+        <Products products={visibleProducts} />
         <Blend />
-        <Wisdom authState={authState} />
+        <Wisdom authState={authState} wisdomCards={visibleWisdomCards} />
         <Mechanism authState={authState} />
         <News />
         <CTA authState={authState} />
@@ -327,7 +343,7 @@ function SectionHeader({ badge, title, desc, icon }: { badge: string; title: str
   );
 }
 
-function Products() {
+function Products({ products: homeProducts }: { products: Product[] }) {
   return (
     <section className="products-section" id="产品矩阵">
       <SectionHeader
@@ -337,7 +353,7 @@ function Products() {
         icon={<Boxes size={16} />}
       />
       <div className="products-grid">
-        {products.map((item) => (
+        {homeProducts.map((item) => (
           <article
             className={`product-card ${item.featured ? "featured" : ""}`}
             style={{ "--accent": item.color } as React.CSSProperties}
@@ -384,7 +400,7 @@ function Blend() {
   );
 }
 
-function Wisdom({ authState }: { authState: HomeAuthState }) {
+function Wisdom({ authState, wisdomCards }: { authState: HomeAuthState; wisdomCards: Card[] }) {
   return (
     <section className="wisdom-section">
       <SectionHeader

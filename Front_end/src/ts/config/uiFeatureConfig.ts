@@ -1,0 +1,151 @@
+interface UiConfigObject {
+  [key: string]: unknown;
+}
+
+export interface CursorConfig {
+  enabled: boolean;
+  targetSelector: string;
+  spinDuration: number;
+  hoverDuration: number;
+  hideDefaultCursor: boolean;
+  parallaxOn: boolean;
+  cursorColor: string;
+  cursorColorOnTarget: string;
+}
+
+export interface AiAssistantPageConfig {
+  studentDashboard: boolean;
+  teacherDashboard: boolean;
+  studentCourseDetail: boolean;
+  teacherCourseDetail: boolean;
+}
+
+export interface AiConfig {
+  enabled: boolean;
+  pages: AiAssistantPageConfig;
+  showHomeFeatureCards: boolean;
+  showTeacherNavigation: boolean;
+}
+
+export interface FeatureConfig {
+  cursor: CursorConfig;
+  ai: {
+    assistant: AiConfig;
+  };
+}
+
+const DEFAULT_CONFIG: FeatureConfig = {
+  cursor: {
+    enabled: true,
+    targetSelector: "button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip",
+    spinDuration: 3,
+    hoverDuration: 0.2,
+    hideDefaultCursor: true,
+    parallaxOn: true,
+    cursorColor: "#4f7cff",
+    cursorColorOnTarget: "#6c5ce7",
+  },
+  ai: {
+    assistant: {
+      enabled: true,
+      pages: {
+        studentDashboard: true,
+        teacherDashboard: true,
+        studentCourseDetail: true,
+        teacherCourseDetail: true,
+      },
+      showHomeFeatureCards: true,
+      showTeacherNavigation: true,
+    },
+  },
+};
+
+const CONFIG_PATH = "/config/ui-feature-config.json";
+
+let configCache = DEFAULT_CONFIG;
+let loadPromise: Promise<FeatureConfig> | null = null;
+
+const isObject = (value: unknown): value is UiConfigObject => {
+  return typeof value === "object" && value !== null;
+};
+
+const toBoolean = (value: unknown, fallback: boolean): boolean => {
+  return typeof value === "boolean" ? value : fallback;
+};
+
+const toNumber = (value: unknown, fallback: number): number => {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+};
+
+const toString = (value: unknown, fallback: string): string => {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+};
+
+const getObject = (value: unknown): UiConfigObject => {
+  return isObject(value) ? value : {};
+};
+
+const normalizeConfig = (raw: unknown): FeatureConfig => {
+  const root = getObject(raw);
+  const ui = getObject(root.ui);
+  const cursor = getObject(ui.cursor);
+  const ai = getObject(ui.ai);
+  const assistant = getObject(ai.assistant);
+  const pages = getObject(assistant.pages);
+
+  return {
+    cursor: {
+      ...DEFAULT_CONFIG.cursor,
+      enabled: toBoolean(cursor.enabled, DEFAULT_CONFIG.cursor.enabled),
+      targetSelector: toString(cursor.targetSelector, DEFAULT_CONFIG.cursor.targetSelector),
+      spinDuration: toNumber(cursor.spinDuration, DEFAULT_CONFIG.cursor.spinDuration),
+      hoverDuration: toNumber(cursor.hoverDuration, DEFAULT_CONFIG.cursor.hoverDuration),
+      hideDefaultCursor: toBoolean(cursor.hideDefaultCursor, DEFAULT_CONFIG.cursor.hideDefaultCursor),
+      parallaxOn: toBoolean(cursor.parallaxOn, DEFAULT_CONFIG.cursor.parallaxOn),
+      cursorColor: toString(cursor.cursorColor, DEFAULT_CONFIG.cursor.cursorColor),
+      cursorColorOnTarget: toString(cursor.cursorColorOnTarget, DEFAULT_CONFIG.cursor.cursorColorOnTarget),
+    },
+    ai: {
+      assistant: {
+        enabled: toBoolean(assistant.enabled, DEFAULT_CONFIG.ai.assistant.enabled),
+        pages: {
+          studentDashboard: toBoolean(pages.studentDashboard, DEFAULT_CONFIG.ai.assistant.pages.studentDashboard),
+          teacherDashboard: toBoolean(pages.teacherDashboard, DEFAULT_CONFIG.ai.assistant.pages.teacherDashboard),
+          studentCourseDetail: toBoolean(pages.studentCourseDetail, DEFAULT_CONFIG.ai.assistant.pages.studentCourseDetail),
+          teacherCourseDetail: toBoolean(pages.teacherCourseDetail, DEFAULT_CONFIG.ai.assistant.pages.teacherCourseDetail),
+        },
+        showHomeFeatureCards: toBoolean(
+          assistant.showHomeFeatureCards,
+          DEFAULT_CONFIG.ai.assistant.showHomeFeatureCards,
+        ),
+        showTeacherNavigation: toBoolean(
+          assistant.showTeacherNavigation,
+          DEFAULT_CONFIG.ai.assistant.showTeacherNavigation,
+        ),
+      },
+    },
+  };
+};
+
+export const getUiFeatureConfig = (): FeatureConfig => {
+  return configCache;
+};
+
+export const loadUiFeatureConfig = async (): Promise<FeatureConfig> => {
+  if (!loadPromise) {
+    loadPromise = fetch(CONFIG_PATH, { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`fetch config failed: ${response.status}`);
+        }
+        return response.json() as Promise<unknown>;
+      })
+      .then((raw) => {
+        configCache = normalizeConfig(raw);
+        return configCache;
+      })
+      .catch(() => DEFAULT_CONFIG);
+  }
+
+  return loadPromise;
+};

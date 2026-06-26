@@ -11,7 +11,11 @@ import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { studentCourseData } from "../data/courses";
 
-export default function StudentCourseDetail() {
+interface StudentCourseDetailProps {
+  showAiAssistant?: boolean;
+}
+
+export default function StudentCourseDetail({ showAiAssistant = true }: StudentCourseDetailProps) {
   const hash = window.location.hash;
   const courseName = decodeURIComponent(hash.replace("#/course/", ""));
   const course = studentCourseData.find((item) => item.name === courseName);
@@ -156,17 +160,19 @@ export default function StudentCourseDetail() {
           </section>
         </main>
       </div>
-      <AiAssistant
-        pageType="student-course-detail"
-        pageData={{
-          courseName: course.name,
-          classInfo: course.classInfo,
-          joinCode: course.joinCode,
-          instructor: course.instructor,
-          activeTab,
-          contentMode,
-        }}
-      />
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="student-course-detail"
+          pageData={{
+            courseName: course.name,
+            classInfo: course.classInfo,
+            joinCode: course.joinCode,
+            instructor: course.instructor,
+            activeTab,
+            contentMode,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

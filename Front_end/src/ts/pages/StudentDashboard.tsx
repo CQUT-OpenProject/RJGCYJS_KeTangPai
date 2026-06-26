@@ -17,7 +17,11 @@ import type { CourseRecord } from "../types/course";
 
 type StudentSemesterKey = "s2025" | "s2024";
 
-export default function StudentDashboard() {
+interface StudentDashboardProps {
+  showAiAssistant?: boolean;
+}
+
+export default function StudentDashboard({ showAiAssistant = true }: StudentDashboardProps) {
   const [activeTab, setActiveTab] = React.useState("learn");
   const [semesters, setSemesters] = React.useState<Record<StudentSemesterKey, boolean>>({ s2025: true, s2024: false });
   const [search, setSearch] = React.useState("");
@@ -181,7 +185,9 @@ export default function StudentDashboard() {
           ))}
         </aside>
       </div>
-      <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: pinnedCourses.map((course) => course.name) }} />
+      {showAiAssistant ? (
+        <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: pinnedCourses.map((course) => course.name) }} />
+      ) : null}
     </div>
   );
 }

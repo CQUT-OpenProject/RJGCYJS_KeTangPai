@@ -22,7 +22,11 @@ import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { teacherCourseData } from "../data/courses";
 
-export default function TeacherCourseDetail() {
+interface TeacherCourseDetailProps {
+  showAiAssistant?: boolean;
+}
+
+export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherCourseDetailProps) {
   const hash = window.location.hash;
   const courseName = decodeURIComponent(hash.replace("#/teacher-course/", ""));
   const course = teacherCourseData.find((item) => item.name === courseName) ?? teacherCourseData[0];
@@ -218,17 +222,19 @@ export default function TeacherCourseDetail() {
           ))}
         </aside>
       </div>
-      <AiAssistant
-        pageType="teacher-course-detail"
-        pageData={{
-          courseName: course.name,
-          classInfo: course.classInfo,
-          joinCode: course.joinCode,
-          instructor: course.instructor,
-          activeTab,
-          contentMode,
-        }}
-      />
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="teacher-course-detail"
+          pageData={{
+            courseName: course.name,
+            classInfo: course.classInfo,
+            joinCode: course.joinCode,
+            instructor: course.instructor,
+            activeTab,
+            contentMode,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

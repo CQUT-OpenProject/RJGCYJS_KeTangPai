@@ -14,7 +14,15 @@ import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { teacherCourseData } from "../data/courses";
 
-export default function TeacherDashboard() {
+interface TeacherDashboardProps {
+  showAiAssistant?: boolean;
+  showAiNavigation?: boolean;
+}
+
+export default function TeacherDashboard({
+  showAiAssistant = true,
+  showAiNavigation = true,
+}: TeacherDashboardProps) {
   const [activeTab, setActiveTab] = React.useState("teach");
   const [semesters, setSemesters] = React.useState({ s2025: true });
   const [search, setSearch] = React.useState("");
@@ -28,6 +36,9 @@ export default function TeacherDashboard() {
     { label: "知识图谱" },
     { label: "多模态知识库" },
   ];
+  const visibleMenuItems = showAiNavigation
+    ? menuItems
+    : menuItems.filter((item) => !["智能体（AI）", "Ai学情分析", "知识图谱", "多模态知识库"].includes(item.label));
   const railItems = [
     { icon: <FileText size={18} />, label: "待办" },
     { icon: <MessageCircle size={18} />, label: "私信" },
@@ -49,7 +60,7 @@ export default function TeacherDashboard() {
           </a>
           <div className="td-home-supervise">督导视角</div>
           <nav className="td-home-nav">
-            {menuItems.map((item) => (
+            {visibleMenuItems.map((item) => (
               <a key={item.label} className={item.active ? "active" : ""} href="#">{item.label}</a>
             ))}
           </nav>
@@ -180,7 +191,9 @@ export default function TeacherDashboard() {
           ))}
         </aside>
       </div>
-      <AiAssistant pageType="teacher-dashboard" pageData={{ activeTab, search, courses: teacherCourses.map((course) => course.name) }} />
+      {showAiAssistant ? (
+        <AiAssistant pageType="teacher-dashboard" pageData={{ activeTab, search, courses: teacherCourses.map((course) => course.name) }} />
+      ) : null}
     </div>
   );
 }

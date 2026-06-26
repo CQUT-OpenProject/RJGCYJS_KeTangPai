@@ -8,11 +8,13 @@ import StudentDashboard from "./pages/StudentDashboard";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import * as api from "./api";
+import { getUiFeatureConfig, loadUiFeatureConfig, type FeatureConfig } from "./config/uiFeatureConfig";
 
 export default function App() {
   const path = window.location.pathname;
   const getHash = () => window.location.hash;
   const [hash, setHash] = React.useState(getHash);
+  const [config, setConfig] = React.useState<FeatureConfig>(getUiFeatureConfig());
   const authRole = api.getAuthUser()?.role;
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
   const hashTeacherDashboard = hash === "#/teacher-dashboard" || path === "/teacher-dashboard";
@@ -46,33 +48,60 @@ export default function App() {
     }
   }, [hash, requestedDashboard, authRole, isAuthenticatedRole]);
 
+  React.useEffect(() => {
+    loadUiFeatureConfig().then(setConfig);
+  }, []);
+
+  const shouldShowStudentDashboardAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.studentDashboard;
+  const shouldShowTeacherDashboardAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.teacherDashboard;
+  const shouldShowStudentCourseAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.studentCourseDetail;
+  const shouldShowTeacherCourseAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.teacherCourseDetail;
+  const shouldShowHomeFeatureCards = config.ai.assistant.showHomeFeatureCards;
+  const shouldShowTeacherAiNavigation =
+    config.ai.assistant.enabled && config.ai.assistant.showTeacherNavigation;
+
   let page: React.ReactNode;
 
   if (path === "/regist" || hash === "#/regist") {
     page = <RegisterPage />;
   } else if (hash && hash.startsWith("#/teacher-course/")) {
-    page = <TeacherCourseDetail />;
+    page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
   } else if (hash && hash.startsWith("#/course/")) {
-    page = <StudentCourseDetail />;
+    page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashTeacherDashboard || hashStudentDashboard) {
-    page = resolvedDashboardRole === "teacher" ? <TeacherDashboard /> : <StudentDashboard />;
+    page =
+      resolvedDashboardRole === "teacher" ? (
+        <TeacherDashboard
+          showAiAssistant={shouldShowTeacherDashboardAssistant}
+          showAiNavigation={shouldShowTeacherAiNavigation}
+        />
+      ) : (
+        <StudentDashboard showAiAssistant={shouldShowStudentDashboardAssistant} />
+      );
   } else if (path === "/login" || hash === "#/login") {
     page = <LoginPage />;
   } else {
-    page = <HomePage />;
+    page = <HomePage showAiFeatureCards={shouldShowHomeFeatureCards} />;
   }
 
   return (
     <>
       {page}
-      <TargetCursor
-        targetSelector="button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip"
-        spinDuration={3}
-        hideDefaultCursor={true}
-        parallaxOn={true}
-        cursorColor="#4f7cff"
-        cursorColorOnTarget="#6c5ce7"
-      />
+      {config.cursor.enabled ? (
+        <TargetCursor
+          targetSelector={config.cursor.targetSelector}
+          spinDuration={config.cursor.spinDuration}
+          hoverDuration={config.cursor.hoverDuration}
+          hideDefaultCursor={config.cursor.hideDefaultCursor}
+          parallaxOn={config.cursor.parallaxOn}
+          cursorColor={config.cursor.cursorColor}
+          cursorColorOnTarget={config.cursor.cursorColorOnTarget}
+        />
+      ) : null}
     </>
   );
 }

@@ -4,6 +4,7 @@ import com.xinke.auth.dto.LoginRequest;
 import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
 import com.xinke.auth.dto.SendSmsRequest;
+import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
 import com.xinke.auth.vo.SuccessVO;
@@ -16,6 +17,8 @@ public interface AuthService {
     SuccessVO register(RegisterRequest request);
 
     SmsSendVO sendSms(SendSmsRequest request);
+
+    ImageCaptchaVO generateImageCaptcha();
 
     SuccessVO logout(String authorization);
 

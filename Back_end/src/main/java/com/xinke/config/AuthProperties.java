@@ -5,16 +5,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app.auth")
 public class AuthProperties {
 
-    private String smsCode = "123456";
+    private int smsCodeLength = 6;
     private int smsExpireMinutes = 5;
+    private int smsRateLimitSeconds = 60;
+    private boolean smsDebugEnabled = true;
+    private int imageCaptchaLength = 4;
+    private int imageCaptchaExpireMinutes = 5;
     private int tokenTtlHours = 24;
 
-    public String getSmsCode() {
-        return smsCode;
+    public int getSmsCodeLength() {
+        return smsCodeLength;
     }
 
-    public void setSmsCode(String smsCode) {
-        this.smsCode = smsCode;
+    public void setSmsCodeLength(int smsCodeLength) {
+        this.smsCodeLength = smsCodeLength;
     }
 
     public int getSmsExpireMinutes() {
@@ -23,6 +27,38 @@ public class AuthProperties {
 
     public void setSmsExpireMinutes(int smsExpireMinutes) {
         this.smsExpireMinutes = smsExpireMinutes;
+    }
+
+    public int getSmsRateLimitSeconds() {
+        return smsRateLimitSeconds;
+    }
+
+    public void setSmsRateLimitSeconds(int smsRateLimitSeconds) {
+        this.smsRateLimitSeconds = smsRateLimitSeconds;
+    }
+
+    public boolean isSmsDebugEnabled() {
+        return smsDebugEnabled;
+    }
+
+    public void setSmsDebugEnabled(boolean smsDebugEnabled) {
+        this.smsDebugEnabled = smsDebugEnabled;
+    }
+
+    public int getImageCaptchaLength() {
+        return imageCaptchaLength;
+    }
+
+    public void setImageCaptchaLength(int imageCaptchaLength) {
+        this.imageCaptchaLength = imageCaptchaLength;
+    }
+
+    public int getImageCaptchaExpireMinutes() {
+        return imageCaptchaExpireMinutes;
+    }
+
+    public void setImageCaptchaExpireMinutes(int imageCaptchaExpireMinutes) {
+        this.imageCaptchaExpireMinutes = imageCaptchaExpireMinutes;
     }
 
     public int getTokenTtlHours() {

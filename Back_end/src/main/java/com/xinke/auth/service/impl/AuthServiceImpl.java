@@ -1,6 +1,7 @@
 package com.xinke.auth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xinke.auth.dto.LoginRequest;
 import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
@@ -10,6 +11,8 @@ import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.SmsCodeMapper;
 import com.xinke.auth.mapper.UserMapper;
 import com.xinke.auth.service.AuthService;
+import com.xinke.auth.service.ImageCaptchaService;
+import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
 import com.xinke.auth.vo.SuccessVO;
@@ -21,6 +24,7 @@ import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
 import com.xinke.common.util.IdUtils;
 import com.xinke.common.util.PasswordUtils;
+import com.xinke.common.util.VerificationCodeUtils;
 import com.xinke.config.AuthProperties;
 import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
@@ -36,17 +40,20 @@ public class AuthServiceImpl implements AuthService {
     private final SmsCodeMapper smsCodeMapper;
     private final AuthTokenService authTokenService;
     private final AuthProperties authProperties;
+    private final ImageCaptchaService imageCaptchaService;
 
     public AuthServiceImpl(
             UserMapper userMapper,
             SmsCodeMapper smsCodeMapper,
             AuthTokenService authTokenService,
-            AuthProperties authProperties
+            AuthProperties authProperties,
+            ImageCaptchaService imageCaptchaService
     ) {
         this.userMapper = userMapper;
         this.smsCodeMapper = smsCodeMapper;
         this.authTokenService = authTokenService;
         this.authProperties = authProperties;
+        this.imageCaptchaService = imageCaptchaService;
     }
 
     @Override
@@ -65,7 +72,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO register(RegisterRequest request) {
         ensureAccountAvailable(request.getAccount());
-        verifySmsCode(request.getAccount(), request.getCode(), "register");
+        imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
 
         LocalDateTime now = DateTimeUtils.now();
         User user = new User();
@@ -87,16 +94,29 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public SmsSendVO sendSms(SendSmsRequest request) {
+        LocalDateTime now = DateTimeUtils.now();
+        String phone = request.getPhone().trim();
+        String type = request.getType().trim();
+        ensureSmsCanSend(phone, type, now);
+        expirePreviousSmsCodes(phone, type);
+
+        String code = VerificationCodeUtils.numericCode(authProperties.getSmsCodeLength());
         SmsCode smsCode = new SmsCode();
         smsCode.setId(IdUtils.uuid());
-        smsCode.setPhone(request.getPhone());
-        smsCode.setType(request.getType());
-        smsCode.setCode(authProperties.getSmsCode());
+        smsCode.setPhone(phone);
+        smsCode.setType(type);
+        smsCode.setCode(code);
         smsCode.setUsed(0);
-        smsCode.setExpireAt(DateTimeUtils.now().plusMinutes(authProperties.getSmsExpireMinutes()));
-        smsCode.setCreatedAt(DateTimeUtils.now());
+        smsCode.setExpireAt(now.plusMinutes(authProperties.getSmsExpireMinutes()));
+        smsCode.setCreatedAt(now);
         smsCodeMapper.insert(smsCode);
-        return new SmsSendVO(authProperties.getSmsExpireMinutes() * 60);
+        String debugCode = authProperties.isSmsDebugEnabled() ? code : null;
+        return new SmsSendVO(authProperties.getSmsExpireMinutes() * 60, debugCode);
+    }
+
+    @Override
+    public ImageCaptchaVO generateImageCaptcha() {
+        return imageCaptchaService.generate();
     }
 
     @Override
@@ -133,6 +153,7 @@ public class AuthServiceImpl implements AuthService {
         if (!StringUtils.hasText(request.getAccount()) || !StringUtils.hasText(request.getPassword())) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "账号和密码不能为空");
         }
+        imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
         User user = findByAccountOrPhone(request.getAccount());
         if (user == null) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
@@ -181,10 +202,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void verifySmsCode(String phone, String code, String type) {
+        String normalizedPhone = phone == null ? "" : phone.trim();
+        String normalizedCode = code == null ? "" : code.trim();
         SmsCode smsCode = smsCodeMapper.selectOne(new LambdaQueryWrapper<SmsCode>()
-                .eq(SmsCode::getPhone, phone)
+                .eq(SmsCode::getPhone, normalizedPhone)
                 .eq(SmsCode::getType, type)
-                .eq(SmsCode::getCode, code)
+                .eq(SmsCode::getCode, normalizedCode)
                 .eq(SmsCode::getUsed, 0)
                 .gt(SmsCode::getExpireAt, DateTimeUtils.now())
                 .orderByDesc(SmsCode::getCreatedAt)
@@ -194,6 +217,34 @@ public class AuthServiceImpl implements AuthService {
         }
         smsCode.setUsed(1);
         smsCodeMapper.updateById(smsCode);
+    }
+
+    private void ensureSmsCanSend(String phone, String type, LocalDateTime now) {
+        int rateLimitSeconds = authProperties.getSmsRateLimitSeconds();
+        if (rateLimitSeconds <= 0) {
+            return;
+        }
+        SmsCode latestSmsCode = smsCodeMapper.selectOne(new LambdaQueryWrapper<SmsCode>()
+                .eq(SmsCode::getPhone, phone)
+                .eq(SmsCode::getType, type)
+                .orderByDesc(SmsCode::getCreatedAt)
+                .last("LIMIT 1"));
+        if (latestSmsCode == null || latestSmsCode.getCreatedAt() == null) {
+            return;
+        }
+        LocalDateTime nextAvailableAt = latestSmsCode.getCreatedAt().plusSeconds(rateLimitSeconds);
+        if (nextAvailableAt.isAfter(now)) {
+            long waitSeconds = java.time.Duration.between(now, nextAvailableAt).toSeconds();
+            throw new BusinessException(ResponseCode.TOO_MANY_REQUESTS, "验证码发送过于频繁，请" + waitSeconds + "秒后再试");
+        }
+    }
+
+    private void expirePreviousSmsCodes(String phone, String type) {
+        smsCodeMapper.update(null, new UpdateWrapper<SmsCode>()
+                .eq("phone", phone)
+                .eq("type", type)
+                .eq("used", 0)
+                .set("used", 1));
     }
 }
 

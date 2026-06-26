@@ -6,6 +6,7 @@ import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
 import com.xinke.auth.dto.SendSmsRequest;
 import com.xinke.auth.service.AuthService;
+import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
 import com.xinke.auth.vo.SuccessVO;
@@ -44,6 +45,12 @@ public class AuthController {
     @PostMapping("/sms/send")
     public SmsSendVO sendSms(@Valid @RequestBody SendSmsRequest request) {
         return authService.sendSms(request);
+    }
+
+    /** 生成图形验证码。 */
+    @GetMapping("/captcha/image")
+    public ImageCaptchaVO imageCaptcha() {
+        return authService.generateImageCaptcha();
     }
 
     /** 当前登录用户退出登录。 */

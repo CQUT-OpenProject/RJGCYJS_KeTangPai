@@ -10,6 +10,8 @@ public class LoginRequest {
     private String password;
     private String phone;
     private String code;
+    private String captchaId;
+    private String captchaCode;
 
     public String getLoginType() {
         return loginType;
@@ -49,6 +51,22 @@ public class LoginRequest {
 
     public void setCode(String code) {
         this.code = code;
+    }
+
+    public String getCaptchaId() {
+        return captchaId;
+    }
+
+    public void setCaptchaId(String captchaId) {
+        this.captchaId = captchaId;
+    }
+
+    public String getCaptchaCode() {
+        return captchaCode;
+    }
+
+    public void setCaptchaCode(String captchaCode) {
+        this.captchaCode = captchaCode;
     }
 }
 

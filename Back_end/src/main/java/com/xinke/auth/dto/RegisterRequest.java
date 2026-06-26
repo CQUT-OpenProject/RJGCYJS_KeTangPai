@@ -16,8 +16,11 @@ public class RegisterRequest {
     private String name;
     @NotBlank(message = "学校不能为空")
     private String school;
-    @NotBlank(message = "验证码不能为空")
     private String code;
+    @NotBlank(message = "图形验证码ID不能为空")
+    private String captchaId;
+    @NotBlank(message = "图形验证码不能为空")
+    private String captchaCode;
 
     public String getAccount() {
         return account;
@@ -65,6 +68,22 @@ public class RegisterRequest {
 
     public void setCode(String code) {
         this.code = code;
+    }
+
+    public String getCaptchaId() {
+        return captchaId;
+    }
+
+    public void setCaptchaId(String captchaId) {
+        this.captchaId = captchaId;
+    }
+
+    public String getCaptchaCode() {
+        return captchaCode;
+    }
+
+    public void setCaptchaCode(String captchaCode) {
+        this.captchaCode = captchaCode;
     }
 }
 

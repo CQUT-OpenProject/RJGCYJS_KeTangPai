@@ -1,0 +1,503 @@
+package com.xinke.course.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.xinke.auth.entity.User;
+import com.xinke.auth.mapper.UserMapper;
+import com.xinke.common.auth.AuthTokenService;
+import com.xinke.common.auth.AuthUser;
+import com.xinke.common.enums.ResponseCode;
+import com.xinke.common.exception.BusinessException;
+import com.xinke.common.response.PageResponse;
+import com.xinke.common.util.DateTimeUtils;
+import com.xinke.common.util.IdUtils;
+import com.xinke.common.vo.IdVO;
+import com.xinke.common.vo.SuccessVO;
+import com.xinke.course.dto.AddChapterRequest;
+import com.xinke.course.dto.AddContentRequest;
+import com.xinke.course.dto.CreateCourseRequest;
+import com.xinke.course.dto.JoinCourseRequest;
+import com.xinke.course.dto.PinCourseRequest;
+import com.xinke.course.dto.SortCoursesRequest;
+import com.xinke.course.dto.UpdateCourseRequest;
+import com.xinke.course.entity.Course;
+import com.xinke.course.entity.CourseActivity;
+import com.xinke.course.entity.CourseCalendarEvent;
+import com.xinke.course.entity.CourseChapter;
+import com.xinke.course.entity.CourseMember;
+import com.xinke.course.entity.CoursePackage;
+import com.xinke.course.mapper.CourseActivityMapper;
+import com.xinke.course.mapper.CourseCalendarEventMapper;
+import com.xinke.course.mapper.CourseChapterMapper;
+import com.xinke.course.mapper.CourseMapper;
+import com.xinke.course.mapper.CourseMemberMapper;
+import com.xinke.course.mapper.CoursePackageMapper;
+import com.xinke.course.service.CourseService;
+import com.xinke.course.vo.ActivityVO;
+import com.xinke.course.vo.CalendarEventVO;
+import com.xinke.course.vo.CourseDetailVO;
+import com.xinke.course.vo.CoursePackageVO;
+import com.xinke.course.vo.CourseVO;
+import com.xinke.course.vo.JoinCourseVO;
+import com.xinke.course.vo.MemberVO;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+@Service
+public class CourseServiceImpl implements CourseService {
+
+    private static final String ACTIVE = "active";
+    private static final String ARCHIVED = "archived";
+    private static final String ROLE_TEACHER = "teacher";
+    private static final String ROLE_ASSISTANT = "assistant";
+    private static final String ROLE_STUDENT = "student";
+    private static final String JOIN_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private final AuthTokenService authTokenService;
+    private final UserMapper userMapper;
+    private final CourseMapper courseMapper;
+    private final CourseMemberMapper courseMemberMapper;
+    private final CourseChapterMapper courseChapterMapper;
+    private final CourseActivityMapper courseActivityMapper;
+    private final CourseCalendarEventMapper courseCalendarEventMapper;
+    private final CoursePackageMapper coursePackageMapper;
+    private final SecureRandom secureRandom = new SecureRandom();
+
+    public CourseServiceImpl(
+            AuthTokenService authTokenService,
+            UserMapper userMapper,
+            CourseMapper courseMapper,
+            CourseMemberMapper courseMemberMapper,
+            CourseChapterMapper courseChapterMapper,
+            CourseActivityMapper courseActivityMapper,
+            CourseCalendarEventMapper courseCalendarEventMapper,
+            CoursePackageMapper coursePackageMapper
+    ) {
+        this.authTokenService = authTokenService;
+        this.userMapper = userMapper;
+        this.courseMapper = courseMapper;
+        this.courseMemberMapper = courseMemberMapper;
+        this.courseChapterMapper = courseChapterMapper;
+        this.courseActivityMapper = courseActivityMapper;
+        this.courseCalendarEventMapper = courseCalendarEventMapper;
+        this.coursePackageMapper = coursePackageMapper;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public CourseVO createCourse(String authorization, CreateCourseRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        if (!ROLE_TEACHER.equals(authUser.getRole())) {
+            throw new BusinessException(ResponseCode.FORBIDDEN, "只有教师可以创建课程");
+        }
+        User teacher = getUser(authUser.getId());
+        LocalDateTime now = DateTimeUtils.now();
+        Course course = new Course();
+        course.setId(IdUtils.uuid());
+        course.setName(request.name());
+        course.setClassInfo(request.classInfo());
+        course.setJoinCode(generateJoinCode());
+        course.setInstructorId(teacher.getId());
+        course.setInstructorName(teacher.getName());
+        course.setSemester(request.semester());
+        course.setType(request.type());
+        course.setStatus(ACTIVE);
+        course.setDeleted(0);
+        course.setCreatedAt(now);
+        course.setUpdatedAt(now);
+        courseMapper.insert(course);
+
+        CourseMember member = newMember(course.getId(), teacher.getId(), ROLE_TEACHER, now);
+        courseMemberMapper.insert(member);
+        return CourseVO.of(course, 1, false);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public JoinCourseVO joinCourse(String authorization, JoinCourseRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = courseMapper.selectOne(new LambdaQueryWrapper<Course>()
+                .eq(Course::getDeleted, 0)
+                .eq(Course::getStatus, ACTIVE)
+                .eq(Course::getJoinCode, request.joinCode())
+                .last("LIMIT 1"));
+        if (course == null) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "课程不存在");
+        }
+        CourseMember existing = findMember(course.getId(), authUser.getId());
+        if (existing != null) {
+            throw new BusinessException(ResponseCode.CONFLICT, "已加入该课程");
+        }
+        courseMemberMapper.insert(newMember(course.getId(), authUser.getId(), ROLE_STUDENT, DateTimeUtils.now()));
+        return new JoinCourseVO(CourseVO.of(course, countMembers(course.getId()), false), ROLE_STUDENT);
+    }
+
+    @Override
+    public PageResponse<CourseVO> listTeachingCourses(String authorization, int page, int pageSize, String search) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        return listByMembership(authUser.getId(), ROLE_TEACHER, ACTIVE, false, page, pageSize, search);
+    }
+
+    @Override
+    public PageResponse<CourseVO> listLearningCourses(String authorization, int page, int pageSize, String search) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        return listByMembership(authUser.getId(), ROLE_STUDENT, ACTIVE, false, page, pageSize, search);
+    }
+
+    @Override
+    public PageResponse<CourseVO> listAssistingCourses(String authorization, int page, int pageSize, String search) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        return listByMembership(authUser.getId(), ROLE_ASSISTANT, ACTIVE, false, page, pageSize, search);
+    }
+
+    @Override
+    public PageResponse<CourseVO> listPinnedCourses(String authorization, int page, int pageSize, String search) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        return listByMembership(authUser.getId(), null, ACTIVE, true, page, pageSize, search);
+    }
+
+    @Override
+    public PageResponse<CourseVO> listArchivedCourses(String authorization, int page, int pageSize, String search) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        return listByMembership(authUser.getId(), null, ARCHIVED, false, page, pageSize, search);
+    }
+
+    @Override
+    public CourseDetailVO getCourseDetail(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        return CourseDetailVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public CourseVO updateCourse(String authorization, String courseId, UpdateCourseRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        if (StringUtils.hasText(request.name())) {
+            course.setName(request.name());
+        }
+        if (request.classInfo() != null) {
+            course.setClassInfo(request.classInfo());
+        }
+        if (StringUtils.hasText(request.semester())) {
+            course.setSemester(request.semester());
+        }
+        if (StringUtils.hasText(request.type())) {
+            course.setType(request.type());
+        }
+        if (StringUtils.hasText(request.status())) {
+            course.setStatus(request.status());
+        }
+        if (request.description() != null) {
+            course.setDescription(request.description());
+        }
+        if (request.schedule() != null) {
+            course.setSchedule(request.schedule());
+        }
+        course.setUpdatedAt(DateTimeUtils.now());
+        courseMapper.updateById(course);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        return CourseVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO togglePin(String authorization, String courseId, PinCourseRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        member.setPinned(Boolean.TRUE.equals(request.pinned()) ? 1 : 0);
+        member.setUpdatedAt(DateTimeUtils.now());
+        courseMemberMapper.updateById(member);
+        return new SuccessVO(true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO archiveCourse(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        course.setStatus(ARCHIVED);
+        course.setUpdatedAt(DateTimeUtils.now());
+        courseMapper.updateById(course);
+        return new SuccessVO(true);
+    }
+
+    @Override
+    public List<MemberVO> listMembers(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        List<CourseMember> members = courseMemberMapper.selectList(new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getDeleted, 0)
+                .eq(CourseMember::getCourseId, course.getId())
+                .orderByAsc(CourseMember::getJoinedAt));
+        return members.stream().map(member -> {
+            User user = userMapper.selectById(member.getUserId());
+            String name = user == null ? "" : user.getName();
+            String avatar = user == null ? null : user.getAvatar();
+            return new MemberVO(member.getUserId(), name, member.getRole(), avatar, member.getJoinedAt());
+        }).toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO sortCourses(String authorization, SortCoursesRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        if (request.courseIds() == null || request.courseIds().isEmpty()) {
+            return new SuccessVO(true);
+        }
+        int order = 1;
+        for (String rawCourseId : request.courseIds()) {
+            Course course = resolveCourse(rawCourseId);
+            courseMemberMapper.update(null, new LambdaUpdateWrapper<CourseMember>()
+                    .set(CourseMember::getDisplayOrder, order++)
+                    .set(CourseMember::getUpdatedAt, DateTimeUtils.now())
+                    .eq(CourseMember::getDeleted, 0)
+                    .eq(CourseMember::getCourseId, course.getId())
+                    .eq(CourseMember::getUserId, authUser.getId()));
+        }
+        return new SuccessVO(true);
+    }
+
+    @Override
+    public List<ActivityVO> listActivities(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        return courseActivityMapper.selectList(new LambdaQueryWrapper<CourseActivity>()
+                        .eq(CourseActivity::getDeleted, 0)
+                        .eq(CourseActivity::getCourseId, course.getId())
+                        .orderByAsc(CourseActivity::getDisplayOrder)
+                        .orderByDesc(CourseActivity::getCreatedAt))
+                .stream()
+                .map(ActivityVO::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public IdVO addChapter(String authorization, String courseId, AddChapterRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        LocalDateTime now = DateTimeUtils.now();
+        CourseChapter chapter = new CourseChapter();
+        chapter.setId(IdUtils.uuid());
+        chapter.setCourseId(course.getId());
+        chapter.setTitle(request.title());
+        chapter.setDisplayOrder(nextChapterOrder(course.getId()));
+        chapter.setDeleted(0);
+        chapter.setCreatedAt(now);
+        chapter.setUpdatedAt(now);
+        courseChapterMapper.insert(chapter);
+        return new IdVO(chapter.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public IdVO addContent(String authorization, String courseId, AddContentRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        if (StringUtils.hasText(request.chapterId()) && courseChapterMapper.selectById(request.chapterId()) == null) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "章节不存在");
+        }
+        LocalDateTime now = DateTimeUtils.now();
+        CourseActivity activity = new CourseActivity();
+        activity.setId(IdUtils.uuid());
+        activity.setCourseId(course.getId());
+        activity.setChapterId(StringUtils.hasText(request.chapterId()) ? request.chapterId() : null);
+        activity.setTitle(request.title());
+        activity.setType(request.type());
+        activity.setDisplayOrder(nextActivityOrder(course.getId()));
+        activity.setDeleted(0);
+        activity.setCreatedAt(now);
+        activity.setUpdatedAt(now);
+        courseActivityMapper.insert(activity);
+        return new IdVO(activity.getId());
+    }
+
+    @Override
+    public List<CalendarEventVO> listCalendar(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        return courseCalendarEventMapper.selectList(new LambdaQueryWrapper<CourseCalendarEvent>()
+                        .eq(CourseCalendarEvent::getCourseId, course.getId())
+                        .orderByAsc(CourseCalendarEvent::getEventDate))
+                .stream()
+                .map(event -> new CalendarEventVO(event.getEventDate(), event.getTitle()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public CoursePackageVO createPackage(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        LocalDateTime now = DateTimeUtils.now();
+        CoursePackage coursePackage = new CoursePackage();
+        coursePackage.setId(IdUtils.uuid());
+        coursePackage.setCourseId(course.getId());
+        coursePackage.setStatus("ready");
+        coursePackage.setDownloadUrl("/api/v1/courses/" + course.getId() + "/package/download/" + coursePackage.getId());
+        coursePackage.setCreatedAt(now);
+        coursePackage.setUpdatedAt(now);
+        coursePackageMapper.insert(coursePackage);
+        return new CoursePackageVO(coursePackage.getDownloadUrl());
+    }
+
+    private PageResponse<CourseVO> listByMembership(
+            String userId,
+            String memberRole,
+            String courseStatus,
+            boolean pinnedOnly,
+            int page,
+            int pageSize,
+            String search
+    ) {
+        int normalizedPage = Math.max(page, 1);
+        int normalizedPageSize = Math.max(pageSize, 1);
+        LambdaQueryWrapper<CourseMember> wrapper = new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getDeleted, 0)
+                .eq(CourseMember::getUserId, userId)
+                .orderByDesc(CourseMember::getPinned)
+                .orderByAsc(CourseMember::getDisplayOrder)
+                .orderByDesc(CourseMember::getJoinedAt);
+        if (StringUtils.hasText(memberRole)) {
+            wrapper.eq(CourseMember::getRole, memberRole);
+        }
+        if (pinnedOnly) {
+            wrapper.eq(CourseMember::getPinned, 1);
+        }
+        List<CourseMember> memberships = courseMemberMapper.selectList(wrapper);
+        List<CourseVO> all = new ArrayList<>();
+        for (CourseMember membership : memberships) {
+            Course course = courseMapper.selectById(membership.getCourseId());
+            if (course == null || course.getDeleted() == 1) {
+                continue;
+            }
+            if (StringUtils.hasText(courseStatus) && !courseStatus.equals(course.getStatus())) {
+                continue;
+            }
+            if (StringUtils.hasText(search) && !course.getName().contains(search)) {
+                continue;
+            }
+            all.add(CourseVO.of(course, countMembers(course.getId()), membership.getPinned() != null && membership.getPinned() == 1));
+        }
+        all.sort(Comparator.comparing(CourseVO::isPinned).reversed());
+        int from = Math.min((normalizedPage - 1) * normalizedPageSize, all.size());
+        int to = Math.min(from + normalizedPageSize, all.size());
+        return PageResponse.of(all.subList(from, to), all.size(), normalizedPage, normalizedPageSize);
+    }
+
+    private User getUser(String userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null || user.getDeleted() == 1) {
+            throw new BusinessException(ResponseCode.UNAUTHORIZED, "用户不存在或已禁用");
+        }
+        return user;
+    }
+
+    private Course resolveCourse(String courseIdOrName) {
+        Course byId = courseMapper.selectById(courseIdOrName);
+        if (byId != null && byId.getDeleted() == 0) {
+            return byId;
+        }
+        Course byName = courseMapper.selectOne(new LambdaQueryWrapper<Course>()
+                .eq(Course::getDeleted, 0)
+                .eq(Course::getName, courseIdOrName)
+                .last("LIMIT 1"));
+        if (byName == null) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "课程不存在");
+        }
+        return byName;
+    }
+
+    private CourseMember requireMember(String courseId, String userId) {
+        CourseMember member = findMember(courseId, userId);
+        if (member == null) {
+            throw new BusinessException(ResponseCode.FORBIDDEN, "非课程成员");
+        }
+        return member;
+    }
+
+    private void requireTeacher(String courseId, String userId) {
+        CourseMember member = requireMember(courseId, userId);
+        if (!ROLE_TEACHER.equals(member.getRole())) {
+            throw new BusinessException(ResponseCode.FORBIDDEN, "只有课程教师可以操作");
+        }
+    }
+
+    private CourseMember findMember(String courseId, String userId) {
+        return courseMemberMapper.selectOne(new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getDeleted, 0)
+                .eq(CourseMember::getCourseId, courseId)
+                .eq(CourseMember::getUserId, userId)
+                .last("LIMIT 1"));
+    }
+
+    private long countMembers(String courseId) {
+        Long count = courseMemberMapper.selectCount(new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getDeleted, 0)
+                .eq(CourseMember::getCourseId, courseId));
+        return count == null ? 0 : count;
+    }
+
+    private CourseMember newMember(String courseId, String userId, String role, LocalDateTime now) {
+        CourseMember member = new CourseMember();
+        member.setId(IdUtils.uuid());
+        member.setCourseId(courseId);
+        member.setUserId(userId);
+        member.setRole(role);
+        member.setPinned(0);
+        member.setDisplayOrder(0);
+        member.setJoinedAt(now);
+        member.setDeleted(0);
+        member.setCreatedAt(now);
+        member.setUpdatedAt(now);
+        return member;
+    }
+
+    private String generateJoinCode() {
+        for (int attempt = 0; attempt < 20; attempt++) {
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < 6; i++) {
+                builder.append(JOIN_CODE_CHARS.charAt(secureRandom.nextInt(JOIN_CODE_CHARS.length())));
+            }
+            String code = builder.toString();
+            Long count = courseMapper.selectCount(new LambdaQueryWrapper<Course>().eq(Course::getJoinCode, code));
+            if (count == null || count == 0) {
+                return code;
+            }
+        }
+        throw new BusinessException(ResponseCode.CONFLICT, "加课码生成失败");
+    }
+
+    private int nextChapterOrder(String courseId) {
+        Long count = courseChapterMapper.selectCount(new LambdaQueryWrapper<CourseChapter>()
+                .eq(CourseChapter::getDeleted, 0)
+                .eq(CourseChapter::getCourseId, courseId));
+        return count == null ? 1 : count.intValue() + 1;
+    }
+
+    private int nextActivityOrder(String courseId) {
+        Long count = courseActivityMapper.selectCount(new LambdaQueryWrapper<CourseActivity>()
+                .eq(CourseActivity::getDeleted, 0)
+                .eq(CourseActivity::getCourseId, courseId));
+        return count == null ? 1 : count.intValue() + 1;
+    }
+}
+

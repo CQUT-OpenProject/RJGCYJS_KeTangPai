@@ -186,5 +186,9 @@ function WechatLoginForm() {
 }
 
 function redirectByRole(role: api.User["role"]) {
-  window.location.hash = role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
+  window.location.hash = normalizeDashboardHash(role);
+}
+
+function normalizeDashboardHash(role: api.User["role"] | string | undefined): "#/teacher-dashboard" | "#/student-dashboard" {
+  return role?.toString().toLowerCase() === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
 }

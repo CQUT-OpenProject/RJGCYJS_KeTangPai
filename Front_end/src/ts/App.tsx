@@ -7,11 +7,22 @@ import StudentCourseDetail from "./pages/StudentCourseDetail";
 import StudentDashboard from "./pages/StudentDashboard";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import * as api from "./api";
 
 export default function App() {
   const path = window.location.pathname;
   const getHash = () => window.location.hash;
   const [hash, setHash] = React.useState(getHash);
+  const authRole = api.getAuthUser()?.role;
+  const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
+  const hashTeacherDashboard = hash === "#/teacher-dashboard" || path === "/teacher-dashboard";
+  const hashStudentDashboard = hash === "#/student-dashboard" || path === "/student-dashboard";
+  const requestedDashboard = hashTeacherDashboard
+    ? "teacher"
+    : hashStudentDashboard
+      ? "student"
+      : null;
+  const resolvedDashboardRole: "teacher" | "student" = (isAuthenticatedRole ? authRole : requestedDashboard) || "teacher";
 
   React.useEffect(() => {
     const onHashChange = () => {
@@ -25,6 +36,16 @@ export default function App() {
     };
   }, []);
 
+  React.useEffect(() => {
+    if (!requestedDashboard) return;
+    if (!isAuthenticatedRole) return;
+
+    const targetHash = authRole === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
+    if (hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  }, [hash, requestedDashboard, authRole, isAuthenticatedRole]);
+
   let page: React.ReactNode;
 
   if (path === "/regist" || hash === "#/regist") {
@@ -33,10 +54,8 @@ export default function App() {
     page = <TeacherCourseDetail />;
   } else if (hash && hash.startsWith("#/course/")) {
     page = <StudentCourseDetail />;
-  } else if (path === "/teacher-dashboard" || hash === "#/teacher-dashboard") {
-    page = <TeacherDashboard />;
-  } else if (path === "/student-dashboard" || hash === "#/student-dashboard") {
-    page = <StudentDashboard />;
+  } else if (hashTeacherDashboard || hashStudentDashboard) {
+    page = resolvedDashboardRole === "teacher" ? <TeacherDashboard /> : <StudentDashboard />;
   } else if (path === "/login" || hash === "#/login") {
     page = <LoginPage />;
   } else {

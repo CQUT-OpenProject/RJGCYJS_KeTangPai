@@ -5,10 +5,10 @@ import { useGLTF, useTexture, Environment, Lightformer } from "@react-three/drei
 import { BallCollider, CuboidCollider, Physics, RigidBody, useRopeJoint, useSphericalJoint } from "@react-three/rapier";
 import { MeshLineGeometry, MeshLineMaterial } from "meshline";
 import * as THREE from "three";
-import "./Lanyard.css";
+import "../css/Lanyard.css";
 
-import cardGLB from "./assets/lanyard/card.glb";
-import lanyardImg from "./assets/lanyard/lanyard.png";
+import cardGLB from "../assets/lanyard/card.glb";
+import lanyardImg from "../assets/lanyard/lanyard.png";
 
 extend({ MeshLineGeometry, MeshLineMaterial });
 

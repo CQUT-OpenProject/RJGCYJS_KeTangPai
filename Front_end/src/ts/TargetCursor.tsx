@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useMemo } from "react";
 import { gsap } from "gsap";
-import "./TargetCursor.css";
+import "../css/TargetCursor.css";
 
 const getContainingBlock = (element: HTMLElement | null) => {
   let node = element?.parentElement;

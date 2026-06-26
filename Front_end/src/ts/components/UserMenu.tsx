@@ -35,7 +35,7 @@ export default function UserMenu({ avatarAlt, avatarSrc }: UserMenuProps) {
 
   const handleProfile = () => {
     closeMenu();
-    api.getProfile().catch(() => {});
+    window.location.hash = "#/main/UserSetting";
   };
 
   const handleLogout = () => {

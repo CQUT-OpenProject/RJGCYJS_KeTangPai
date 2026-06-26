@@ -7,6 +7,7 @@ import StudentCourseDetail from "./pages/StudentCourseDetail";
 import StudentDashboard from "./pages/StudentDashboard";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import UserSettingPage from "./pages/UserSettingPage";
 import * as api from "./api";
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
   const hashTeacherDashboard = hash === "#/teacher-dashboard" || path === "/teacher-dashboard";
   const hashStudentDashboard = hash === "#/student-dashboard" || path === "/student-dashboard";
+  const hashUserSetting = hash === "#/main/UserSetting" || path === "/main/UserSetting";
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -54,6 +56,8 @@ export default function App() {
     page = <TeacherCourseDetail />;
   } else if (hash && hash.startsWith("#/course/")) {
     page = <StudentCourseDetail />;
+  } else if (hashUserSetting) {
+    page = <UserSettingPage />;
   } else if (hashTeacherDashboard || hashStudentDashboard) {
     page = resolvedDashboardRole === "teacher" ? <TeacherDashboard /> : <StudentDashboard />;
   } else if (path === "/login" || hash === "#/login") {
@@ -66,7 +70,7 @@ export default function App() {
     <>
       {page}
       <TargetCursor
-        targetSelector="button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip"
+        targetSelector="button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip, .usp-form-card li, .usp-notice-card li"
         spinDuration={3}
         hideDefaultCursor={true}
         parallaxOn={true}

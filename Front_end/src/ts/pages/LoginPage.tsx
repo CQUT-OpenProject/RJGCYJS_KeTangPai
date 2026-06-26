@@ -2,7 +2,7 @@ import React from "react";
 import * as api from "../api";
 import ImageCaptchaField from "../components/ImageCaptchaField";
 import { useImageCaptcha } from "../hooks/useImageCaptcha";
-import { getErrorMessage } from "../utils/authForms";
+import { getErrorMessage, validateAccountInput } from "../utils/authForms";
 
 type LoginMode = "account" | "wechat";
 
@@ -91,8 +91,17 @@ function AccountLoginForm() {
     event.preventDefault();
     const trimmedAccount = account.trim();
     const trimmedCaptchaCode = captchaCode.trim();
-    if (!trimmedAccount || !password) {
-      setError("请输入账号和密码");
+    const accountValidation = validateAccountInput(trimmedAccount);
+    if (!trimmedAccount) {
+      setError("请输入账号");
+      return;
+    }
+    if (!accountValidation.valid) {
+      setError(accountValidation.message);
+      return;
+    }
+    if (!password) {
+      setError("请输入密码");
       return;
     }
     if (!captcha.captcha?.captchaId || !trimmedCaptchaCode) {

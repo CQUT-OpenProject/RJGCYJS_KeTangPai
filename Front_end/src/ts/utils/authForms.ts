@@ -1,5 +1,9 @@
 import * as api from "../api";
 
+const EMAIL_REGEXP = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEXP = /^1[3-9]\d{9}$/;
+const DIGIT_REGEXP = /^\d+$/;
+
 export function getErrorMessage(error: unknown, fallback = "操作失败，请稍后再试") {
   if (error instanceof api.ApiRequestError) {
     return error.message || fallback;
@@ -11,4 +15,22 @@ export function getErrorMessage(error: unknown, fallback = "操作失败，请�
     return error.message;
   }
   return fallback;
+}
+
+export function validateAccountInput(value: string): { valid: boolean; message: string } {
+  const account = value.trim();
+  if (!account) {
+    return { valid: false, message: "请输入账号" };
+  }
+  if (account.includes("@")) {
+    return EMAIL_REGEXP.test(account)
+      ? { valid: true, message: "" }
+      : { valid: false, message: "邮箱格式不正确" };
+  }
+  if (DIGIT_REGEXP.test(account)) {
+    return PHONE_REGEXP.test(account)
+      ? { valid: true, message: "" }
+      : { valid: false, message: "手机号需为11位" };
+  }
+  return { valid: true, message: "" };
 }

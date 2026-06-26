@@ -2,7 +2,7 @@ import React from "react";
 import * as api from "../api";
 import ImageCaptchaField from "../components/ImageCaptchaField";
 import { useImageCaptcha } from "../hooks/useImageCaptcha";
-import { getErrorMessage } from "../utils/authForms";
+import { getErrorMessage, validateAccountInput } from "../utils/authForms";
 
 type RegisterRole = "teacher" | "student";
 
@@ -47,6 +47,11 @@ export default function RegisterPage() {
 
     if (!account) {
       setError("请输入账号");
+      return;
+    }
+    const accountValidation = validateAccountInput(account);
+    if (!accountValidation.valid) {
+      setError(accountValidation.message);
       return;
     }
     if (!form.password || !form.confirmPassword) {

@@ -1039,6 +1039,127 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-size: 14px;
   font-weight: 500;
 }
+.td-home-create-btn:disabled {
+  cursor: not-allowed;
+  opacity: .68;
+}
+.td-join-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, .36);
+}
+.td-join-dialog {
+  width: min(420px, 100%);
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 24px 72px rgba(15, 23, 42, .22);
+}
+.td-join-head {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px;
+  border-bottom: 1px solid #edf1f7;
+}
+.td-join-head h2 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 18px;
+  font-weight: 600;
+}
+.td-join-close {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+}
+.td-join-close:hover {
+  background: #f1f5f9;
+  color: #1f2937;
+}
+.td-join-form {
+  display: grid;
+  gap: 18px;
+  padding: 22px 20px 20px;
+}
+.td-join-field {
+  display: grid;
+  gap: 9px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 500;
+}
+.td-join-field input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #d7deea;
+  border-radius: 6px;
+  outline: 0;
+  color: #111827;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  background: #fff;
+}
+.td-join-field input:focus {
+  border-color: #4285f4;
+  box-shadow: 0 0 0 3px rgba(66, 133, 244, .14);
+}
+.td-join-error {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff1f2;
+  color: #e11d48;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.td-join-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.td-join-cancel,
+.td-join-submit {
+  min-width: 92px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.td-join-cancel {
+  border: 1px solid #d7deea;
+  background: #fff;
+  color: #475569;
+}
+.td-join-submit {
+  border: 1px solid #4285f4;
+  background: #4285f4;
+  color: #fff;
+}
+.td-join-cancel:disabled,
+.td-join-submit:disabled,
+.td-join-close:disabled,
+.td-join-field input:disabled {
+  cursor: not-allowed;
+  opacity: .66;
+}
 .td-home-tabs {
   display: flex;
   align-items: center;

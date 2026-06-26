@@ -9,6 +9,7 @@ import {
   PenLine,
   Search,
   UsersRound,
+  X,
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
@@ -27,6 +28,10 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const [courses, setCourses] = React.useState<api.Course[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
+  const [joinOpen, setJoinOpen] = React.useState(false);
+  const [joinCode, setJoinCode] = React.useState("");
+  const [joinLoading, setJoinLoading] = React.useState(false);
+  const [joinError, setJoinError] = React.useState("");
 
   const menuItems = [
     { label: "我的课堂", active: true },
@@ -87,6 +92,60 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const emptyTabText =
     activeTab === "assist" ? "暂无协助课程" : activeTab === "teach" ? "暂无教学课程" : "暂无学习课程";
 
+  const openJoinDialog = () => {
+    setJoinCode("");
+    setJoinError("");
+    setJoinOpen(true);
+  };
+
+  const closeJoinDialog = () => {
+    if (joinLoading) return;
+    setJoinOpen(false);
+    setJoinCode("");
+    setJoinError("");
+  };
+
+  const handleJoinCodeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setJoinCode(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6));
+    setJoinError("");
+  };
+
+  const handleJoinSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const normalizedCode = joinCode.trim().toUpperCase();
+    if (!normalizedCode) {
+      setJoinError("请输入加课码");
+      return;
+    }
+    if (normalizedCode.length !== 6) {
+      setJoinError("请输入 6 位加课码");
+      return;
+    }
+
+    setJoinLoading(true);
+    setJoinError("");
+
+    try {
+      const res = await api.joinCourse({ joinCode: normalizedCode });
+      const joinedCourse = res.data.course;
+      setCourses((prev) => {
+        if (prev.some((course) => course.id === joinedCourse.id)) return prev;
+        return [joinedCourse, ...prev];
+      });
+      setSemesters((prev) => ({ ...prev, [joinedCourse.semester]: true }));
+      setError("");
+      setLoading(false);
+      setActiveTab("learn");
+      setSearch("");
+      setJoinOpen(false);
+      setJoinCode("");
+    } catch (err) {
+      setJoinError(getErrorMessage(err, "加入课程失败"));
+    } finally {
+      setJoinLoading(false);
+    }
+  };
+
   return (
     <div className="teacher-dashboard teacher-dashboard-home">
       <header className="td-home-header">
@@ -117,7 +176,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
         <main className="td-home-main">
           <div className="td-home-toolbar">
             <div />
-            <button className="td-home-create-btn" type="button" onClick={() => api.joinCourse({ joinCode: "" }).catch(() => {})}>+ 加入课程</button>
+            <button className="td-home-create-btn" type="button" onClick={openJoinDialog}>+ 加入课程</button>
           </div>
 
           <div className="td-home-tabs">
@@ -242,6 +301,74 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
       {showAiAssistant ? (
         <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: courses.map((course) => course.name) }} />
       ) : null}
+      {joinOpen ? (
+        <JoinCourseDialog
+          joinCode={joinCode}
+          loading={joinLoading}
+          error={joinError}
+          onChange={handleJoinCodeChange}
+          onClose={closeJoinDialog}
+          onSubmit={handleJoinSubmit}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function JoinCourseDialog({
+  joinCode,
+  loading,
+  error,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  joinCode: string;
+  loading: boolean;
+  error: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onClose: () => void;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <div className="td-join-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        className="td-join-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="td-join-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="td-join-head">
+          <h2 id="td-join-title">加入课程</h2>
+          <button className="td-join-close" type="button" aria-label="关闭" onClick={onClose} disabled={loading}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <form className="td-join-form" onSubmit={onSubmit}>
+          <label className="td-join-field">
+            <span>加课码</span>
+            <input
+              value={joinCode}
+              onChange={onChange}
+              placeholder="输入 6 位加课码"
+              autoFocus
+              maxLength={6}
+              disabled={loading}
+            />
+          </label>
+
+          {error ? <div className="td-join-error">{error}</div> : null}
+
+          <div className="td-join-actions">
+            <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
+            <button className="td-join-submit" type="submit" disabled={loading || !joinCode.trim()}>
+              {loading ? "加入中..." : "加入课程"}
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

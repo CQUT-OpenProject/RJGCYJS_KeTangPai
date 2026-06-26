@@ -250,6 +250,20 @@ export function setAuthSession(session: AuthSession, remember: boolean) {
   storage?.setItem(AUTH_USER_KEY, JSON.stringify(session.user));
 }
 
+export function updateAuthUser(user: User) {
+  const serializedUser = JSON.stringify(user);
+  const localStorage = getLocalStorage();
+  const sessionStorage = getSessionStorage();
+
+  if (localStorage?.getItem(AUTH_TOKEN_KEY)) {
+    localStorage.setItem(AUTH_USER_KEY, serializedUser);
+  }
+
+  if (sessionStorage?.getItem(AUTH_TOKEN_KEY)) {
+    sessionStorage.setItem(AUTH_USER_KEY, serializedUser);
+  }
+}
+
 export function clearAuthSession() {
   getLocalStorage()?.removeItem(AUTH_TOKEN_KEY);
   getLocalStorage()?.removeItem(AUTH_USER_KEY);
@@ -283,6 +297,7 @@ async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiR
   const payload = text ? JSON.parse(text) as Partial<ApiResponse<T>> : null;
 
   if (!response.ok) {
+    if (response.status === 401) clearAuthSession();
     throw new ApiRequestError(response.statusText || "请求失败", response.status, response.status, payload);
   }
 

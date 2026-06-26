@@ -32,6 +32,11 @@ type Card = {
   detail: string;
 };
 
+type HomeAuthState =
+  | { status: "anonymous"; user: null }
+  | { status: "checking"; user: null }
+  | { status: "authenticated"; user: api.User };
+
 const products: Product[] = [
   {
     chip: "课堂",
@@ -115,25 +120,67 @@ const news = [
 ];
 
 export default function HomePage() {
+  const authState = useVerifiedAuthState();
+
   return (
     <div className="site-shell">
-      <Header />
+      <Header authState={authState} />
       <main className="official-website">
         <BackgroundDecor />
-        <Hero />
+        <Hero authState={authState} />
         <Products />
         <Blend />
-        <Wisdom />
-        <Mechanism />
+        <Wisdom authState={authState} />
+        <Mechanism authState={authState} />
         <News />
-        <CTA />
+        <CTA authState={authState} />
       </main>
       <Footer />
     </div>
   );
 }
 
-function Header() {
+function useVerifiedAuthState(): HomeAuthState {
+  const [authState, setAuthState] = React.useState<HomeAuthState>(() =>
+    api.getAuthToken() ? { status: "checking", user: null } : { status: "anonymous", user: null },
+  );
+
+  React.useEffect(() => {
+    let active = true;
+    const token = api.getAuthToken();
+
+    if (!token) {
+      setAuthState({ status: "anonymous", user: null });
+      return () => {
+        active = false;
+      };
+    }
+
+    setAuthState({ status: "checking", user: null });
+
+    api.getProfile()
+      .then((res) => {
+        if (!active) return;
+        api.updateAuthUser(res.data);
+        setAuthState({ status: "authenticated", user: res.data });
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof api.ApiRequestError && (err.code === 401 || err.status === 401)) {
+          api.clearAuthSession();
+        }
+        setAuthState({ status: "anonymous", user: null });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return authState;
+}
+
+function Header({ authState }: { authState: HomeAuthState }) {
   return (
     <header className="portal-header">
       <a className="logo" href="#top" aria-label="课堂派">
@@ -147,10 +194,73 @@ function Header() {
         ))}
       </nav>
       <div className="header-actions">
-        <a className="ghost-button" href="/login">登录</a>
-        <a className="register-button" href="/#/regist">注册</a>
+        {authState.status === "authenticated" ? (
+          <a className="register-button" href={getClassroomHref(authState.user)}>进入课堂</a>
+        ) : authState.status === "checking" ? (
+          <button className="register-button auth-check-button" type="button" disabled>验证中...</button>
+        ) : (
+          <>
+            <a className="ghost-button" href="/login">登录</a>
+            <a className="register-button" href="/#/regist">注册</a>
+          </>
+        )}
       </div>
     </header>
+  );
+}
+
+function getClassroomHash(user: api.User) {
+  return user.role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
+}
+
+function getClassroomHref(user: api.User) {
+  return `/${getClassroomHash(user)}`;
+}
+
+function goToClassroom(user: api.User) {
+  window.location.hash = getClassroomHash(user);
+}
+
+function handleAuthAwareRoute(authState: HomeAuthState, anonymousHash: string) {
+  if (authState.status === "checking") return;
+  if (authState.status === "authenticated") {
+    goToClassroom(authState.user);
+    return;
+  }
+  window.location.hash = anonymousHash;
+}
+
+function getAuthAwareLabel(authState: HomeAuthState, anonymousLabel: string) {
+  if (authState.status === "checking") return "验证中...";
+  if (authState.status === "authenticated") return "进入课堂";
+  return anonymousLabel;
+}
+
+function AuthAwareButton({
+  authState,
+  anonymousLabel,
+  anonymousHash,
+  className,
+  arrowSize,
+}: {
+  authState: HomeAuthState;
+  anonymousLabel: string;
+  anonymousHash: string;
+  className: string;
+  arrowSize?: number;
+}) {
+  const isChecking = authState.status === "checking";
+
+  return (
+    <button
+      className={className}
+      type="button"
+      disabled={isChecking}
+      onClick={() => handleAuthAwareRoute(authState, anonymousHash)}
+    >
+      {getAuthAwareLabel(authState, anonymousLabel)}
+      {arrowSize && !isChecking ? <ArrowRight size={arrowSize} /> : null}
+    </button>
   );
 }
 
@@ -166,7 +276,7 @@ function BackgroundDecor() {
   );
 }
 
-function Hero() {
+function Hero({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="hero-section" id="top">
       <div className="hero-badge"><span /> SIMPLE & POWERFUL CLASSROOM</div>
@@ -176,9 +286,13 @@ function Hero() {
       </h1>
       <p>让教学更简单，让课堂更精彩<br />覆盖课前、课中、课后的智慧教学服务平台</p>
       <div className="hero-actions">
-        <button className="btn-primary" onClick={() => { window.location.hash = "#/login"; }}>
-          立即体验 <ArrowRight size={20} />
-        </button>
+        <AuthAwareButton
+          authState={authState}
+          anonymousLabel="立即体验"
+          anonymousHash="#/login"
+          className="btn-primary"
+          arrowSize={20}
+        />
         <button
           className="btn-secondary"
           onClick={() => { document.getElementById("产品矩阵")?.scrollIntoView({ behavior: "smooth" }); }}
@@ -270,7 +384,7 @@ function Blend() {
   );
 }
 
-function Wisdom() {
+function Wisdom({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="wisdom-section">
       <SectionHeader
@@ -289,7 +403,12 @@ function Wisdom() {
         >
           了解详细
         </button>
-        <button className="btn-primary" onClick={() => { window.location.hash = "#/regist"; }}>立即注册</button>
+        <AuthAwareButton
+          authState={authState}
+          anonymousLabel="立即注册"
+          anonymousHash="#/regist"
+          className="btn-primary"
+        />
       </div>
     </section>
   );
@@ -307,7 +426,7 @@ function FeatureCard({ item }: { item: Card }) {
   );
 }
 
-function Mechanism() {
+function Mechanism({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="mechanism-section" id="解决方案">
       <div className="mechanism-visual">
@@ -327,7 +446,12 @@ function Mechanism() {
         </ul>
         <div className="mechanism-actions">
           <button className="btn-secondary" onClick={() => { window.location.hash = "#/regist"; }}>了解详细</button>
-          <button className="btn-primary" onClick={() => { window.location.hash = "#/regist"; }}>申请试用</button>
+          <AuthAwareButton
+            authState={authState}
+            anonymousLabel="申请试用"
+            anonymousHash="#/regist"
+            className="btn-primary"
+          />
         </div>
       </div>
     </section>
@@ -357,7 +481,7 @@ function News() {
   );
 }
 
-function CTA() {
+function CTA({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="cta-section">
       <div className="cta-content">
@@ -366,7 +490,13 @@ function CTA() {
         <p>课堂派帮助教师高效管理课堂，帮助学校沉淀高质量教学数据。</p>
         <div>
           <button className="glass-button" onClick={() => { window.location.href = "mailto:service@ketangpai.com"; }}>联系课堂派</button>
-          <a className="glow-button" href="/#/regist">免费注册 <ArrowRight size={18} /></a>
+          <AuthAwareButton
+            authState={authState}
+            anonymousLabel="免费注册"
+            anonymousHash="#/regist"
+            className="glow-button"
+            arrowSize={18}
+          />
         </div>
       </div>
     </section>

@@ -45,6 +45,13 @@ a { color: inherit; text-decoration: none; cursor: pointer; }
 }
 .ghost-button { background: #fff; color: #475569; border: 1px solid #d7e0ec; }
 .register-button { color: #fff; background: linear-gradient(131deg, rgb(126, 176, 255), rgb(33, 120, 255)); }
+.auth-check-button,
+.btn-primary:disabled,
+.glow-button:disabled {
+  cursor: progress;
+  opacity: .78;
+  transform: none;
+}
 
 .official-website {
   position: relative;

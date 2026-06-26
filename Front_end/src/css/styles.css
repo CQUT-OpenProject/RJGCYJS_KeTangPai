@@ -937,6 +937,82 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   display: block;
   object-fit: cover;
 }
+.td-home-user-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.td-home-avatar-trigger {
+  cursor: pointer;
+}
+.td-home-avatar-trigger.open,
+.td-home-avatar-trigger:focus-visible {
+  outline: 2px solid rgba(66, 133, 244, 0.35);
+  outline-offset: 3px;
+}
+.td-home-user-popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -12px;
+  z-index: 2003;
+  width: 225px;
+  padding: 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  color: #606266;
+  font-size: 14px;
+  line-height: 19.6px;
+}
+.td-home-user-popover::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 24px;
+  width: 9px;
+  height: 9px;
+  border-top: 1px solid #ebeef5;
+  border-left: 1px solid #ebeef5;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.td-home-user-dropdown {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.td-home-user-dropdown li {
+  margin: 0 -12px;
+}
+.td-home-user-dropdown button {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px 0 12px;
+  border: 0;
+  background: transparent;
+  color: #606266;
+  font-size: 12px;
+  line-height: 40px;
+  text-align: left;
+  cursor: pointer;
+}
+.td-home-user-dropdown button:hover,
+.td-home-user-dropdown button:focus-visible {
+  outline: 0;
+  background: #f5f7fa;
+  color: #4285f4;
+}
+.td-home-user-dropdown svg {
+  flex: 0 0 16px;
+  color: currentColor;
+  stroke-width: 1.8;
+}
 .td-home-shell {
   position: relative;
   width: min(1440px, calc(100vw - 24px));
@@ -1227,6 +1303,10 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   }
   .td-home-icon-btn span,
   .td-home-icon-circle { display: none; }
+  .td-home-user-popover {
+    right: 0;
+    width: 210px;
+  }
   .td-home-shell { padding-top: 12px; }
   .td-home-toolbar {
     height: auto;

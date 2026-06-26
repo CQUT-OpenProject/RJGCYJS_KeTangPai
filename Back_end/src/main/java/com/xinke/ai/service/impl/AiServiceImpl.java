@@ -2,6 +2,8 @@ package com.xinke.ai.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xinke.ai.agent.AiAgent;
+import com.xinke.ai.agent.AiAgentResult;
 import com.xinke.ai.dto.AiChatRequest;
 import com.xinke.ai.entity.AiConversation;
 import com.xinke.ai.entity.AiMessage;
@@ -29,17 +31,20 @@ public class AiServiceImpl implements AiService {
     private final AiMessageMapper messageMapper;
     private final AuthTokenService authTokenService;
     private final ObjectMapper objectMapper;
+    private final AiAgent aiAgent;
 
     public AiServiceImpl(
             AiConversationMapper conversationMapper,
             AiMessageMapper messageMapper,
             AuthTokenService authTokenService,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            AiAgent aiAgent
     ) {
         this.conversationMapper = conversationMapper;
         this.messageMapper = messageMapper;
         this.authTokenService = authTokenService;
         this.objectMapper = objectMapper;
+        this.aiAgent = aiAgent;
     }
 
     @Override
@@ -47,15 +52,19 @@ public class AiServiceImpl implements AiService {
     public AiChatVO chat(String authorization, AiChatRequest request) {
         LocalDateTime now = DateTimeUtils.now();
         String userId = resolveOptionalUserId(authorization);
+        AiAgentResult agentResult = aiAgent.run(authorization, request);
         List<String> suggestions = buildSuggestions(request);
-        String reply = buildReply(request);
+        String reply = buildReply(request, agentResult);
 
         AiConversation conversation = new AiConversation();
         conversation.setId(IdUtils.uuid());
         conversation.setUserId(userId);
         conversation.setPageType(request.pageType());
         conversation.setTitle(shortTitle(request.message()));
-        conversation.setContextJson(toJson(request.pageData()));
+        conversation.setContextJson(toJson(Map.of(
+                "pageData", request.pageData(),
+                "agentTools", agentResult.toolResults()
+        )));
         conversation.setStatus("active");
         conversation.setDeleted(0);
         conversation.setCreatedAt(now);
@@ -63,7 +72,7 @@ public class AiServiceImpl implements AiService {
         conversationMapper.insert(conversation);
 
         messageMapper.insert(newMessage(conversation.getId(), "user", request.message(), toJson(request.pageData()), null, now));
-        messageMapper.insert(newMessage(conversation.getId(), "assistant", reply, null, toJson(suggestions), now));
+        messageMapper.insert(newMessage(conversation.getId(), "assistant", reply, toJson(agentResult.toolResults()), toJson(suggestions), now));
         return new AiChatVO(reply, suggestions);
     }
 
@@ -75,7 +84,7 @@ public class AiServiceImpl implements AiService {
         return authUser.getId();
     }
 
-    private String buildReply(AiChatRequest request) {
+    private String buildReply(AiChatRequest request, AiAgentResult agentResult) {
         String message = request.message().trim();
         String intent = detectIntent(message);
         String pageName = pageName(request.pageType());
@@ -97,6 +106,10 @@ public class AiServiceImpl implements AiService {
         }
         if (StringUtils.hasText(courses)) {
             builder.append("\n当前课程列表：").append(courses);
+        }
+        if (agentResult.hasSuccessfulTools()) {
+            builder.append("\n已调用数据工具：").append(agentResult.toolNames());
+            builder.append("\n").append(agentResult.summary());
         }
         builder.append("\n\n").append(intentReply(intent, request.pageType(), message, courseName));
         return builder.toString();

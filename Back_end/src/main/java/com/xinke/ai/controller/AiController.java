@@ -1,5 +1,6 @@
 package com.xinke.ai.controller;
 
+import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.ai.dto.AiChatRequest;
 import com.xinke.ai.service.AiService;
 import com.xinke.ai.vo.AiChatVO;
@@ -21,6 +22,7 @@ public class AiController {
     }
 
     @PostMapping("/chat")
+    @SaCheckLogin
     public AiChatVO chat(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody AiChatRequest request

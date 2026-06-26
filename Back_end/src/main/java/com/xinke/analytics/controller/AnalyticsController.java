@@ -1,5 +1,6 @@
 package com.xinke.analytics.controller;
 
+import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.analytics.service.AnalyticsService;
 import com.xinke.analytics.vo.AchievementVO;
 import com.xinke.analytics.vo.AnalyticsVO;
@@ -24,6 +25,7 @@ public class AnalyticsController {
     }
 
     @GetMapping("/{courseId}")
+    @SaCheckLogin
     public AnalyticsVO analytics(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -32,6 +34,7 @@ public class AnalyticsController {
     }
 
     @GetMapping("/{courseId}/grades")
+    @SaCheckLogin
     public List<GradeVO> grades(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -40,6 +43,7 @@ public class AnalyticsController {
     }
 
     @GetMapping("/{courseId}/achievement")
+    @SaCheckLogin
     public AchievementVO achievement(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -48,6 +52,7 @@ public class AnalyticsController {
     }
 
     @GetMapping("/{courseId}/introduction")
+    @SaCheckLogin
     public CourseIntroductionVO introduction(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -56,6 +61,7 @@ public class AnalyticsController {
     }
 
     @GetMapping("/{courseId}/knowledge-graph")
+    @SaCheckLogin
     public KnowledgeGraphVO knowledgeGraph(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId

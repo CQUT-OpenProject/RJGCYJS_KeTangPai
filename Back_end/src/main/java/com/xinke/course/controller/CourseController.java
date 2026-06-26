@@ -1,5 +1,7 @@
 package com.xinke.course.controller;
 
+import cn.dev33.satoken.annotation.SaCheckLogin;
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.xinke.common.response.PageResponse;
 import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
@@ -41,6 +43,7 @@ public class CourseController {
     }
 
     @PostMapping("/create")
+    @SaCheckRole("teacher")
     public CourseVO createCourse(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody CreateCourseRequest request
@@ -49,6 +52,7 @@ public class CourseController {
     }
 
     @PostMapping("/join")
+    @SaCheckRole("student")
     public JoinCourseVO joinCourse(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody JoinCourseRequest request
@@ -57,6 +61,7 @@ public class CourseController {
     }
 
     @GetMapping("/teaching")
+    @SaCheckRole("teacher")
     public PageResponse<CourseVO> teaching(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
@@ -67,6 +72,7 @@ public class CourseController {
     }
 
     @GetMapping("/learning")
+    @SaCheckRole("student")
     public PageResponse<CourseVO> learning(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
@@ -77,6 +83,7 @@ public class CourseController {
     }
 
     @GetMapping("/assisting")
+    @SaCheckLogin
     public PageResponse<CourseVO> assisting(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
@@ -87,6 +94,7 @@ public class CourseController {
     }
 
     @GetMapping("/pinned")
+    @SaCheckLogin
     public PageResponse<CourseVO> pinned(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
@@ -97,6 +105,7 @@ public class CourseController {
     }
 
     @GetMapping("/archived")
+    @SaCheckLogin
     public PageResponse<CourseVO> archived(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
@@ -107,6 +116,7 @@ public class CourseController {
     }
 
     @GetMapping("/{courseId}")
+    @SaCheckLogin
     public CourseDetailVO detail(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -115,6 +125,7 @@ public class CourseController {
     }
 
     @PutMapping("/{courseId}")
+    @SaCheckRole("teacher")
     public CourseVO update(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -124,6 +135,7 @@ public class CourseController {
     }
 
     @PutMapping("/{courseId}/pin")
+    @SaCheckLogin
     public SuccessVO pin(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -133,6 +145,7 @@ public class CourseController {
     }
 
     @PutMapping("/{courseId}/archive")
+    @SaCheckRole("teacher")
     public SuccessVO archive(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -141,6 +154,7 @@ public class CourseController {
     }
 
     @GetMapping("/{courseId}/members")
+    @SaCheckLogin
     public List<MemberVO> members(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -149,6 +163,7 @@ public class CourseController {
     }
 
     @PutMapping("/sort")
+    @SaCheckLogin
     public SuccessVO sort(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody SortCoursesRequest request
@@ -157,6 +172,7 @@ public class CourseController {
     }
 
     @GetMapping("/{courseId}/activities")
+    @SaCheckLogin
     public List<ActivityVO> activities(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -165,6 +181,7 @@ public class CourseController {
     }
 
     @PostMapping("/{courseId}/chapters")
+    @SaCheckRole("teacher")
     public IdVO addChapter(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -174,6 +191,7 @@ public class CourseController {
     }
 
     @PostMapping("/{courseId}/contents")
+    @SaCheckRole("teacher")
     public IdVO addContent(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -183,6 +201,7 @@ public class CourseController {
     }
 
     @GetMapping("/{courseId}/calendar")
+    @SaCheckLogin
     public List<CalendarEventVO> calendar(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -191,6 +210,7 @@ public class CourseController {
     }
 
     @PostMapping("/{courseId}/package")
+    @SaCheckLogin
     public CoursePackageVO createPackage(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId

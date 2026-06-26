@@ -1,5 +1,7 @@
 package com.xinke.classroom.controller;
 
+import cn.dev33.satoken.annotation.SaCheckLogin;
+import cn.dev33.satoken.annotation.SaCheckRole;
 import com.xinke.classroom.dto.AttendanceRequest;
 import com.xinke.classroom.dto.QuestionRequest;
 import com.xinke.classroom.dto.RushRequest;
@@ -32,6 +34,7 @@ public class ClassroomController {
     }
 
     @PostMapping("/start")
+    @SaCheckRole("teacher")
     public ClassStartVO start(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody StartClassRequest request
@@ -40,6 +43,7 @@ public class ClassroomController {
     }
 
     @PostMapping("/{courseId}/attendance")
+    @SaCheckRole("teacher")
     public AttendanceVO attendance(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -49,6 +53,7 @@ public class ClassroomController {
     }
 
     @PostMapping("/{courseId}/question")
+    @SaCheckRole("teacher")
     public QuestionVO question(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -58,6 +63,7 @@ public class ClassroomController {
     }
 
     @PostMapping("/{courseId}/rush")
+    @SaCheckRole("teacher")
     public RushVO rush(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
@@ -67,6 +73,7 @@ public class ClassroomController {
     }
 
     @GetMapping("/{courseId}/blackboard")
+    @SaCheckLogin
     public BlackboardVO blackboard(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -75,6 +82,7 @@ public class ClassroomController {
     }
 
     @PostMapping("/{courseId}/live")
+    @SaCheckRole("teacher")
     public LiveVO live(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
@@ -83,6 +91,7 @@ public class ClassroomController {
     }
 
     @PostMapping("/{courseId}/record")
+    @SaCheckRole("teacher")
     public RecordVO record(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId

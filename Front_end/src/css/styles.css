@@ -317,7 +317,8 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   gap: 10px;
 }
 .login-form input,
-.code-row input {
+.code-row input,
+.image-captcha-row input {
   width: 100%;
   height: 42px;
   padding: 4px 15px;
@@ -329,11 +330,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-size: 14px;
 }
 .login-form input::placeholder,
-.code-row input::placeholder {
+.code-row input::placeholder,
+.image-captcha-row input::placeholder {
   color: #b6bbc4;
 }
 .login-form input:focus,
-.code-row input:focus {
+.code-row input:focus,
+.image-captcha-row input:focus {
   border-color: rgb(66, 133, 244);
 }
 .login-options {
@@ -394,9 +397,12 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .login-submit:disabled,
 .code-row button:disabled,
+.captcha-row > button:disabled,
+.image-captcha-btn:disabled,
 .login-options button:disabled,
 .login-form input:disabled,
-.code-row input:disabled {
+.code-row input:disabled,
+.image-captcha-row input:disabled {
   cursor: not-allowed;
   opacity: .65;
 }
@@ -421,6 +427,34 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   border-radius: 4px;
   font-size: 14px;
   font-weight: 500;
+}
+.image-captcha-row {
+  display: grid;
+  grid-template-columns: 1fr 124px;
+  gap: 10px;
+}
+.image-captcha-btn {
+  height: 42px;
+  padding: 0;
+  overflow: hidden;
+  color: rgb(66, 133, 244);
+  background: rgba(66, 133, 244, .06);
+  border: 1px solid rgb(66, 133, 244);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.image-captcha-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-captcha-btn span {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
 }
 .wechat-login {
   display: grid;
@@ -549,7 +583,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   .login-form input,
   .code-row input,
   .login-submit,
-  .code-row button {
+  .code-row button,
+  .image-captcha-row input,
+  .image-captcha-btn {
     height: 54px;
   }
   .login-options {
@@ -557,6 +593,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   }
   .code-row {
     grid-template-columns: 1fr;
+  }
+  .image-captcha-row {
+    grid-template-columns: 1fr 132px;
   }
   .wechat-qr,
   .wechat-login .login-options {
@@ -630,11 +669,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 
 .captcha-row {
-  display: grid;
-  grid-template-columns: 1fr 101px;
-  gap: 10px;
+  display: block;
 }
-.captcha-row button {
+.captcha-row > button {
   height: 42px;
   padding: 0 12px;
   color: #fff;
@@ -679,9 +716,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
     min-height: 650px;
   }
   .captcha-row {
-    grid-template-columns: 1fr;
+    display: block;
   }
-  .captcha-row button {
+  .captcha-row > button {
     height: 54px;
   }
   .social-login-row {

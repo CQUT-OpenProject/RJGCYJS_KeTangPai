@@ -143,6 +143,8 @@ export interface LoginParams {
   password?: string;
   phone?: string;
   code?: string;
+  captchaId?: string;
+  captchaCode?: string;
 }
 
 export interface RegisterParams {
@@ -151,7 +153,20 @@ export interface RegisterParams {
   role: "teacher" | "student";
   name: string;
   school: string;
-  code: string;
+  code?: string;
+  captchaId: string;
+  captchaCode: string;
+}
+
+export interface SmsSendResult {
+  expireIn: number;
+  debugCode?: string;
+}
+
+export interface ImageCaptchaResult {
+  captchaId: string;
+  imageBase64: string;
+  expireIn: number;
 }
 
 export interface CreateCourseParams {
@@ -305,10 +320,17 @@ export async function register(params: RegisterParams): Promise<ApiResponse<{ su
   });
 }
 
-export async function sendSms(phone: string, type: "login" | "register" | "reset"): Promise<ApiResponse<{ expireIn: number }>> {
+export async function sendSms(phone: string, type: "login" | "register" | "reset"): Promise<ApiResponse<SmsSendResult>> {
   return request("/auth/sms/send", {
     method: "POST",
     body: createJsonBody({ phone, type }),
+    auth: false,
+  });
+}
+
+export async function getImageCaptcha(): Promise<ApiResponse<ImageCaptchaResult>> {
+  return request("/auth/captcha/image", {
+    method: "GET",
     auth: false,
   });
 }

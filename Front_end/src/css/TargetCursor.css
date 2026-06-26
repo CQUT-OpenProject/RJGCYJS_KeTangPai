@@ -7,13 +7,14 @@
   pointer-events: none;
   z-index: 99999;
   will-change: transform;
+  --target-cursor-color: #4f7cff;
 }
 
 .target-cursor-corner {
   position: absolute;
   width: 12px;
   height: 12px;
-  border: 3px solid #4f7cff;
+  border: 3px solid var(--target-cursor-color);
   will-change: transform, border-color;
 }
 
@@ -49,6 +50,6 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #4f7cff;
+  background-color: var(--target-cursor-color);
   will-change: transform, background-color;
 }

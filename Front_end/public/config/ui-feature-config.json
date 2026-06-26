@@ -2,6 +2,8 @@
   "ui": {
     "cursor": {
       "enabled": true,
+      "showPointer": true,
+      "showTargetFrame": true,
       "targetSelector": "button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip",
       "spinDuration": 3,
       "hoverDuration": 0.2,

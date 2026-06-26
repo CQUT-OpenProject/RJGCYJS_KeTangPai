@@ -4,6 +4,8 @@ interface UiConfigObject {
 
 export interface CursorConfig {
   enabled: boolean;
+  showPointer: boolean;
+  showTargetFrame: boolean;
   targetSelector: string;
   spinDuration: number;
   hoverDuration: number;
@@ -37,6 +39,8 @@ export interface FeatureConfig {
 const DEFAULT_CONFIG: FeatureConfig = {
   cursor: {
     enabled: true,
+    showPointer: true,
+    showTargetFrame: true,
     targetSelector: "button, a, input, textarea, .td-home-course-card, .teacher-course-card-row, .td-card-link-overlay, .ai-suggestion-chip",
     spinDuration: 3,
     hoverDuration: 0.2,
@@ -97,6 +101,8 @@ const normalizeConfig = (raw: unknown): FeatureConfig => {
     cursor: {
       ...DEFAULT_CONFIG.cursor,
       enabled: toBoolean(cursor.enabled, DEFAULT_CONFIG.cursor.enabled),
+      showPointer: toBoolean(cursor.showPointer, DEFAULT_CONFIG.cursor.showPointer),
+      showTargetFrame: toBoolean(cursor.showTargetFrame, DEFAULT_CONFIG.cursor.showTargetFrame),
       targetSelector: toString(cursor.targetSelector, DEFAULT_CONFIG.cursor.targetSelector),
       spinDuration: toNumber(cursor.spinDuration, DEFAULT_CONFIG.cursor.spinDuration),
       hoverDuration: toNumber(cursor.hoverDuration, DEFAULT_CONFIG.cursor.hoverDuration),

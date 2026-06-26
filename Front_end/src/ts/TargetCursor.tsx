@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useMemo } from "react";
+import { useEffect, useRef, useCallback, useMemo, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import "../css/TargetCursor.css";
 
@@ -29,6 +29,8 @@ const getContainingBlockOffset = (block: Element | null) => {
 };
 
 interface TargetCursorProps {
+  showPointer?: boolean;
+  showTargetFrame?: boolean;
   targetSelector?: string;
   spinDuration?: number;
   hideDefaultCursor?: boolean;
@@ -39,6 +41,8 @@ interface TargetCursorProps {
 }
 
 export default function TargetCursor({
+  showPointer = true,
+  showTargetFrame = true,
   targetSelector = ".cursor-target",
   spinDuration = 2,
   hideDefaultCursor = true,
@@ -88,10 +92,10 @@ export default function TargetCursor({
   }, []);
 
   useEffect(() => {
-    if (isMobile || !cursorRef.current) return;
+    if (isMobile || !cursorRef.current || (!showPointer && !showTargetFrame)) return;
 
     const originalCursor = document.body.style.cursor;
-    if (hideDefaultCursor) {
+    if (showPointer && hideDefaultCursor) {
       document.body.style.cursor = "none";
     }
 
@@ -121,6 +125,7 @@ export default function TargetCursor({
     });
 
     const createSpinTimeline = () => {
+      if (!showTargetFrame) return;
       if (spinTl.current) {
         spinTl.current.kill();
       }
@@ -186,18 +191,26 @@ export default function TargetCursor({
         }
       }
     };
-    window.addEventListener("scroll", scrollHandler, { passive: true });
+    if (showTargetFrame) {
+      window.addEventListener("scroll", scrollHandler, { passive: true });
+    }
 
     const mouseDownHandler = () => {
-      if (!dotRef.current) return;
-      gsap.to(dotRef.current, { scale: 0.7, duration: 0.3 });
-      gsap.to(cursorRef.current, { scale: 0.9, duration: 0.2 });
+      if (dotRef.current) {
+        gsap.to(dotRef.current, { scale: 0.7, duration: 0.3 });
+      }
+      if (cursorRef.current) {
+        gsap.to(cursorRef.current, { scale: 0.9, duration: 0.2 });
+      }
     };
 
     const mouseUpHandler = () => {
-      if (!dotRef.current) return;
-      gsap.to(dotRef.current, { scale: 1, duration: 0.3 });
-      gsap.to(cursorRef.current, { scale: 1, duration: 0.2 });
+      if (dotRef.current) {
+        gsap.to(dotRef.current, { scale: 1, duration: 0.3 });
+      }
+      if (cursorRef.current) {
+        gsap.to(cursorRef.current, { scale: 1, duration: 0.2 });
+      }
     };
 
     window.addEventListener("mousedown", mouseDownHandler);
@@ -338,12 +351,18 @@ export default function TargetCursor({
       target.addEventListener("mouseleave", leaveHandler);
     };
 
-    document.addEventListener("mouseover", enterHandler);
+    if (showTargetFrame) {
+      document.addEventListener("mouseover", enterHandler);
+    }
 
     return () => {
-      document.removeEventListener("mouseover", enterHandler);
+      if (showTargetFrame) {
+        document.removeEventListener("mouseover", enterHandler);
+      }
       window.removeEventListener("mousemove", moveHandler);
-      window.removeEventListener("scroll", scrollHandler);
+      if (showTargetFrame) {
+        window.removeEventListener("scroll", scrollHandler);
+      }
       window.removeEventListener("mousedown", mouseDownHandler);
       window.removeEventListener("mouseup", mouseUpHandler);
       if (spinTl.current) {
@@ -354,17 +373,25 @@ export default function TargetCursor({
       }
       document.body.style.cursor = originalCursor;
     };
-  }, [isMobile, hideDefaultCursor, targetSelector, spinDuration, hoverDuration, parallaxOn, cursorColor, cursorColorOnTarget, constants]);
+  }, [isMobile, showPointer, showTargetFrame, hideDefaultCursor, targetSelector, spinDuration, hoverDuration, parallaxOn, cursorColor, cursorColorOnTarget, constants]);
 
-  if (isMobile) return null;
+  if (isMobile || (!showPointer && !showTargetFrame)) return null;
 
   return (
-    <div ref={cursorRef} className="target-cursor">
-      <div className="target-cursor-corner" />
-      <div className="target-cursor-corner" />
-      <div className="target-cursor-corner" />
-      <div className="target-cursor-corner" />
-      <div ref={dotRef} className="target-cursor-dot" />
+    <div
+      ref={cursorRef}
+      className="target-cursor"
+      style={{ "--target-cursor-color": cursorColor } as CSSProperties}
+    >
+      {showTargetFrame ? (
+        <>
+          <div className="target-cursor-corner" />
+          <div className="target-cursor-corner" />
+          <div className="target-cursor-corner" />
+          <div className="target-cursor-corner" />
+        </>
+      ) : null}
+      {showPointer ? <div ref={dotRef} className="target-cursor-dot" /> : null}
     </div>
   );
 }

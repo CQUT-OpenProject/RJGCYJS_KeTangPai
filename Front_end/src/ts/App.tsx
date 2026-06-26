@@ -63,6 +63,8 @@ export default function App() {
   const shouldShowHomeFeatureCards = config.ai.assistant.showHomeFeatureCards;
   const shouldShowTeacherAiNavigation =
     config.ai.assistant.enabled && config.ai.assistant.showTeacherNavigation;
+  const shouldEnableTargetCursor =
+    config.cursor.enabled && (config.cursor.showPointer || config.cursor.showTargetFrame);
 
   let page: React.ReactNode;
 
@@ -91,8 +93,10 @@ export default function App() {
   return (
     <>
       {page}
-      {config.cursor.enabled ? (
+      {shouldEnableTargetCursor ? (
         <TargetCursor
+          showPointer={config.cursor.showPointer}
+          showTargetFrame={config.cursor.showTargetFrame}
           targetSelector={config.cursor.targetSelector}
           spinDuration={config.cursor.spinDuration}
           hoverDuration={config.cursor.hoverDuration}

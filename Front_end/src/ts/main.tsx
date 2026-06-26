@@ -33,11 +33,11 @@ import {
 } from "lucide-react";
 import "./styles.css";
 import "./student-dashboard-styles.css";
-import * as api from "./api";
+import * as api from "./ts/api";
 import TargetCursor from "./TargetCursor";
 import "./TargetCursor.css";
 import { Suspense, lazy } from "react";
-const Lanyard = lazy(() => import("./Lanyard"));
+const Lanyard = lazy(() => import("./ts/Lanyard"));
 import "./Lanyard.css";
 
 type Product = {

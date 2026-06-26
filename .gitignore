@@ -18,3 +18,7 @@ Desktop.ini
 *.temp
 *.bak
 *.orig
+
+# Java / Maven build output
+target/
+Back_end/target/

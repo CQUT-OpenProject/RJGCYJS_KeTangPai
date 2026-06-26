@@ -13,7 +13,6 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import UserMenu from "../components/UserMenu";
-import { teacherCourseData } from "../data/courses";
 
 interface TeacherDashboardProps {
   showAiAssistant?: boolean;
@@ -25,9 +24,11 @@ export default function TeacherDashboard({
   showAiNavigation = true,
 }: TeacherDashboardProps) {
   const [activeTab, setActiveTab] = React.useState("teach");
-  const [semesters, setSemesters] = React.useState({ s2025: true });
+  const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
-  const teacherCourses = teacherCourseData;
+  const [teacherCourses, setTeacherCourses] = React.useState<api.Course[]>([]);
+  const [loadingCourses, setLoadingCourses] = React.useState(false);
+  const [courseError, setCourseError] = React.useState("");
   const menuItems = [
     { label: "我的课堂", active: true },
     { label: "备课区" },
@@ -48,9 +49,57 @@ export default function TeacherDashboard({
     { icon: <Boxes size={18} />, label: "公众号" },
     { icon: <PenLine size={18} />, label: "反馈" },
   ];
-  const searchValue = search.trim().toLowerCase();
-  const visibleTeacherCourses = teacherCourses.filter((course) => course.name.toLowerCase().includes(searchValue));
   const emptyTabText = activeTab === "assist" ? "暂无协助课程" : "暂无学习课程";
+  const semesterGroups = React.useMemo(() => {
+    return teacherCourses.reduce<Record<string, api.Course[]>>((groups, course) => {
+      const semester = course.semester || "未设置学期";
+      if (!groups[semester]) groups[semester] = [];
+      groups[semester].push(course);
+      return groups;
+    }, {});
+  }, [teacherCourses]);
+  const hasTeacherCourses = teacherCourses.length > 0;
+
+  React.useEffect(() => {
+    if (activeTab !== "teach") return;
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoadingCourses(true);
+      setCourseError("");
+      api.getTeachingCourses({ page: 1, pageSize: 100, search: search.trim() })
+        .then((res) => {
+          if (!active) return;
+          setTeacherCourses(res.data.list);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setTeacherCourses([]);
+          setCourseError(err instanceof api.ApiRequestError ? err.message : "课程加载失败，请稍后重试");
+        })
+        .finally(() => {
+          if (active) setLoadingCourses(false);
+        });
+    }, 240);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeTab, search]);
+
+  const updateCoursePinned = async (course: api.Course) => {
+    const nextPinned = !course.isPinned;
+    await api.togglePin(course.id, nextPinned);
+    setTeacherCourses((courses) =>
+      courses.map((item) => item.id === course.id ? { ...item, isPinned: nextPinned } : item),
+    );
+  };
+
+  const archiveCourse = async (course: api.Course) => {
+    await api.archiveCourse(course.id);
+    setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
+  };
 
   return (
     <div className="teacher-dashboard teacher-dashboard-home">
@@ -110,48 +159,72 @@ export default function TeacherDashboard({
 
           {activeTab === "teach" && (
             <section className="td-home-semester-board">
-              <div className="td-home-semester-head">
-                <h2>2025-2026 第二学期</h2>
-                <div className="td-home-semester-actions">
-                  <button className="td-home-text-btn" type="button" onClick={() => api.sortCourses([]).catch(() => {})}>课堂排序</button>
-                  <button className="td-home-text-btn" type="button" onClick={() => setSemesters({ ...semesters, s2025: !semesters.s2025 })}>
-                    {semesters.s2025 ? "收起" : "展开"}
-                    <span className={"td-home-caret" + (semesters.s2025 ? " open" : "")} />
-                  </button>
-                </div>
-              </div>
+              {loadingCourses && !hasTeacherCourses ? (
+                <div className="td-home-empty-search">课程加载中...</div>
+              ) : courseError ? (
+                <div className="td-home-empty-search">{courseError}</div>
+              ) : !hasTeacherCourses ? (
+                <div className="td-home-empty-search">{search.trim() ? "没有找到匹配的课程" : "暂无我教的课程"}</div>
+              ) : (
+                Object.entries(semesterGroups).map(([semester, courses]) => {
+                  const expanded = semesters[semester] !== false;
+                  return (
+                    <React.Fragment key={semester}>
+                      <div className="td-home-semester-head">
+                        <h2>{semester}</h2>
+                        <div className="td-home-semester-actions">
+                          <button
+                            className="td-home-text-btn"
+                            type="button"
+                            onClick={() => api.sortCourses(teacherCourses.map((course) => course.id)).catch(() => {})}
+                          >
+                            课堂排序
+                          </button>
+                          <button
+                            className="td-home-text-btn"
+                            type="button"
+                            onClick={() => setSemesters({ ...semesters, [semester]: !expanded })}
+                          >
+                            {expanded ? "收起" : "展开"}
+                            <span className={"td-home-caret" + (expanded ? " open" : "")} />
+                          </button>
+                        </div>
+                      </div>
 
-              {semesters.s2025 && (
-                <div className="td-home-cards-grid">
-                  {visibleTeacherCourses.map((course, index) => {
-                    const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
-                    return (
-                      <article key={index} className="td-home-course-card">
-                        <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
-                        <div className="td-home-card-hero">
-                          <p>{course.semester}</p>
-                          <h3>{course.name}</h3>
-                          <div className="td-home-card-code">
-                            <span>加课码: {course.joinCode}</span>
-                            <button type="button" onClick={() => { navigator.clipboard?.writeText(course.joinCode); }}>▼</button>
-                          </div>
+                      {expanded && (
+                        <div className="td-home-cards-grid">
+                          {courses.map((course) => {
+                            const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
+                            return (
+                              <article key={course.id} className="td-home-course-card">
+                                <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
+                                <div className="td-home-card-hero">
+                                  <p>{course.semester}</p>
+                                  <h3>{course.name}</h3>
+                                  <div className="td-home-card-code">
+                                    <span>加课码: {course.joinCode}</span>
+                                    <button type="button" onClick={() => { navigator.clipboard?.writeText(course.joinCode); }}>▼</button>
+                                  </div>
+                                </div>
+                                <div className="td-home-card-footer">
+                                  <span>成员 {course.members}人</span>
+                                  <div className="td-home-card-footer-actions">
+                                    <button type="button" onClick={() => updateCoursePinned(course).catch(() => {})}>
+                                      {course.isPinned ? "取消置顶" : "置顶"}
+                                    </button>
+                                    <button type="button" aria-label="更多操作" onClick={() => archiveCourse(course).catch(() => {})}>
+                                      <MoreHorizontal size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+                              </article>
+                            );
+                          })}
                         </div>
-                        <div className="td-home-card-footer">
-                          <span>成员 {course.members}人</span>
-                          <div className="td-home-card-footer-actions">
-                            <button type="button" onClick={() => api.togglePin(course.name, true).catch(() => {})}>置顶</button>
-                            <button type="button" aria-label="更多操作" onClick={() => api.archiveCourse(course.name).catch(() => {})}>
-                              <MoreHorizontal size={16} />
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                  {visibleTeacherCourses.length === 0 && (
-                    <div className="td-home-empty-search">没有找到匹配的课程</div>
-                  )}
-                </div>
+                      )}
+                    </React.Fragment>
+                  );
+                })
               )}
             </section>
           )}

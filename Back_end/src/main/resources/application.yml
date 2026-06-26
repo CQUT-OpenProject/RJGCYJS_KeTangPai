@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: 8080
   servlet:
     context-path: /api/v1
 
@@ -8,16 +8,16 @@ spring:
     name: xinke-backend
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DB_URL:jdbc:mysql://localhost:3306/xinke?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    url: jdbc:mysql://localhost:3307/xinke?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
     username:
     password:
     hikari:
       pool-name: XinkeHikariPool
-      minimum-idle: ${DB_POOL_MIN_IDLE:2}
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
-      connection-timeout: ${DB_CONNECTION_TIMEOUT:30000}
-      idle-timeout: ${DB_IDLE_TIMEOUT:600000}
-      max-lifetime: ${DB_MAX_LIFETIME:1800000}
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
   jackson:
     default-property-inclusion: non_null
     time-zone: Asia/Shanghai
@@ -37,17 +37,17 @@ mybatis-plus:
 
 app:
   database:
-    lifecycle-check-enabled: ${DB_LIFECYCLE_CHECK_ENABLED:true}
+    lifecycle-check-enabled: true
   auth:
-    sms-code: ${AUTH_SMS_CODE:123456}
-    sms-expire-minutes: ${AUTH_SMS_EXPIRE_MINUTES:5}
-    token-ttl-hours: ${AUTH_TOKEN_TTL_HOURS:24}
+    sms-code: 123456
+    sms-expire-minutes: 5
+    token-ttl-hours: 24
 
 sa-token:
   token-name: Authorization
   token-prefix: Bearer
-  timeout: ${AUTH_TOKEN_TTL_SECONDS:86400}
-  active-timeout: ${AUTH_TOKEN_ACTIVE_TIMEOUT:-1}
+  timeout: 86400
+  active-timeout: -1
   is-concurrent: true
   is-share: false
   is-read-header: true

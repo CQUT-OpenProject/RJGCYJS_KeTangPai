@@ -13,6 +13,14 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export interface PageResponse<T> {
+  list: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 // ===================== 实体类型 =====================
 
 export interface User {
@@ -181,6 +189,12 @@ export interface JoinCourseParams {
   joinCode: string;
 }
 
+export interface CourseListParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
 // ===================== 请求工具 =====================
 
 const API_SUCCESS_CODE = 200;
@@ -220,6 +234,20 @@ function normalizeApiBaseUrl(baseUrl: string) {
 function buildApiUrl(path: string) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${API_BASE_URL}${normalizedPath}`;
+}
+
+function buildQueryString(params?: CourseListParams) {
+  if (!params) return "";
+  const searchParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") {
+      searchParams.set(key, String(value));
+    }
+  });
+
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
 }
 
 function getLocalStorage() {
@@ -374,75 +402,100 @@ export async function resetPassword(account: string, code: string, newPassword: 
 // ---------- 课程模块 ----------
 
 export async function createCourse(params: CreateCourseParams): Promise<ApiResponse<Course>> {
-  return TODO("createCourse");
+  return request("/courses/create", {
+    method: "POST",
+    body: createJsonBody(params),
+  });
 }
 
 export async function joinCourse(params: JoinCourseParams): Promise<ApiResponse<{ course: Course; role: string }>> {
-  return TODO("joinCourse");
+  return request("/courses/join", {
+    method: "POST",
+    body: createJsonBody(params),
+  });
 }
 
-export async function getTeachingCourses(): Promise<ApiResponse<Course[]>> {
-  return TODO("getTeachingCourses");
+export async function getTeachingCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+  return request(`/courses/teaching${buildQueryString(params)}`);
 }
 
-export async function getLearningCourses(): Promise<ApiResponse<Course[]>> {
-  return TODO("getLearningCourses");
+export async function getLearningCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+  return request(`/courses/learning${buildQueryString(params)}`);
 }
 
-export async function getAssistingCourses(): Promise<ApiResponse<Course[]>> {
-  return TODO("getAssistingCourses");
+export async function getAssistingCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+  return request(`/courses/assisting${buildQueryString(params)}`);
 }
 
-export async function getPinnedCourses(): Promise<ApiResponse<Course[]>> {
-  return TODO("getPinnedCourses");
+export async function getPinnedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+  return request(`/courses/pinned${buildQueryString(params)}`);
 }
 
-export async function getArchivedCourses(): Promise<ApiResponse<Course[]>> {
-  return TODO("getArchivedCourses");
+export async function getArchivedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+  return request(`/courses/archived${buildQueryString(params)}`);
 }
 
 export async function getCourseDetail(courseId: string): Promise<ApiResponse<CourseDetail>> {
-  return TODO("getCourseDetail");
+  return request(`/courses/${encodeURIComponent(courseId)}`);
 }
 
 export async function updateCourse(courseId: string, data: Partial<Course>): Promise<ApiResponse<Course>> {
-  return TODO("updateCourse");
+  return request(`/courses/${encodeURIComponent(courseId)}`, {
+    method: "PUT",
+    body: createJsonBody(data),
+  });
 }
 
 export async function togglePin(courseId: string, pinned: boolean): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("togglePin");
+  return request(`/courses/${encodeURIComponent(courseId)}/pin`, {
+    method: "PUT",
+    body: createJsonBody({ pinned }),
+  });
 }
 
 export async function archiveCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("archiveCourse");
+  return request(`/courses/${encodeURIComponent(courseId)}/archive`, {
+    method: "PUT",
+  });
 }
 
 export async function getCourseMembers(courseId: string): Promise<ApiResponse<Member[]>> {
-  return TODO("getCourseMembers");
+  return request(`/courses/${encodeURIComponent(courseId)}/members`);
 }
 
 export async function sortCourses(courseIds: string[]): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("sortCourses");
+  return request("/courses/sort", {
+    method: "PUT",
+    body: createJsonBody({ courseIds }),
+  });
 }
 
 export async function getCourseActivities(courseId: string): Promise<ApiResponse<Activity[]>> {
-  return TODO("getCourseActivities");
+  return request(`/courses/${encodeURIComponent(courseId)}/activities`);
 }
 
 export async function addChapter(courseId: string, title: string): Promise<ApiResponse<{ id: string }>> {
-  return TODO("addChapter");
+  return request(`/courses/${encodeURIComponent(courseId)}/chapters`, {
+    method: "POST",
+    body: createJsonBody({ title }),
+  });
 }
 
 export async function addContent(courseId: string, chapterId: string, title: string, type: Activity["type"]): Promise<ApiResponse<{ id: string }>> {
-  return TODO("addContent");
+  return request(`/courses/${encodeURIComponent(courseId)}/contents`, {
+    method: "POST",
+    body: createJsonBody({ chapterId, title, type }),
+  });
 }
 
 export async function getCourseCalendar(courseId: string): Promise<ApiResponse<{ date: string; title: string }[]>> {
-  return TODO("getCourseCalendar");
+  return request(`/courses/${encodeURIComponent(courseId)}/calendar`);
 }
 
 export async function downloadCoursePackage(courseId: string): Promise<ApiResponse<{ downloadUrl: string }>> {
-  return TODO("downloadCoursePackage");
+  return request(`/courses/${encodeURIComponent(courseId)}/package`, {
+    method: "POST",
+  });
 }
 
 // ---------- 课堂互动模块 ----------

@@ -13,21 +13,21 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import UserMenu from "../components/UserMenu";
-import { studentCourseData } from "../data/courses";
-import type { CourseRecord } from "../types/course";
 
-type StudentSemesterKey = "s2025" | "s2024";
+type StudentCourseTab = "learn" | "assist" | "teach";
 
 interface StudentDashboardProps {
   showAiAssistant?: boolean;
 }
 
 export default function StudentDashboard({ showAiAssistant = true }: StudentDashboardProps) {
-  const [activeTab, setActiveTab] = React.useState("learn");
-  const [semesters, setSemesters] = React.useState<Record<StudentSemesterKey, boolean>>({ s2025: true, s2024: false });
+  const [activeTab, setActiveTab] = React.useState<StudentCourseTab>("learn");
+  const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
+  const [courses, setCourses] = React.useState<api.Course[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
 
-  const pinnedCourses: CourseRecord[] = studentCourseData;
   const menuItems = [
     { label: "我的课堂", active: true },
   ];
@@ -40,14 +40,52 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     { icon: <PenLine size={18} />, label: "反馈" },
   ];
 
+  React.useEffect(() => {
+    let active = true;
+
+    if (activeTab === "teach") {
+      setCourses([]);
+      setError("");
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    const courseLoader = activeTab === "learn" ? api.getLearningCourses : api.getAssistingCourses;
+
+    setLoading(true);
+    setError("");
+
+    courseLoader({ page: 1, pageSize: 100 })
+      .then((res) => {
+        if (!active) return;
+        setCourses(res.data.list || []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setCourses([]);
+        setError(getErrorMessage(err, "课程加载失败"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
+
   const searchValue = search.trim().toLowerCase();
-  const visibleCourses = pinnedCourses.filter((course) => course.name.toLowerCase().includes(searchValue));
-  const semesterGroups: Record<string, CourseRecord[]> = {};
+  const visibleCourses = courses.filter((course) => course.name.toLowerCase().includes(searchValue));
+  const semesterGroups: Record<string, api.Course[]> = {};
   for (const course of visibleCourses) {
     if (!semesterGroups[course.semester]) semesterGroups[course.semester] = [];
     semesterGroups[course.semester].push(course);
   }
-  const emptyTabText = activeTab === "assist" ? "暂无协助课程" : "暂无学习课程";
+  const semesterNames = Object.keys(semesterGroups);
+  const emptyTabText =
+    activeTab === "assist" ? "暂无协助课程" : activeTab === "teach" ? "暂无教学课程" : "暂无学习课程";
 
   return (
     <div className="teacher-dashboard teacher-dashboard-home">
@@ -99,27 +137,46 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
             </div>
           </div>
 
-          {activeTab === "learn" && Object.keys(semesterGroups).map((semester) => {
-            const semKey: StudentSemesterKey = semester.includes("2025") ? "s2025" : "s2024";
+          {loading && (
+            <div className="td-home-empty-state td-home-load-state">
+              <p>课程加载中...</p>
+            </div>
+          )}
+
+          {!loading && error && (
+            <div className="td-home-empty-state td-home-load-state">
+              <p>{error}</p>
+            </div>
+          )}
+
+          {!loading && !error && semesterNames.length === 0 && (
+            <div className="td-home-empty-state td-home-load-state">
+              <img src="/assets/task.png" alt="" />
+              <p>{searchValue ? "没有找到匹配的课程" : emptyTabText}</p>
+            </div>
+          )}
+
+          {!loading && !error && semesterNames.map((semester) => {
+            const isOpen = semesters[semester] ?? true;
             return (
               <section key={semester} className="td-home-semester-board">
                 <div className="td-home-semester-head">
                   <h2>{semester}</h2>
                   <div className="td-home-semester-actions">
-                    <button className="td-home-text-btn" type="button" onClick={() => api.sortCourses([]).catch(() => {})}>课堂排序</button>
-                    <button className="td-home-text-btn" type="button" onClick={() => setSemesters({ ...semesters, [semKey]: !semesters[semKey] })}>
-                      {semesters[semKey] ? "收起" : "展开"}
-                      <span className={"td-home-caret" + (semesters[semKey] ? " open" : "")} />
+                    <button className="td-home-text-btn" type="button" onClick={() => api.sortCourses(visibleCourses.map((course) => course.id)).catch(() => {})}>课堂排序</button>
+                    <button className="td-home-text-btn" type="button" onClick={() => setSemesters({ ...semesters, [semester]: !isOpen })}>
+                      {isOpen ? "收起" : "展开"}
+                      <span className={"td-home-caret" + (isOpen ? " open" : "")} />
                     </button>
                   </div>
                 </div>
 
-                {semesters[semKey] && (
+                {isOpen && (
                   <div className="td-home-cards-grid">
-                    {semesterGroups[semester].map((course, index) => {
-                      const courseHref = "/#/course/" + encodeURIComponent(course.name);
+                    {semesterGroups[semester].map((course) => {
+                      const courseHref = "/#/course/" + encodeURIComponent(course.id);
                       return (
-                        <article key={index} className="td-home-course-card">
+                        <article key={course.id} className="td-home-course-card">
                           <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
                           <div className="td-home-card-hero">
                             <p>{course.semester}</p>
@@ -132,8 +189,21 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                           <div className="td-home-card-footer">
                             <span>负责人 {course.instructor}</span>
                             <div className="td-home-card-footer-actions">
-                              <button type="button" onClick={() => api.togglePin(course.name, true).catch(() => {})}>置顶</button>
-                              <button type="button" aria-label="更多操作" onClick={() => api.archiveCourse(course.name).catch(() => {})}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  api.togglePin(course.id, !course.isPinned)
+                                    .then(() => {
+                                      setCourses((prev) => prev.map((item) => (
+                                        item.id === course.id ? { ...item, isPinned: !item.isPinned } : item
+                                      )));
+                                    })
+                                    .catch(() => {});
+                                }}
+                              >
+                                {course.isPinned ? "取消置顶" : "置顶"}
+                              </button>
+                              <button type="button" aria-label="更多操作" onClick={() => api.getCourseDetail(course.id).catch(() => {})}>
                                 <MoreHorizontal size={16} />
                               </button>
                             </div>
@@ -149,21 +219,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
               </section>
             );
           })}
-
-          {activeTab !== "learn" && (
-            <div className="td-home-mobile-grid">
-              {Array.from({ length: 8 }, (_, index) => (
-                <div key={index} className="td-home-mobile-placeholder">
-                  <div className="td-home-mobile-placeholder-top" />
-                  <div className="td-home-mobile-placeholder-bottom" />
-                </div>
-              ))}
-              <div className="td-home-empty-state">
-                <img src="/assets/task.png" alt="" />
-                <p>{emptyTabText}</p>
-              </div>
-            </div>
-          )}
         </main>
 
         <aside className="td-home-rail">
@@ -185,8 +240,14 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
         </aside>
       </div>
       {showAiAssistant ? (
-        <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: pinnedCourses.map((course) => course.name) }} />
+        <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: courses.map((course) => course.name) }} />
       ) : null}
     </div>
   );
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof api.ApiRequestError) return error.message || fallback;
+  if (error instanceof Error) return error.message || fallback;
+  return fallback;
 }

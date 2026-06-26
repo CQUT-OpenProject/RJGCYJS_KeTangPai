@@ -165,7 +165,123 @@ export interface JoinCourseParams {
   joinCode: string;
 }
 
-// ===================== API 函数桩 =====================
+// ===================== 请求工具 =====================
+
+const API_SUCCESS_CODE = 200;
+const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL || "/api/v1");
+const AUTH_TOKEN_KEY = "xinke.auth.token";
+const AUTH_USER_KEY = "xinke.auth.user";
+
+type AuthSession = {
+  token: string;
+  user: User;
+};
+
+type ApiRequestInit = RequestInit & {
+  auth?: boolean;
+};
+
+export class ApiRequestError extends Error {
+  code: number;
+  status: number;
+  data: unknown;
+
+  constructor(message: string, code: number, status: number, data: unknown = null) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.code = code;
+    this.status = status;
+    this.data = data;
+  }
+}
+
+function normalizeApiBaseUrl(baseUrl: string) {
+  const trimmed = baseUrl.trim();
+  if (!trimmed || trimmed === "/") return "";
+  return trimmed.replace(/\/+$/, "");
+}
+
+function buildApiUrl(path: string) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
+
+function getLocalStorage() {
+  return typeof window === "undefined" ? null : window.localStorage;
+}
+
+function getSessionStorage() {
+  return typeof window === "undefined" ? null : window.sessionStorage;
+}
+
+export function getAuthToken() {
+  return getLocalStorage()?.getItem(AUTH_TOKEN_KEY) || getSessionStorage()?.getItem(AUTH_TOKEN_KEY) || "";
+}
+
+export function getAuthUser() {
+  const raw = getLocalStorage()?.getItem(AUTH_USER_KEY) || getSessionStorage()?.getItem(AUTH_USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthSession(session: AuthSession, remember: boolean) {
+  clearAuthSession();
+  const storage = remember ? getLocalStorage() : getSessionStorage();
+  storage?.setItem(AUTH_TOKEN_KEY, session.token);
+  storage?.setItem(AUTH_USER_KEY, JSON.stringify(session.user));
+}
+
+export function clearAuthSession() {
+  getLocalStorage()?.removeItem(AUTH_TOKEN_KEY);
+  getLocalStorage()?.removeItem(AUTH_USER_KEY);
+  getSessionStorage()?.removeItem(AUTH_TOKEN_KEY);
+  getSessionStorage()?.removeItem(AUTH_USER_KEY);
+}
+
+function createJsonBody(body: unknown) {
+  return JSON.stringify(body);
+}
+
+async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiResponse<T>> {
+  const { auth = true, headers: initHeaders, ...requestInit } = init;
+  const headers = new Headers(initHeaders);
+
+  if (requestInit.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  if (auth && !headers.has("Authorization")) {
+    const token = getAuthToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(buildApiUrl(path), {
+    ...requestInit,
+    headers,
+  });
+
+  const text = await response.text();
+  const payload = text ? JSON.parse(text) as Partial<ApiResponse<T>> : null;
+
+  if (!response.ok) {
+    throw new ApiRequestError(response.statusText || "请求失败", response.status, response.status, payload);
+  }
+
+  if (!payload || typeof payload.code !== "number") {
+    return { code: response.status, message: response.statusText || "success", data: undefined as T };
+  }
+
+  if (payload.code !== API_SUCCESS_CODE) {
+    if (payload.code === 401) clearAuthSession();
+    throw new ApiRequestError(payload.message || "请求失败", payload.code, response.status, payload.data);
+  }
+
+  return payload as ApiResponse<T>;
+}
 
 const TODO = (name: string): never => {
   throw new Error(`API_NOT_IMPLEMENTED: ${name}`);
@@ -174,27 +290,47 @@ const TODO = (name: string): never => {
 // ---------- 认证模块 ----------
 
 export async function login(params: LoginParams): Promise<ApiResponse<{ token: string; user: User }>> {
-  return TODO("login");
+  return request("/auth/login", {
+    method: "POST",
+    body: createJsonBody(params),
+    auth: false,
+  });
 }
 
 export async function register(params: RegisterParams): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("register");
+  return request("/auth/register", {
+    method: "POST",
+    body: createJsonBody(params),
+    auth: false,
+  });
 }
 
 export async function sendSms(phone: string, type: "login" | "register" | "reset"): Promise<ApiResponse<{ expireIn: number }>> {
-  return TODO("sendSms");
+  return request("/auth/sms/send", {
+    method: "POST",
+    body: createJsonBody({ phone, type }),
+    auth: false,
+  });
 }
 
 export async function logout(): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("logout");
+  try {
+    return await request("/auth/logout", { method: "POST" });
+  } finally {
+    clearAuthSession();
+  }
 }
 
 export async function getProfile(): Promise<ApiResponse<User>> {
-  return TODO("getProfile");
+  return request("/auth/profile");
 }
 
 export async function resetPassword(account: string, code: string, newPassword: string): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("resetPassword");
+  return request("/auth/password/reset", {
+    method: "POST",
+    body: createJsonBody({ account, code, newPassword }),
+    auth: false,
+  });
 }
 
 // ---------- 课程模块 ----------

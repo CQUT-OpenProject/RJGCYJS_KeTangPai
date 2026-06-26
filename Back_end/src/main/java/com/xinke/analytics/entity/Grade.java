@@ -1,0 +1,21 @@
+package com.xinke.analytics.entity;
+
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@TableName("grades")
+public class Grade {
+    @TableId
+    public String id;
+    public String courseId;
+    public String studentId;
+    public String studentName;
+    public String type;
+    public BigDecimal score;
+    public BigDecimal total;
+    public LocalDateTime createdAt;
+    public LocalDateTime updatedAt;
+}
+

@@ -38,4 +38,7 @@ mybatis-plus:
 app:
   database:
     lifecycle-check-enabled: ${DB_LIFECYCLE_CHECK_ENABLED:true}
-
+  auth:
+    sms-code: ${AUTH_SMS_CODE:123456}
+    sms-expire-minutes: ${AUTH_SMS_EXPIRE_MINUTES:5}
+    token-ttl-hours: ${AUTH_TOKEN_TTL_HOURS:24}

@@ -5,6 +5,7 @@ import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.course.dto.AddChapterRequest;
 import com.xinke.course.dto.AddContentRequest;
+import com.xinke.course.dto.AddMaterialLinkRequest;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
@@ -14,11 +15,13 @@ import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
 import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
+import com.xinke.course.vo.CourseMaterialFileResource;
 import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface CourseService {
 
@@ -69,6 +72,16 @@ public interface CourseService {
     IdVO addChapter(String authorization, String courseId, AddChapterRequest request);
 
     IdVO addContent(String authorization, String courseId, AddContentRequest request);
+
+    IdVO addMaterialLink(String authorization, String courseId, AddMaterialLinkRequest request);
+
+    IdVO uploadMaterial(String authorization, String courseId, MultipartFile file, String title, String chapterId, String stage, String materialType, String copyright, String category, Boolean publish);
+
+    CourseMaterialFileResource downloadMaterial(String authorization, String courseId, String activityId, boolean inline);
+
+    SuccessVO setMaterialPublished(String authorization, String courseId, String activityId, boolean published);
+
+    SuccessVO deleteMaterial(String authorization, String courseId, String activityId);
 
     List<CalendarEventVO> listCalendar(String authorization, String courseId);
 

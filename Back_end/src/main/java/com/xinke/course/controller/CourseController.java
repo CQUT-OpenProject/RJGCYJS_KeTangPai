@@ -7,6 +7,7 @@ import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.course.dto.AddChapterRequest;
 import com.xinke.course.dto.AddContentRequest;
+import com.xinke.course.dto.AddMaterialLinkRequest;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
@@ -17,12 +18,19 @@ import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
 import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
+import com.xinke.course.vo.CourseMaterialFileResource;
 import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,7 +40,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/courses")
@@ -296,6 +306,78 @@ public class CourseController {
             @Valid @RequestBody AddContentRequest request
     ) {
         return courseService.addContent(authorization, courseId, request);
+    }
+
+    /** 教师从外链导入资料。 */
+    @PostMapping("/{courseId}/materials/link")
+    @SaCheckRole("teacher")
+    public IdVO addMaterialLink(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @Valid @RequestBody AddMaterialLinkRequest request
+    ) {
+        return courseService.addMaterialLink(authorization, courseId, request);
+    }
+
+    /** 教师上传本机资料。 */
+    @PostMapping("/{courseId}/materials/upload")
+    @SaCheckRole("teacher")
+    public IdVO uploadMaterial(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @RequestPart("file") MultipartFile file,
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String chapterId,
+            @RequestParam(required = false) String stage,
+            @RequestParam(required = false) String materialType,
+            @RequestParam(required = false) String copyright,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Boolean publish
+    ) {
+        return courseService.uploadMaterial(authorization, courseId, file, title, chapterId, stage, materialType, copyright, category, publish);
+    }
+
+    /** 下载或预览资料文件。 */
+    @GetMapping("/{courseId}/materials/{activityId}/file")
+    @SaCheckLogin
+    public ResponseEntity<Resource> materialFile(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String activityId,
+            @RequestParam(defaultValue = "false") boolean inline
+    ) {
+        CourseMaterialFileResource file = courseService.downloadMaterial(authorization, courseId, activityId, inline);
+        ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
+                .filename(file.fileName(), StandardCharsets.UTF_8)
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .contentLength(file.contentLength())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(file.resource());
+    }
+
+    /** 发布或取消发布资料。 */
+    @PutMapping("/{courseId}/materials/{activityId}/publish")
+    @SaCheckRole("teacher")
+    public SuccessVO publishMaterial(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String activityId,
+            @RequestParam(defaultValue = "true") boolean published
+    ) {
+        return courseService.setMaterialPublished(authorization, courseId, activityId, published);
+    }
+
+    /** 删除资料。 */
+    @DeleteMapping("/{courseId}/materials/{activityId}")
+    @SaCheckRole("teacher")
+    public SuccessVO deleteMaterial(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String activityId
+    ) {
+        return courseService.deleteMaterial(authorization, courseId, activityId);
     }
 
     /** 查询指定课程的日历事件。 */

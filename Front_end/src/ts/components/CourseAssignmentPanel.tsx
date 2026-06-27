@@ -117,6 +117,7 @@ const tableOptions = [
   { label: "3 x 3", rows: 3, cols: 3 },
   { label: "4 x 4", rows: 4, cols: 4 },
 ];
+const MAX_ASSIGNMENT_SCORE = 9999;
 
 // 作业面板主入口
 export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
@@ -336,6 +337,10 @@ function AssignmentEditModal({
       onNotice?.("请输入有效的作业满分");
       return;
     }
+    if (normalizedTotalScore > MAX_ASSIGNMENT_SCORE) {
+      onNotice?.(`作业满分不能超过${MAX_ASSIGNMENT_SCORE}`);
+      return;
+    }
     setSubmitting(true);
     try {
       const contentForSubmit = normalizeRichEditorContent(content, attachments);
@@ -474,6 +479,7 @@ function AssignmentEditModal({
                   <input
                     type="number"
                     min="1"
+                    max={MAX_ASSIGNMENT_SCORE}
                     step="1"
                     aria-label="作业满分"
                     value={totalScore}

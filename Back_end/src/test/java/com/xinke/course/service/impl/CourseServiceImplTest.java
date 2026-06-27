@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
 import com.xinke.common.response.PageResponse;
+import com.xinke.auth.entity.User;
+import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseMember;
 import com.xinke.course.mapper.CourseActivityMapper;
@@ -63,6 +65,24 @@ class CourseServiceImplTest {
                 courseCalendarEventMapper,
                 coursePackageMapper
         );
+    }
+
+    @Test
+    void createCourseSavesDescription() {
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("teacher-1", "teacher"));
+        when(userMapper.selectById("teacher-1")).thenReturn(teacher());
+        when(courseMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(0L);
+
+        CourseVO result = courseService.createCourse(
+                "Bearer token",
+                new CreateCourseRequest("高级Java开发技术", "1班", "2025-2026 第二学期", "teacher", "<p>课程介绍</p>")
+        );
+
+        ArgumentCaptor<Course> courseCaptor = ArgumentCaptor.forClass(Course.class);
+        verify(courseMapper).insert(courseCaptor.capture());
+        Course savedCourse = courseCaptor.getValue();
+        assertThat(savedCourse.getDescription()).isEqualTo("<p>课程介绍</p>");
+        assertThat(result.name()).isEqualTo("高级Java开发技术");
     }
 
     @Test
@@ -165,6 +185,15 @@ class CourseServiceImplTest {
         course.setStatus("active");
         course.setDeleted(0);
         return course;
+    }
+
+    private User teacher() {
+        User user = new User();
+        user.setId("teacher-1");
+        user.setName("邢欣来");
+        user.setRole("teacher");
+        user.setDeleted(0);
+        return user;
     }
 
     private CourseMember member(String role) {

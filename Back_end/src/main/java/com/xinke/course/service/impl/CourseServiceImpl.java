@@ -114,6 +114,7 @@ public class CourseServiceImpl implements CourseService {
         course.setSemester(request.semester());
         course.setType(request.type());
         course.setStatus(ACTIVE);
+        course.setDescription(request.description());
         course.setDeleted(0);
         course.setCreatedAt(now);
         course.setUpdatedAt(now);

@@ -8,7 +8,8 @@ public record CreateCourseRequest(
         String classInfo,
         @NotBlank(message = "学期不能为空") String semester,
         @NotBlank(message = "课程类型不能为空")
-        @Pattern(regexp = "mixed|student|teacher", message = "课程类型不正确") String type
+        @Pattern(regexp = "mixed|student|teacher", message = "课程类型不正确") String type,
+        String description
 ) {
 }
 

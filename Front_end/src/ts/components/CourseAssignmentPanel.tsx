@@ -15,6 +15,7 @@ type AssignmentActivity = Activity & {
 
 interface CourseAssignmentPanelProps {
   activities: Activity[];
+  courseId?: string;
   memberCount: number;
   onNotice?: (message: string) => void;
   onCreateAssignment?: (payload: { title: string; content: string }) => Promise<void>;
@@ -47,7 +48,7 @@ const assignmentTypes = [
 const editorToolbarItems = ["A", "笔", "B", "I", "U", "{}", "全屏", "左", "中", "右", "H2", "H3", "引用", "表格", "图片", "链接", "上传", "附件", "公式"];
 const referenceToolbarItems = ["A", "B", "I", "U", "H2", "H3", "图片", "附件", "公式"];
 
-export default function CourseAssignmentPanel({ activities, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
+export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
   const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
   const [openRowMenu, setOpenRowMenu] = React.useState<string | null>(null);
   const [batchMode, setBatchMode] = React.useState(false);
@@ -158,7 +159,15 @@ export default function CourseAssignmentPanel({ activities, memberCount, onNotic
                 </div>
 
                 <div className="ktp-assignment-info">
-                  <h4>{assignment.title}</h4>
+                  <h4>
+                    {courseId ? (
+                      <a className="ktp-assignment-title-link" href={buildHomeworkHref(courseId, assignment.id)}>
+                        {assignment.title}
+                      </a>
+                    ) : (
+                      assignment.title
+                    )}
+                  </h4>
                   <div className="ktp-assignment-meta">
                     <span>{assignment.status}</span>
                     <i />
@@ -435,4 +444,15 @@ function formatOfficialDateTime(value: string) {
 
   const pad = (num: number) => String(num).padStart(2, "0");
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function buildHomeworkHref(courseId: string, homeworkId: string) {
+  const params = new URLSearchParams({
+    courseid: courseId,
+    courserole: "1",
+    homeworkId,
+    type: "3",
+    tabIndex: "review",
+  });
+  return `/#/homework?${params.toString()}`;
 }

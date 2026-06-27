@@ -7,6 +7,7 @@ import StudentCourseDetail from "./pages/StudentCourseDetail";
 import StudentDashboard from "./pages/StudentDashboard";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import TeacherHomeworkDetail from "./pages/TeacherHomeworkDetail";
 import UserSettingPage from "./pages/UserSettingPage";
 import * as api from "./api";
 import { getUiFeatureConfig, loadUiFeatureConfig, type FeatureConfig } from "./config/uiFeatureConfig";
@@ -30,8 +31,9 @@ export default function App() {
   const hashUserSetting = routeHash === "#/main/UserSetting";
   const hashTeacherCourse = routeHash.startsWith("#/teacher-course/");
   const hashStudentCourse = routeHash.startsWith("#/course/");
+  const hashTeacherHomework = routeHash.startsWith("#/homework");
   const isProtectedRoute =
-    hashTeacherDashboard || hashStudentDashboard || hashUserSetting || hashTeacherCourse || hashStudentCourse;
+    hashTeacherDashboard || hashStudentDashboard || hashUserSetting || hashTeacherCourse || hashStudentCourse || hashTeacherHomework;
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -99,6 +101,8 @@ export default function App() {
     page = <RegisterPage />;
   } else if (hashTeacherCourse) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
+  } else if (hashTeacherHomework) {
+    page = <TeacherHomeworkDetail />;
   } else if (hashStudentCourse) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashUserSetting) {

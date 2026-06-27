@@ -23,6 +23,7 @@ export function getPathRouteHash(pathname: string) {
   if (path === "/teacher-dashboard") return "#/teacher-dashboard";
   if (path === "/student-dashboard") return "#/student-dashboard";
   if (path === "/main/UserSetting") return "#/main/UserSetting";
+  if (path === "/homework") return "#/homework";
   if (path.startsWith("/teacher-course/")) return `#${path}`;
   if (path.startsWith("/course/")) return `#${path}`;
 

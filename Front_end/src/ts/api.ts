@@ -72,6 +72,49 @@ export interface Activity {
   unsubmittedCount?: number;
 }
 
+export type HomeworkSubmissionStatus = "submitted" | "reviewed" | "unreviewed" | "unsubmitted" | "returned" | "late";
+
+export interface HomeworkSubmission {
+  id: string;
+  homeworkId: string;
+  studentId: string;
+  studentName: string;
+  studentNo?: string;
+  avatar?: string;
+  tag?: string;
+  groupName?: string;
+  submittedAt?: string;
+  status: HomeworkSubmissionStatus | string;
+  similarity?: number | string;
+  wordCount?: number;
+  reviewCount?: number;
+  score?: number | null;
+  totalScore?: number;
+  objectiveScore?: number | null;
+  subjectiveScore?: number | null;
+  duration?: string;
+  screenSwitchCount?: number;
+  canReview?: boolean;
+  aiReviewed?: boolean;
+  returnedAt?: string;
+  reviewedAt?: string;
+}
+
+export interface HomeworkDetailStats {
+  total?: number;
+  reviewed?: number;
+  unreviewed?: number;
+  unsubmitted?: number;
+  submitted?: number;
+}
+
+export interface HomeworkDetail {
+  course: CourseDetail;
+  activity: Activity;
+  stats?: HomeworkDetailStats;
+  submissions: HomeworkSubmission[];
+}
+
 export interface Chapter {
   id: string;
   courseId: string;
@@ -576,6 +619,10 @@ export async function sortCourses(courseIds: string[]): Promise<ApiResponse<{ su
 
 export async function getCourseActivities(courseId: string): Promise<ApiResponse<Activity[]>> {
   return request(`/courses/${encodeURIComponent(courseId)}/activities`);
+}
+
+export async function getHomeworkDetail(courseId: string, homeworkId: string): Promise<ApiResponse<HomeworkDetail>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}`);
 }
 
 export async function getCourseChapters(courseId: string): Promise<ApiResponse<Chapter[]>> {

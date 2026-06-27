@@ -445,6 +445,7 @@ function TeachingContent({
     return (
       <CourseAssignmentPanel
         activities={activities}
+        courseId={course.id}
         memberCount={memberCount}
         onNotice={onNotice}
         onCreateAssignment={async ({ title, content }) => {

@@ -1,0 +1,706 @@
+import React from "react";
+import {
+  Bell,
+  ChevronDown,
+  Download,
+  FileText,
+  MoreHorizontal,
+  Search,
+  Sparkles,
+} from "lucide-react";
+import * as api from "../api";
+import { getCurrentRouteHash } from "../utils/navigation";
+
+type ReviewFilter = "all" | "unreviewed" | "reviewed" | "unsubmitted";
+type DetailTab = "detail" | "ai" | "review";
+
+type HomeworkPageState = {
+  loading: boolean;
+  error: string;
+  detail: api.HomeworkDetail | null;
+  fallbackMode: boolean;
+  todo: string;
+};
+
+const initialState: HomeworkPageState = {
+  loading: true,
+  error: "",
+  detail: null,
+  fallbackMode: false,
+  todo: "",
+};
+
+const statusFilters: Array<{ key: ReviewFilter; label: string }> = [
+  { key: "all", label: "全部" },
+  { key: "unreviewed", label: "未批" },
+  { key: "reviewed", label: "已批" },
+  { key: "unsubmitted", label: "未交" },
+];
+
+const submitStatusOptions = ["不限", "按时交", "超时交", "未交"];
+const similarityOptions = ["不限", "0-50%", "50%-70%", "70%-90%", "90%以上"];
+const shareStatusOptions = ["不限", "已分享", "未分享"];
+const memberGroupOptions = ["不限", "默认分组"];
+
+export default function TeacherHomeworkDetail() {
+  const route = getHomeworkRouteParams();
+  const [state, setState] = React.useState<HomeworkPageState>(initialState);
+  const [activeTab, setActiveTab] = React.useState<DetailTab>(route.tabIndex === "review" ? "review" : "detail");
+  const [reviewFilter, setReviewFilter] = React.useState<ReviewFilter>("all");
+  const [search, setSearch] = React.useState("");
+  const [submitStatus, setSubmitStatus] = React.useState("不限");
+  const [similarity, setSimilarity] = React.useState("不限");
+  const [shareStatus, setShareStatus] = React.useState("不限");
+  const [memberGroup, setMemberGroup] = React.useState("不限");
+  const [wordMin, setWordMin] = React.useState("");
+  const [wordMax, setWordMax] = React.useState("");
+  const [hideScore, setHideScore] = React.useState(true);
+  const [notice, setNotice] = React.useState("");
+
+  React.useEffect(() => {
+    setActiveTab(route.tabIndex === "review" ? "review" : "detail");
+  }, [route.tabIndex]);
+
+  React.useEffect(() => {
+    let active = true;
+
+    if (!route.courseId || !route.homeworkId) {
+      setState({
+        loading: false,
+        error: "作业参数缺失",
+        detail: null,
+        fallbackMode: false,
+        todo: "",
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    setState(initialState);
+    setNotice("");
+
+    api.getHomeworkDetail(route.courseId, route.homeworkId)
+      .then((res) => {
+        if (!active) return;
+        setState({
+          loading: false,
+          error: "",
+          detail: normalizeHomeworkDetail(res.data),
+          fallbackMode: false,
+          todo: "",
+        });
+      })
+      .catch(async () => {
+        try {
+          const fallback = await loadFallbackHomeworkDetail(route.courseId, route.homeworkId);
+          if (!active) return;
+          setState({
+            loading: false,
+            error: "",
+            detail: fallback.detail,
+            fallbackMode: true,
+            todo: fallback.todo,
+          });
+        } catch (error) {
+          if (!active) return;
+          setState({
+            loading: false,
+            error: getErrorMessage(error, "作业详情加载失败"),
+            detail: null,
+            fallbackMode: false,
+            todo: "",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [route.courseId, route.homeworkId]);
+
+  const detail = state.detail;
+  const course = detail?.course || null;
+  const activity = detail?.activity || null;
+  const stats = React.useMemo(() => buildReviewStats(detail), [detail]);
+  const visibleRows = React.useMemo(
+    () => filterRows(detail?.submissions || [], reviewFilter, search, submitStatus, similarity, wordMin, wordMax),
+    [detail?.submissions, reviewFilter, search, submitStatus, similarity, wordMin, wordMax],
+  );
+
+  const courseHref = route.courseId ? `/#/teacher-course/${encodeURIComponent(route.courseId)}` : "/#/teacher-dashboard";
+  const title = activity?.title || "作业详情";
+  const deadline = getHomeworkDeadline(activity);
+  const assignmentType = activity?.assignmentType || "--";
+  const totalScore = getHomeworkTotalScore(detail);
+  const checkMode = readString(activity, ["checkMode", "checkName", "plagiarismCheck"]) || "TODO: 查重接口";
+
+  const showTodoNotice = (message: string) => {
+    setNotice(message);
+  };
+
+  return (
+    <div className="homework-detail-page">
+      <header className="homework-detail-topbar">
+        <div className="homework-detail-topbar-left">
+          <a className="homework-detail-logo" href="/#/teacher-dashboard" aria-label="课堂派">
+            <img src="/assets/logo_blue.png" alt="课堂派" />
+          </a>
+          <nav className="homework-detail-breadcrumb" aria-label="作业详情路径">
+            <a href={courseHref}>我的课堂</a>
+            <span aria-hidden="true">›</span>
+            <span>作业详情</span>
+          </nav>
+        </div>
+        <div className="homework-detail-topbar-right">
+          <button type="button" onClick={() => showTodoNotice("TODO: 更多菜单接口未接入")}>
+            <MoreHorizontal size={20} />
+            <span>更多</span>
+          </button>
+          <button type="button" aria-label="通知" onClick={() => showTodoNotice("TODO: 通知接口未接入")}>
+            <Bell size={21} />
+          </button>
+          <span className="homework-detail-avatar" aria-label={course?.instructor || "教师"}>
+            <img src="/assets/teacher-avatar.png" alt="" />
+          </span>
+        </div>
+      </header>
+
+      <main className="homework-detail-scroll">
+        <div className="homework-detail-workbench">
+          <div className="homework-detail-tabs" role="tablist" aria-label="作业详情菜单">
+            <button type="button" className={activeTab === "detail" ? "active" : ""} onClick={() => setActiveTab("detail")}>
+              详情
+            </button>
+            <button type="button" className={activeTab === "ai" ? "active" : ""} onClick={() => setActiveTab("ai")}>
+              AI批阅设置
+            </button>
+            <button type="button" className={activeTab === "review" ? "active" : ""} onClick={() => setActiveTab("review")}>
+              批阅
+            </button>
+          </div>
+
+          {notice ? (
+            <div className="homework-detail-notice" role="alert">
+              <span>{notice}</span>
+              <button type="button" onClick={() => setNotice("")}>关闭</button>
+            </div>
+          ) : null}
+
+          {state.loading ? (
+            <HomeworkDetailState text="作业详情加载中..." />
+          ) : state.error || !detail || !activity ? (
+            <HomeworkDetailState text={state.error || "作业未找到"} href={courseHref} />
+          ) : activeTab !== "review" ? (
+            <HomeworkTodoPanel
+              tab={activeTab}
+              title={title}
+              content={activity.content}
+              onNotice={showTodoNotice}
+            />
+          ) : (
+            <section className="homework-detail-review" aria-label="作业批阅列表">
+              <header className="homework-detail-summary">
+                <div className="homework-detail-summary-main">
+                  <div className="homework-detail-title-row">
+                    <h1>{title}</h1>
+                    <button type="button" onClick={() => showTodoNotice("TODO: 编辑作业接口未接入")}>编辑</button>
+                  </div>
+                  <div className="homework-detail-meta-row">
+                    <span>截至: {deadline || "--"}</span>
+                    <span>{assignmentType}</span>
+                    <span>{formatScoreChip(totalScore)}</span>
+                    <span>{checkMode}</span>
+                  </div>
+                </div>
+                <div className="homework-detail-summary-actions">
+                  <label className="homework-detail-switch">
+                    <input
+                      type="checkbox"
+                      checked={hideScore}
+                      onChange={(event) => setHideScore(event.target.checked)}
+                    />
+                    <span aria-hidden="true" />
+                    <em>对学生隐藏成绩</em>
+                  </label>
+                  <button type="button" className="homework-detail-report-btn" onClick={() => showTodoNotice("TODO: 下载作业报表接口未接入")}>
+                    <Download size={15} />
+                    <span>下载作业报表</span>
+                  </button>
+                </div>
+              </header>
+
+              {state.fallbackMode ? (
+                <div className="homework-detail-todo">
+                  {state.todo || "TODO: 当前使用课程活动与成员接口降级展示，提交状态和批阅明细等待后端接口接入。"}
+                </div>
+              ) : null}
+
+              <section className="homework-detail-filter-block">
+                <div className="homework-detail-filter-top">
+                  <div className="homework-detail-status-pills" role="tablist" aria-label="批阅状态筛选">
+                    {statusFilters.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className={reviewFilter === item.key ? "active" : ""}
+                        onClick={() => setReviewFilter(item.key)}
+                      >
+                        {item.label} ({formatCount(stats[item.key])})
+                      </button>
+                    ))}
+                  </div>
+                  <label className="homework-detail-search">
+                    <input
+                      type="search"
+                      placeholder="学生姓名搜索"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                    <Search size={17} />
+                  </label>
+                </div>
+
+                <div className="homework-detail-filter-grid">
+                  <FilterSelect label="提交状态" value={submitStatus} options={submitStatusOptions} onChange={setSubmitStatus} />
+                  <FilterSelect label="相似度" value={similarity} options={similarityOptions} onChange={setSimilarity} />
+                  <FilterSelect label="分享状态" value={shareStatus} options={shareStatusOptions} onChange={setShareStatus} />
+                  <FilterSelect label="按成员分组" value={memberGroup} options={memberGroupOptions} onChange={setMemberGroup} />
+                  <label className="homework-detail-word-range">
+                    <span>作业字数</span>
+                    <input inputMode="numeric" placeholder="字数" value={wordMin} onChange={(event) => setWordMin(event.target.value)} />
+                    <i>-</i>
+                    <input inputMode="numeric" placeholder="字数" value={wordMax} onChange={(event) => setWordMax(event.target.value)} />
+                  </label>
+                </div>
+              </section>
+
+              <section className="homework-detail-batchbar">
+                <div className="homework-detail-batch-left">
+                  <ActionButton label="批量给分" menu onClick={() => showTodoNotice("TODO: 批量给分接口未接入")} />
+                  <ActionButton label="打回作业" onClick={() => showTodoNotice("TODO: 打回作业接口未接入")} />
+                  <ActionButton label="下载" menu onClick={() => showTodoNotice("TODO: 下载作业接口未接入")} />
+                  <ActionButton label="AI重阅" menu onClick={() => showTodoNotice("TODO: AI重阅接口未接入")} />
+                  <button className="homework-detail-action disabled" type="button" disabled>变更为已交</button>
+                </div>
+                <div className="homework-detail-batch-right">
+                  <ActionButton label="更多工具" menu onClick={() => showTodoNotice("TODO: 更多工具接口未接入")} />
+                  <button className="homework-detail-primary-action" type="button" onClick={() => showTodoNotice("TODO: 一键催交接口未接入")}>
+                    一键催交
+                  </button>
+                </div>
+              </section>
+
+              <HomeworkReviewTable
+                rows={visibleRows}
+                totalScore={totalScore}
+                onNotice={showTodoNotice}
+              />
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function HomeworkDetailState({ text, href }: { text: string; href?: string }) {
+  return (
+    <section className="homework-detail-state">
+      <FileText size={36} />
+      <h2>{text}</h2>
+      {href ? <a href={href}>返回课程</a> : null}
+    </section>
+  );
+}
+
+function HomeworkTodoPanel({
+  tab,
+  title,
+  content,
+  onNotice,
+}: {
+  tab: DetailTab;
+  title: string;
+  content: string;
+  onNotice: (message: string) => void;
+}) {
+  const tabTitle = tab === "ai" ? "AI批阅设置" : "作业详情";
+
+  return (
+    <section className="homework-detail-placeholder-panel">
+      <header>
+        <Sparkles size={22} />
+        <div>
+          <h1>{tabTitle}</h1>
+          <p>{title}</p>
+        </div>
+      </header>
+      <div className="homework-detail-placeholder-body">
+        {content ? <p>{content}</p> : <p>TODO: 该标签页的官方字段和后端接口仍需补齐。</p>}
+        <button type="button" onClick={() => onNotice(`TODO: ${tabTitle}接口未接入`)}>
+          查看接口 TODO
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="homework-detail-filter-select">
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+      <ChevronDown size={16} aria-hidden="true" />
+    </label>
+  );
+}
+
+function ActionButton({ label, menu = false, onClick }: { label: string; menu?: boolean; onClick: () => void }) {
+  return (
+    <button className="homework-detail-action" type="button" onClick={onClick}>
+      <span>{label}</span>
+      {menu ? <ChevronDown size={15} /> : null}
+    </button>
+  );
+}
+
+function HomeworkReviewTable({
+  rows,
+  totalScore,
+  onNotice,
+}: {
+  rows: api.HomeworkSubmission[];
+  totalScore?: number;
+  onNotice: (message: string) => void;
+}) {
+  return (
+    <div className="homework-detail-table-wrap">
+      <table className="homework-detail-table">
+        <thead>
+          <tr>
+            <th className="checkbox-col"><input type="checkbox" aria-label="选择全部学生" /></th>
+            <th>姓名/学号</th>
+            <th>所属标签</th>
+            <th>相似度</th>
+            <th>提交状态</th>
+            <th>字数</th>
+            <th>批阅次数</th>
+            <th>成绩</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td className="homework-detail-empty-row" colSpan={9}>
+                暂无匹配的批阅数据
+              </td>
+            </tr>
+          ) : (
+            rows.map((row) => {
+              const bucket = getStatusBucket(row.status);
+              const rowTotalScore = row.totalScore ?? totalScore;
+              return (
+                <tr key={row.id || `${row.homeworkId}-${row.studentId}`}>
+                  <td className="checkbox-col"><input type="checkbox" aria-label={`选择${row.studentName}`} /></td>
+                  <td>
+                    <div className="homework-detail-student">
+                      <strong>{row.studentName || "--"}</strong>
+                      <span>{row.studentNo || row.studentId || "--"}</span>
+                    </div>
+                  </td>
+                  <td>{row.tag || row.groupName || "--"}</td>
+                  <td>{formatSimilarity(row.similarity)}</td>
+                  <td>{formatSubmitState(row)}</td>
+                  <td>{formatOptionalNumber(row.wordCount)}</td>
+                  <td>{formatOptionalNumber(row.reviewCount)}</td>
+                  <td>
+                    <div className="homework-detail-score">
+                      <span>{row.score ?? ""}</span>
+                      <em>/{rowTotalScore ?? "--"}</em>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="homework-detail-row-actions">
+                      <button
+                        type="button"
+                        onClick={() => onNotice(bucket === "unsubmitted" ? "TODO: 催交接口未接入" : "TODO: 进入批阅接口未接入")}
+                      >
+                        {bucket === "unsubmitted" ? "催交" : "进入批阅"}
+                      </button>
+                      <button type="button" aria-label={`${row.studentName}更多操作`} onClick={() => onNotice("TODO: 行更多操作接口未接入")}>
+                        <MoreHorizontal size={18} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function getHomeworkRouteParams() {
+  const routeHash = getCurrentRouteHash(window.location.pathname, window.location.hash);
+  const queryIndex = routeHash.indexOf("?");
+  const query = queryIndex >= 0 ? routeHash.slice(queryIndex + 1) : "";
+  const params = new URLSearchParams(query);
+
+  return {
+    courseId: params.get("courseid") || params.get("courseId") || "",
+    homeworkId: params.get("homeworkId") || params.get("homeworkid") || "",
+    courseRole: params.get("courserole") || params.get("courseRole") || "",
+    type: params.get("type") || "",
+    tabIndex: params.get("tabIndex") || "",
+  };
+}
+
+async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) {
+  const [courseResult, activitiesResult, membersResult] = await Promise.allSettled([
+    api.getCourseDetail(courseId),
+    api.getCourseActivities(courseId),
+    api.getCourseMembers(courseId),
+  ]);
+
+  if (courseResult.status !== "fulfilled") {
+    throw courseResult.reason;
+  }
+
+  const course = courseResult.value.data;
+  const activities = activitiesResult.status === "fulfilled" ? activitiesResult.value.data || [] : [];
+  const members = membersResult.status === "fulfilled" ? membersResult.value.data || [] : [];
+  const activity = findHomeworkActivity(activities, homeworkId);
+
+  if (!activity) {
+    throw new Error("未从课程活动接口找到该作业");
+  }
+
+  const studentMembers = members.filter((member) => member.role === "student");
+  const submissions = studentMembers.map((member) => ({
+    id: `${homeworkId}:${member.id}`,
+    homeworkId,
+    studentId: member.id,
+    studentName: member.name,
+    avatar: member.avatar,
+    status: "unknown",
+  }));
+
+  const stats = buildFallbackStats(activity, studentMembers.length || course.members);
+
+  return {
+    detail: normalizeHomeworkDetail({
+      course,
+      activity,
+      stats,
+      submissions,
+    }),
+    todo: "TODO: 后端尚未提供作业提交/批阅明细接口，当前由课程活动和成员接口降级展示；提交状态、分数、字数、相似度等待 /courses/:courseId/homeworks/:homeworkId 接入。",
+  };
+}
+
+function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail {
+  return {
+    ...detail,
+    submissions: detail.submissions || [],
+  };
+}
+
+function findHomeworkActivity(activities: api.Activity[], homeworkId: string) {
+  if (homeworkId) return activities.find((activity) => activity.id === homeworkId && activity.type === "homework") || null;
+  return activities.find((activity) => activity.type === "homework") || null;
+}
+
+function buildFallbackStats(activity: api.Activity, memberCount: number): api.HomeworkDetailStats {
+  const reviewed = activity.gradedCount;
+  const unreviewed = activity.ungradedCount;
+  const unsubmitted = activity.unsubmittedCount;
+  const knownTotal = [reviewed, unreviewed, unsubmitted].every((value) => typeof value === "number")
+    ? Number(reviewed) + Number(unreviewed) + Number(unsubmitted)
+    : undefined;
+
+  return {
+    total: knownTotal ?? (memberCount > 0 ? memberCount : undefined),
+    reviewed,
+    unreviewed,
+    unsubmitted,
+  };
+}
+
+function buildReviewStats(detail: api.HomeworkDetail | null): Record<ReviewFilter, number | undefined> {
+  if (!detail) return { all: undefined, reviewed: undefined, unreviewed: undefined, unsubmitted: undefined };
+
+  const stats = detail.stats || {};
+  const rows = detail.submissions || [];
+  const knownRows = rows.filter((row) => getStatusBucket(row.status) !== "unknown");
+  const computed = knownRows.length > 0 ? {
+    reviewed: knownRows.filter((row) => getStatusBucket(row.status) === "reviewed").length,
+    unreviewed: knownRows.filter((row) => getStatusBucket(row.status) === "unreviewed").length,
+    unsubmitted: knownRows.filter((row) => getStatusBucket(row.status) === "unsubmitted").length,
+  } : { reviewed: undefined, unreviewed: undefined, unsubmitted: undefined };
+
+  const reviewed = stats.reviewed ?? detail.activity.gradedCount ?? computed.reviewed;
+  const unreviewed = stats.unreviewed ?? detail.activity.ungradedCount ?? computed.unreviewed;
+  const unsubmitted = stats.unsubmitted ?? detail.activity.unsubmittedCount ?? computed.unsubmitted;
+  const sum = [reviewed, unreviewed, unsubmitted].every((value) => typeof value === "number")
+    ? Number(reviewed) + Number(unreviewed) + Number(unsubmitted)
+    : undefined;
+  const all = stats.total ?? sum ?? (rows.length > 0 ? rows.length : undefined);
+
+  return { all, reviewed, unreviewed, unsubmitted };
+}
+
+function filterRows(
+  rows: api.HomeworkSubmission[],
+  filter: ReviewFilter,
+  search: string,
+  submitStatus: string,
+  similarity: string,
+  wordMin: string,
+  wordMax: string,
+) {
+  const query = search.trim().toLowerCase();
+  const min = parseNumber(wordMin);
+  const max = parseNumber(wordMax);
+
+  return rows.filter((row) => {
+    const bucket = getStatusBucket(row.status);
+    if (filter !== "all" && bucket !== filter) return false;
+    if (query) {
+      const name = `${row.studentName || ""} ${row.studentNo || ""} ${row.studentId || ""}`.toLowerCase();
+      if (!name.includes(query)) return false;
+    }
+    if (submitStatus !== "不限" && !formatSubmitState(row).includes(submitStatus.replace("交", ""))) return false;
+    if (similarity !== "不限" && !matchSimilarity(row.similarity, similarity)) return false;
+    if (typeof min === "number" && (typeof row.wordCount !== "number" || row.wordCount < min)) return false;
+    if (typeof max === "number" && (typeof row.wordCount !== "number" || row.wordCount > max)) return false;
+    return true;
+  });
+}
+
+function getStatusBucket(status: string | undefined): ReviewFilter | "unknown" {
+  const value = (status || "").toLowerCase();
+  if (["reviewed", "graded", "已批", "已批完"].includes(value)) return "reviewed";
+  if (["submitted", "unreviewed", "pending_review", "未批", "未批完", "提交"].includes(value)) return "unreviewed";
+  if (["unsubmitted", "missing", "未交"].includes(value)) return "unsubmitted";
+  if (["returned", "late", "被打回", "超时交"].includes(value)) return "unreviewed";
+  return "unknown";
+}
+
+function formatSubmitState(row: api.HomeworkSubmission) {
+  const bucket = getStatusBucket(row.status);
+  if (bucket === "unsubmitted") return "未交";
+  if (row.submittedAt) return `${formatShortDateTime(row.submittedAt)} 提交`;
+  if (bucket === "reviewed") return "已批";
+  if (bucket === "unreviewed") return "提交";
+  return "--";
+}
+
+function formatSimilarity(value: api.HomeworkSubmission["similarity"]) {
+  if (typeof value === "number") return `${value}%`;
+  if (typeof value === "string" && value.trim()) return value;
+  return "--";
+}
+
+function matchSimilarity(value: api.HomeworkSubmission["similarity"], range: string) {
+  const numeric = typeof value === "number" ? value : Number(String(value || "").replace("%", ""));
+  if (Number.isNaN(numeric)) return false;
+  if (range === "0-50%") return numeric >= 0 && numeric < 50;
+  if (range === "50%-70%") return numeric >= 50 && numeric < 70;
+  if (range === "70%-90%") return numeric >= 70 && numeric < 90;
+  if (range === "90%以上") return numeric >= 90;
+  return true;
+}
+
+function getHomeworkDeadline(activity: api.Activity | null) {
+  if (!activity) return "";
+  return formatDateTime(activity.deadline || activity.dueAt || activity.endTime || "");
+}
+
+function getHomeworkTotalScore(detail: api.HomeworkDetail | null) {
+  if (!detail) return undefined;
+  const activityScore = readNumber(detail.activity, ["totalScore", "score", "fullScore"]);
+  if (typeof activityScore === "number") return activityScore;
+  return detail.submissions.find((row) => typeof row.totalScore === "number")?.totalScore;
+}
+
+function formatScoreChip(score?: number) {
+  return typeof score === "number" ? `${score}分` : "--分";
+}
+
+function formatCount(value?: number) {
+  return typeof value === "number" ? String(value) : "--";
+}
+
+function formatOptionalNumber(value?: number) {
+  return typeof value === "number" ? String(value) : "--";
+}
+
+function formatDateTime(value: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (num: number) => String(num).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatShortDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (num: number) => String(num).padStart(2, "0");
+  return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function parseNumber(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const number = Number(trimmed);
+  return Number.isNaN(number) ? undefined : number;
+}
+
+function readString(source: unknown, keys: string[]) {
+  const value = readRecordValue(source, keys);
+  return typeof value === "string" && value.trim() ? value.trim() : "";
+}
+
+function readNumber(source: unknown, keys: string[]) {
+  const value = readRecordValue(source, keys);
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && value.trim()) {
+    const number = Number(value);
+    return Number.isNaN(number) ? undefined : number;
+  }
+  return undefined;
+}
+
+function readRecordValue(source: unknown, keys: string[]) {
+  if (!source || typeof source !== "object") return undefined;
+  const record = source as Record<string, unknown>;
+  for (const key of keys) {
+    if (record[key] !== undefined && record[key] !== null) return record[key];
+  }
+  return undefined;
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof api.ApiRequestError) return error.message || fallback;
+  if (error instanceof Error) return error.message || fallback;
+  return fallback;
+}

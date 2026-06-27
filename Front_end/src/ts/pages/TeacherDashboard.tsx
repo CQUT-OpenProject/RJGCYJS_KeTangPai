@@ -104,6 +104,10 @@ export default function TeacherDashboard({
   ];
   const emptyTabText = activeTab === "assist" ? "暂无协助课程" : "暂无学习课程";
   const isArchivedView = courseView === "archived";
+  const pinnedCourses = React.useMemo(
+    () => isArchivedView ? [] : teacherCourses.filter((course) => course.isPinned),
+    [isArchivedView, teacherCourses],
+  );
   const semesterGroups = React.useMemo(() => {
     return teacherCourses.reduce<Record<string, api.Course[]>>((groups, course) => {
       const semester = course.semester || "未设置学期";
@@ -352,6 +356,29 @@ export default function TeacherDashboard({
             </div>
           </div>
 
+          {pinnedCourses.length > 0 ? (
+            <div className="td-home-pinned-region">
+              <div className="td-home-semester-head td-home-pinned-head">
+                <h2>置顶课程</h2>
+              </div>
+              <div className="td-home-cards-grid">
+                {pinnedCourses.map((course) => (
+                  <TeacherCourseCard
+                    key={course.id}
+                    course={course}
+                    isArchivedView={isArchivedView}
+                    openMenu={openMenu}
+                    onToggleMenu={toggleCourseMenu}
+                    onCodeAction={runCodeAction}
+                    onSettingsAction={runSettingsAction}
+                    onTogglePin={() => updateCoursePinned(course).catch((err) => setCourseError(getErrorMessage(err, "置顶课程失败")))}
+                    onRestore={() => restoreCourse(course).catch((err) => setCourseError(getErrorMessage(err, "恢复课程失败")))}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="td-home-tabs">
             <button className={"td-tab-btn" + (activeTab === "teach" ? " active" : "")} onClick={() => { setActiveTab("teach"); setCourseView("active"); }}>我教的</button>
             <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => { setActiveTab("assist"); setCourseView("active"); }}>我协助的</button>
@@ -389,53 +416,55 @@ export default function TeacherDashboard({
               ) : !hasTeacherCourses ? (
                 <div className="td-home-empty-search">{search.trim() ? "没有找到匹配的课程" : emptyTeachText}</div>
               ) : (
-                Object.entries(semesterGroups).map(([semester, courses]) => {
-                  const expanded = semesters[semester] !== false;
-                  return (
-                    <React.Fragment key={semester}>
-                      <div className="td-home-semester-head">
-                        <h2>{semester}</h2>
-                        <div className="td-home-semester-actions">
-                          {!isArchivedView ? (
+                <>
+                  {Object.entries(semesterGroups).map(([semester, courses]) => {
+                    const expanded = semesters[semester] !== false;
+                    return (
+                      <div className="td-home-course-section" key={semester}>
+                        <div className="td-home-semester-head">
+                          <h2>{semester}</h2>
+                          <div className="td-home-semester-actions">
+                            {!isArchivedView ? (
+                              <button
+                                className="td-home-text-btn"
+                                type="button"
+                                onClick={() => api.sortCourses(teacherCourses.map((course) => course.id)).catch(() => {})}
+                              >
+                                课堂排序
+                              </button>
+                            ) : null}
                             <button
                               className="td-home-text-btn"
                               type="button"
-                              onClick={() => api.sortCourses(teacherCourses.map((course) => course.id)).catch(() => {})}
+                              onClick={() => setSemesters({ ...semesters, [semester]: !expanded })}
                             >
-                              课堂排序
+                              {expanded ? "收起" : "展开"}
+                              <span className={"td-home-caret" + (expanded ? " open" : "")} />
                             </button>
-                          ) : null}
-                          <button
-                            className="td-home-text-btn"
-                            type="button"
-                            onClick={() => setSemesters({ ...semesters, [semester]: !expanded })}
-                          >
-                            {expanded ? "收起" : "展开"}
-                            <span className={"td-home-caret" + (expanded ? " open" : "")} />
-                          </button>
+                          </div>
                         </div>
-                      </div>
 
-                      {expanded && (
-                        <div className="td-home-cards-grid">
-                          {courses.map((course) => (
-                            <TeacherCourseCard
-                              key={course.id}
-                              course={course}
-                              isArchivedView={isArchivedView}
-                              openMenu={openMenu}
-                              onToggleMenu={toggleCourseMenu}
-                              onCodeAction={runCodeAction}
-                              onSettingsAction={runSettingsAction}
-                              onTogglePin={() => updateCoursePinned(course).catch((err) => setCourseError(getErrorMessage(err, "置顶课程失败")))}
-                              onRestore={() => restoreCourse(course).catch((err) => setCourseError(getErrorMessage(err, "恢复课程失败")))}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </React.Fragment>
-                  );
-                })
+                        {expanded && (
+                          <div className="td-home-cards-grid">
+                            {courses.map((course) => (
+                              <TeacherCourseCard
+                                key={course.id}
+                                course={course}
+                                isArchivedView={isArchivedView}
+                                openMenu={openMenu}
+                                onToggleMenu={toggleCourseMenu}
+                                onCodeAction={runCodeAction}
+                                onSettingsAction={runSettingsAction}
+                                onTogglePin={() => updateCoursePinned(course).catch((err) => setCourseError(getErrorMessage(err, "置顶课程失败")))}
+                                onRestore={() => restoreCourse(course).catch((err) => setCourseError(getErrorMessage(err, "恢复课程失败")))}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
               )}
             </section>
           )}

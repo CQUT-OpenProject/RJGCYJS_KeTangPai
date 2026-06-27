@@ -1437,6 +1437,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   border-radius: 8px;
   background: #f8f9fa;
 }
+.td-home-pinned-region {
+  margin: 10px 0 18px;
+  padding: 10px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  background: #f8f9fa;
+}
 .td-home-semester-head {
   display: flex;
   align-items: center;
@@ -1479,12 +1486,23 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   display: flex;
   flex-wrap: wrap;
   gap: 0;
-  min-height: 320px;
+  align-items: flex-start;
+  min-height: 0;
+}
+.td-home-course-section + .td-home-course-section {
+  margin-top: 18px;
+}
+.td-home-pinned-head {
+  margin-bottom: 10px;
+}
+.td-home-pinned-head h2 {
+  color: #4285f4;
 }
 .td-home-course-card {
   position: relative;
   width: 332px;
-  min-height: 304px;
+  height: auto;
+  min-height: 0;
   margin: 11px;
   border: 1px solid #e2e6ed;
   border-radius: 8px;

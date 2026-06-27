@@ -21,27 +21,65 @@ interface TeacherDashboardProps {
   showAiNavigation?: boolean;
 }
 
+type TeacherCourseTab = "teach" | "assist" | "learn";
+type TeacherMenuState =
+  | { type: "create" }
+  | { type: "code"; courseId: string }
+  | { type: "settings"; courseId: string }
+  | null;
+type CourseCodeAction = "disable" | "reset";
+type CourseSettingsAction =
+  | "结课"
+  | "删除"
+  | "编辑"
+  | "归档管理"
+  | "复制成新课程"
+  | "复制到已有课程"
+  | "打包下载"
+  | "复制到教研室"
+  | "转让";
+
 const initialCreateCourseForm: api.CreateCourseParams = {
   name: "",
   classInfo: "",
   semester: "2025-2026 第二学期",
   type: "teacher",
 };
+const courseCodeActions: { key: CourseCodeAction; label: string }[] = [
+  { key: "disable", label: "停用" },
+  { key: "reset", label: "重置" },
+];
+const courseSettingsActions: CourseSettingsAction[] = [
+  "结课",
+  "删除",
+  "编辑",
+  "归档管理",
+  "复制成新课程",
+  "复制到已有课程",
+  "打包下载",
+  "复制到教研室",
+  "转让",
+];
 
 export default function TeacherDashboard({
   showAiAssistant = true,
   showAiNavigation = true,
 }: TeacherDashboardProps) {
-  const [activeTab, setActiveTab] = React.useState("teach");
+  const [activeTab, setActiveTab] = React.useState<TeacherCourseTab>("teach");
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [teacherCourses, setTeacherCourses] = React.useState<api.Course[]>([]);
   const [loadingCourses, setLoadingCourses] = React.useState(false);
   const [courseError, setCourseError] = React.useState("");
+  const [openMenu, setOpenMenu] = React.useState<TeacherMenuState>(null);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [createForm, setCreateForm] = React.useState<api.CreateCourseParams>(initialCreateCourseForm);
   const [createLoading, setCreateLoading] = React.useState(false);
   const [createError, setCreateError] = React.useState("");
+  const [joinOpen, setJoinOpen] = React.useState(false);
+  const [joinCode, setJoinCode] = React.useState("");
+  const [joinLoading, setJoinLoading] = React.useState(false);
+  const [joinError, setJoinError] = React.useState("");
   const menuItems = [
     { label: "我的课堂", active: true },
     { label: "备课区" },
@@ -105,8 +143,9 @@ export default function TeacherDashboard({
     const nextPinned = !course.isPinned;
     await api.togglePin(course.id, nextPinned);
     setTeacherCourses((courses) =>
-      courses.map((item) => item.id === course.id ? { ...item, isPinned: nextPinned } : item),
+      sortCoursesByPinned(courses.map((item) => item.id === course.id ? { ...item, isPinned: nextPinned } : item)),
     );
+    setOpenMenu(null);
   };
 
   const archiveCourse = async (course: api.Course) => {
@@ -117,6 +156,7 @@ export default function TeacherDashboard({
   const openCreateDialog = () => {
     setCreateForm(initialCreateCourseForm);
     setCreateError("");
+    setOpenMenu(null);
     setCreateOpen(true);
   };
 
@@ -124,6 +164,19 @@ export default function TeacherDashboard({
     if (createLoading) return;
     setCreateOpen(false);
     setCreateError("");
+  };
+  const openJoinDialog = () => {
+    setJoinCode("");
+    setJoinError("");
+    setOpenMenu(null);
+    setJoinOpen(true);
+  };
+
+  const closeJoinDialog = () => {
+    if (joinLoading) return;
+    setJoinOpen(false);
+    setJoinCode("");
+    setJoinError("");
   };
 
   const updateCreateForm = <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => {
@@ -166,9 +219,75 @@ export default function TeacherDashboard({
       setCreateLoading(false);
     }
   };
+  const handleJoinCodeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setJoinCode(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6));
+    setJoinError("");
+  };
+
+  const handleJoinSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const normalizedCode = joinCode.trim().toUpperCase();
+    if (!normalizedCode) {
+      setJoinError("请输入加课码");
+      return;
+    }
+    if (normalizedCode.length !== 6) {
+      setJoinError("请输入 6 位加课码");
+      return;
+    }
+
+    setJoinLoading(true);
+    setJoinError("");
+    try {
+      await api.joinCourse({ joinCode: normalizedCode });
+      setJoinOpen(false);
+      setJoinCode("");
+      setActiveTab("learn");
+    } catch (err) {
+      setJoinError(getErrorMessage(err, "加入课程失败"));
+    } finally {
+      setJoinLoading(false);
+    }
+  };
+  const toggleCreateMenu = () => {
+    setOpenMenu((current) => current?.type === "create" ? null : { type: "create" });
+  };
+  const toggleCourseMenu = (event: React.MouseEvent, nextMenu: Exclude<TeacherMenuState, null>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setOpenMenu((current) => (
+      current?.type === nextMenu.type && "courseId" in current && "courseId" in nextMenu && current.courseId === nextMenu.courseId
+        ? null
+        : nextMenu
+    ));
+  };
+  const runCodeAction = (course: api.Course, action: CourseCodeAction) => {
+    setOpenMenu(null);
+    if (action === "reset") {
+      api.getCourseDetail(course.id).catch(() => {});
+      return;
+    }
+    api.getCourseDetail(course.id).catch(() => {});
+  };
+  const runSettingsAction = (course: api.Course, action: CourseSettingsAction) => {
+    setOpenMenu(null);
+    if (action === "归档管理") {
+      archiveCourse(course).catch(() => {});
+      return;
+    }
+    if (action === "打包下载") {
+      api.downloadCoursePackage(course.id).catch(() => {});
+      return;
+    }
+    if (action === "编辑") {
+      api.updateCourse(course.id, {}).catch(() => {});
+      return;
+    }
+    api.getCourseDetail(course.id).catch(() => {});
+  };
 
   return (
-    <div className="teacher-dashboard teacher-dashboard-home">
+    <div className="teacher-dashboard teacher-dashboard-home" onMouseDown={() => setOpenMenu(null)}>
       <header className="td-home-header">
         <div className="td-home-header-inner">
           <a className="td-home-logo" href="/">
@@ -197,13 +316,24 @@ export default function TeacherDashboard({
         <main className="td-home-main">
           <div className="td-home-toolbar">
             <div />
-            <button
-              className="td-home-create-btn"
-              type="button"
-              onClick={openCreateDialog}
-            >
-              + 创建课程
-            </button>
+            <div className="td-home-create-menu-wrap" onMouseDown={(event) => event.stopPropagation()}>
+              <button
+                className="td-home-create-btn"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={openMenu?.type === "create"}
+                onClick={toggleCreateMenu}
+              >
+                <span className="td-home-create-plus">+</span>
+                创建/加入课程
+              </button>
+              {openMenu?.type === "create" ? (
+                <DropdownMenu className="td-home-create-menu" placement="above">
+                  <DropdownItem label="创建课程" onSelect={openCreateDialog} />
+                  <DropdownItem label="加入课程" onSelect={openJoinDialog} />
+                </DropdownMenu>
+              ) : null}
+            </div>
           </div>
 
           <div className="td-home-tabs">
@@ -259,33 +389,17 @@ export default function TeacherDashboard({
 
                       {expanded && (
                         <div className="td-home-cards-grid">
-                          {courses.map((course) => {
-                            const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
-                            return (
-                              <article key={course.id} className="td-home-course-card">
-                                <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
-                                <div className="td-home-card-hero">
-                                  <p>{course.semester}</p>
-                                  <h3>{course.name}</h3>
-                                  <div className="td-home-card-code">
-                                    <span>加课码: {course.joinCode}</span>
-                                    <button type="button" onClick={() => { navigator.clipboard?.writeText(course.joinCode); }}>▼</button>
-                                  </div>
-                                </div>
-                                <div className="td-home-card-footer">
-                                  <span>成员 {course.members}人</span>
-                                  <div className="td-home-card-footer-actions">
-                                    <button type="button" onClick={() => updateCoursePinned(course).catch(() => {})}>
-                                      {course.isPinned ? "取消置顶" : "置顶"}
-                                    </button>
-                                    <button type="button" aria-label="更多操作" onClick={() => archiveCourse(course).catch(() => {})}>
-                                      <MoreHorizontal size={16} />
-                                    </button>
-                                  </div>
-                                </div>
-                              </article>
-                            );
-                          })}
+                          {courses.map((course) => (
+                            <TeacherCourseCard
+                              key={course.id}
+                              course={course}
+                              openMenu={openMenu}
+                              onToggleMenu={toggleCourseMenu}
+                              onCodeAction={runCodeAction}
+                              onSettingsAction={runSettingsAction}
+                              onTogglePin={() => updateCoursePinned(course).catch(() => {})}
+                            />
+                          ))}
                         </div>
                       )}
                     </React.Fragment>
@@ -342,7 +456,138 @@ export default function TeacherDashboard({
           onSubmit={handleCreateCourse}
         />
       ) : null}
+      {joinOpen ? (
+        <JoinCourseDialog
+          joinCode={joinCode}
+          loading={joinLoading}
+          error={joinError}
+          onChange={handleJoinCodeChange}
+          onClose={closeJoinDialog}
+          onSubmit={handleJoinSubmit}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function TeacherCourseCard({
+  course,
+  openMenu,
+  onToggleMenu,
+  onCodeAction,
+  onSettingsAction,
+  onTogglePin,
+}: {
+  course: api.Course;
+  openMenu: TeacherMenuState;
+  onToggleMenu: (event: React.MouseEvent, nextMenu: Exclude<TeacherMenuState, null>) => void;
+  onCodeAction: (course: api.Course, action: CourseCodeAction) => void;
+  onSettingsAction: (course: api.Course, action: CourseSettingsAction) => void;
+  onTogglePin: () => void;
+}) {
+  const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
+  const codeMenuOpen = openMenu?.type === "code" && openMenu.courseId === course.id;
+  const settingsMenuOpen = openMenu?.type === "settings" && openMenu.courseId === course.id;
+
+  return (
+    <article className={"td-home-course-card" + (course.isPinned ? " pinned" : "")}>
+      <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
+      <div className="td-home-card-hero">
+        <p>{course.semester}</p>
+        <h3>{course.name}</h3>
+        <div className="td-home-card-code" onMouseDown={(event) => event.stopPropagation()}>
+          <button
+            className="td-home-card-code-trigger"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={codeMenuOpen}
+            onClick={(event) => onToggleMenu(event, { type: "code", courseId: course.id })}
+          >
+            <CourseCodeIcon />
+            <span>加课码: {course.joinCode}</span>
+            <span className={"td-home-card-code-caret" + (codeMenuOpen ? " open" : "")} />
+          </button>
+          {codeMenuOpen ? (
+            <DropdownMenu className="td-home-code-menu" placement="below">
+              {courseCodeActions.map((action) => (
+                <DropdownItem
+                  key={action.key}
+                  label={action.label}
+                  onSelect={() => onCodeAction(course, action.key)}
+                />
+              ))}
+            </DropdownMenu>
+          ) : null}
+        </div>
+      </div>
+      <div className="td-home-card-footer">
+        <span>成员 {course.members}人</span>
+        <div className="td-home-card-footer-actions" onMouseDown={(event) => event.stopPropagation()}>
+          <button className="td-home-pin-btn" type="button" onClick={onTogglePin}>
+            <span className="td-home-pin-icon" aria-hidden="true" />
+            <span>{course.isPinned ? "取消置顶" : "置顶"}</span>
+          </button>
+          <button
+            className="td-home-more-btn"
+            type="button"
+            aria-label="更多操作"
+            aria-haspopup="menu"
+            aria-expanded={settingsMenuOpen}
+            onClick={(event) => onToggleMenu(event, { type: "settings", courseId: course.id })}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+          {settingsMenuOpen ? (
+            <DropdownMenu className="td-home-settings-menu" placement="above">
+              {courseSettingsActions.map((action) => (
+                <DropdownItem
+                  key={action}
+                  label={action}
+                  onSelect={() => onSettingsAction(course, action)}
+                />
+              ))}
+            </DropdownMenu>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function CourseCodeIcon() {
+  return (
+    <span className="td-home-code-icon" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
+function DropdownMenu({
+  children,
+  className,
+  placement,
+}: {
+  children: React.ReactNode;
+  className: string;
+  placement: "above" | "below";
+}) {
+  return (
+    <ul className={`td-home-dropdown-menu td-home-dropdown-${placement} ${className}`} role="menu">
+      {children}
+    </ul>
+  );
+}
+
+function DropdownItem({ label, onSelect }: { label: string; onSelect: () => void }) {
+  return (
+    <li role="none">
+      <button type="button" role="menuitem" onClick={onSelect}>
+        {label}
+      </button>
+    </li>
   );
 }
 
@@ -424,4 +669,70 @@ function CreateCourseDialog({
       </section>
     </div>
   );
+}
+
+function JoinCourseDialog({
+  joinCode,
+  loading,
+  error,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  joinCode: string;
+  loading: boolean;
+  error: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onClose: () => void;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <div className="td-join-backdrop td-student-join-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        className="td-join-dialog td-student-join-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="td-teacher-join-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="td-join-head">
+          <h2 id="td-teacher-join-title">加入课程</h2>
+          <button className="td-join-close" type="button" aria-label="关闭" onClick={onClose} disabled={loading}>
+            <X size={32} />
+          </button>
+        </div>
+
+        <form className="td-join-form td-student-join-form" onSubmit={onSubmit}>
+          <div className="td-student-join-field">
+            <label htmlFor="td-teacher-join-code">
+              <span>*</span>
+              加课码
+            </label>
+            <div>
+              <input
+                id="td-teacher-join-code"
+                value={joinCode}
+                onChange={onChange}
+                placeholder="请输入课程加课码"
+                maxLength={6}
+                disabled={loading}
+              />
+              {error ? <div className="td-join-error td-student-join-error">{error}</div> : null}
+            </div>
+          </div>
+
+          <div className="td-join-actions td-student-join-actions">
+            <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
+            <button className="td-join-submit" type="submit" disabled={loading}>
+              {loading ? "确认中..." : "确认"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function sortCoursesByPinned(courses: api.Course[]) {
+  return [...courses].sort((left, right) => Number(right.isPinned) - Number(left.isPinned));
 }

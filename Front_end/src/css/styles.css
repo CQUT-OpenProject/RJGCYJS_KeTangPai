@@ -1402,6 +1402,11 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-size: 14px;
   font-weight: 500;
 }
+.td-home-archive-btn.active {
+  border-color: #4285f4;
+  color: #4285f4;
+  background: #eef4ff;
+}
 .td-home-search {
   width: 266px;
   height: 47px;

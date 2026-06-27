@@ -22,6 +22,7 @@ interface TeacherDashboardProps {
 }
 
 type TeacherCourseTab = "teach" | "assist" | "learn";
+type TeacherCourseView = "active" | "archived";
 type TeacherMenuState =
   | { type: "create" }
   | { type: "code"; courseId: string }
@@ -32,7 +33,7 @@ type CourseSettingsAction =
   | "结课"
   | "删除"
   | "编辑"
-  | "归档管理"
+  | "归档"
   | "复制成新课程"
   | "复制到已有课程"
   | "打包下载"
@@ -53,7 +54,7 @@ const courseSettingsActions: CourseSettingsAction[] = [
   "结课",
   "删除",
   "编辑",
-  "归档管理",
+  "归档",
   "复制成新课程",
   "复制到已有课程",
   "打包下载",
@@ -66,6 +67,7 @@ export default function TeacherDashboard({
   showAiNavigation = true,
 }: TeacherDashboardProps) {
   const [activeTab, setActiveTab] = React.useState<TeacherCourseTab>("teach");
+  const [courseView, setCourseView] = React.useState<TeacherCourseView>("active");
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [teacherCourses, setTeacherCourses] = React.useState<api.Course[]>([]);
@@ -101,6 +103,7 @@ export default function TeacherDashboard({
     { icon: <PenLine size={18} />, label: "反馈" },
   ];
   const emptyTabText = activeTab === "assist" ? "暂无协助课程" : "暂无学习课程";
+  const isArchivedView = courseView === "archived";
   const semesterGroups = React.useMemo(() => {
     return teacherCourses.reduce<Record<string, api.Course[]>>((groups, course) => {
       const semester = course.semester || "未设置学期";
@@ -110,23 +113,27 @@ export default function TeacherDashboard({
     }, {});
   }, [teacherCourses]);
   const hasTeacherCourses = teacherCourses.length > 0;
+  const searchPlaceholder = isArchivedView ? "搜索已归档课程" : "搜索我教的课程";
+  const emptyTeachText = isArchivedView ? "暂无归档课程" : "暂无我教的课程";
 
   React.useEffect(() => {
     if (activeTab !== "teach") return;
 
     let active = true;
     const timer = window.setTimeout(() => {
+      const courseLoader = isArchivedView ? api.getArchivedCourses : api.getTeachingCourses;
+
       setLoadingCourses(true);
       setCourseError("");
-      api.getTeachingCourses({ page: 1, pageSize: 100, search: search.trim() })
+      courseLoader({ page: 1, pageSize: 100, search: search.trim() })
         .then((res) => {
           if (!active) return;
-          setTeacherCourses(res.data.list);
+          setTeacherCourses(res.data.list || []);
         })
         .catch((err) => {
           if (!active) return;
           setTeacherCourses([]);
-          setCourseError(err instanceof api.ApiRequestError ? err.message : "课程加载失败，请稍后重试");
+          setCourseError(getErrorMessage(err, "课程加载失败，请稍后重试"));
         })
         .finally(() => {
           if (active) setLoadingCourses(false);
@@ -137,7 +144,7 @@ export default function TeacherDashboard({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [activeTab, search]);
+  }, [activeTab, search, isArchivedView]);
 
   const updateCoursePinned = async (course: api.Course) => {
     const nextPinned = !course.isPinned;
@@ -149,7 +156,15 @@ export default function TeacherDashboard({
   };
 
   const archiveCourse = async (course: api.Course) => {
+    const confirmed = window.confirm(`确认归档「${course.name}」吗？归档后可在归档管理中查看和恢复。`);
+    if (!confirmed) return;
+
     await api.archiveCourse(course.id);
+    setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
+  };
+
+  const restoreCourse = async (course: api.Course) => {
+    await api.updateCourse(course.id, { status: "active" });
     setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
   };
 
@@ -207,6 +222,7 @@ export default function TeacherDashboard({
         semester,
         type: "teacher",
       });
+      setCourseView("active");
       setSearch("");
       setCourseError("");
       setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]);
@@ -271,8 +287,8 @@ export default function TeacherDashboard({
   };
   const runSettingsAction = (course: api.Course, action: CourseSettingsAction) => {
     setOpenMenu(null);
-    if (action === "归档管理") {
-      archiveCourse(course).catch(() => {});
+    if (action === "归档") {
+      archiveCourse(course).catch((err) => setCourseError(getErrorMessage(err, "归档课程失败")));
       return;
     }
     if (action === "打包下载") {
@@ -337,17 +353,28 @@ export default function TeacherDashboard({
           </div>
 
           <div className="td-home-tabs">
-            <button className={"td-tab-btn" + (activeTab === "teach" ? " active" : "")} onClick={() => setActiveTab("teach")}>我教的</button>
-            <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => setActiveTab("assist")}>我协助的</button>
-            <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => setActiveTab("learn")}>我学的</button>
+            <button className={"td-tab-btn" + (activeTab === "teach" ? " active" : "")} onClick={() => { setActiveTab("teach"); setCourseView("active"); }}>我教的</button>
+            <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => { setActiveTab("assist"); setCourseView("active"); }}>我协助的</button>
+            <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => { setActiveTab("learn"); setCourseView("active"); }}>我学的</button>
             <div className="td-home-tabs-actions">
-              <button className="td-home-archive-btn" type="button" onClick={() => api.getArchivedCourses().catch(() => {})}>归档管理</button>
+              <button
+                className={"td-home-archive-btn" + (isArchivedView ? " active" : "")}
+                type="button"
+                onClick={() => {
+                  setActiveTab("teach");
+                  setCourseView(isArchivedView ? "active" : "archived");
+                  setSearch("");
+                  setCourseError("");
+                }}
+              >
+                {isArchivedView ? "返回我教的" : "归档管理"}
+              </button>
               <label className="td-home-search">
                 <Search size={16} />
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="搜索我教的课程"
+                  placeholder={searchPlaceholder}
                 />
               </label>
             </div>
@@ -360,7 +387,7 @@ export default function TeacherDashboard({
               ) : courseError ? (
                 <div className="td-home-empty-search">{courseError}</div>
               ) : !hasTeacherCourses ? (
-                <div className="td-home-empty-search">{search.trim() ? "没有找到匹配的课程" : "暂无我教的课程"}</div>
+                <div className="td-home-empty-search">{search.trim() ? "没有找到匹配的课程" : emptyTeachText}</div>
               ) : (
                 Object.entries(semesterGroups).map(([semester, courses]) => {
                   const expanded = semesters[semester] !== false;
@@ -369,13 +396,15 @@ export default function TeacherDashboard({
                       <div className="td-home-semester-head">
                         <h2>{semester}</h2>
                         <div className="td-home-semester-actions">
-                          <button
-                            className="td-home-text-btn"
-                            type="button"
-                            onClick={() => api.sortCourses(teacherCourses.map((course) => course.id)).catch(() => {})}
-                          >
-                            课堂排序
-                          </button>
+                          {!isArchivedView ? (
+                            <button
+                              className="td-home-text-btn"
+                              type="button"
+                              onClick={() => api.sortCourses(teacherCourses.map((course) => course.id)).catch(() => {})}
+                            >
+                              课堂排序
+                            </button>
+                          ) : null}
                           <button
                             className="td-home-text-btn"
                             type="button"
@@ -393,11 +422,13 @@ export default function TeacherDashboard({
                             <TeacherCourseCard
                               key={course.id}
                               course={course}
+                              isArchivedView={isArchivedView}
                               openMenu={openMenu}
                               onToggleMenu={toggleCourseMenu}
                               onCodeAction={runCodeAction}
                               onSettingsAction={runSettingsAction}
-                              onTogglePin={() => updateCoursePinned(course).catch(() => {})}
+                              onTogglePin={() => updateCoursePinned(course).catch((err) => setCourseError(getErrorMessage(err, "置顶课程失败")))}
+                              onRestore={() => restoreCourse(course).catch((err) => setCourseError(getErrorMessage(err, "恢复课程失败")))}
                             />
                           ))}
                         </div>
@@ -472,22 +503,26 @@ export default function TeacherDashboard({
 
 function TeacherCourseCard({
   course,
+  isArchivedView,
   openMenu,
   onToggleMenu,
   onCodeAction,
   onSettingsAction,
   onTogglePin,
+  onRestore,
 }: {
   course: api.Course;
+  isArchivedView: boolean;
   openMenu: TeacherMenuState;
   onToggleMenu: (event: React.MouseEvent, nextMenu: Exclude<TeacherMenuState, null>) => void;
   onCodeAction: (course: api.Course, action: CourseCodeAction) => void;
   onSettingsAction: (course: api.Course, action: CourseSettingsAction) => void;
   onTogglePin: () => void;
+  onRestore: () => void;
 }) {
   const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
   const codeMenuOpen = openMenu?.type === "code" && openMenu.courseId === course.id;
-  const settingsMenuOpen = openMenu?.type === "settings" && openMenu.courseId === course.id;
+  const settingsMenuOpen = !isArchivedView && openMenu?.type === "settings" && openMenu.courseId === course.id;
 
   return (
     <article className={"td-home-course-card" + (course.isPinned ? " pinned" : "")}>
@@ -521,33 +556,41 @@ function TeacherCourseCard({
         </div>
       </div>
       <div className="td-home-card-footer">
-        <span>成员 {course.members}人</span>
+        <span>{isArchivedView ? "已归档" : `成员 ${course.members}人`}</span>
         <div className="td-home-card-footer-actions" onMouseDown={(event) => event.stopPropagation()}>
-          <button className="td-home-pin-btn" type="button" onClick={onTogglePin}>
-            <span className="td-home-pin-icon" aria-hidden="true" />
-            <span>{course.isPinned ? "取消置顶" : "置顶"}</span>
-          </button>
-          <button
-            className="td-home-more-btn"
-            type="button"
-            aria-label="更多操作"
-            aria-haspopup="menu"
-            aria-expanded={settingsMenuOpen}
-            onClick={(event) => onToggleMenu(event, { type: "settings", courseId: course.id })}
-          >
-            <MoreHorizontal size={18} />
-          </button>
-          {settingsMenuOpen ? (
-            <DropdownMenu className="td-home-settings-menu" placement="above">
-              {courseSettingsActions.map((action) => (
-                <DropdownItem
-                  key={action}
-                  label={action}
-                  onSelect={() => onSettingsAction(course, action)}
-                />
-              ))}
-            </DropdownMenu>
-          ) : null}
+          {isArchivedView ? (
+            <button className="td-home-pin-btn" type="button" onClick={onRestore}>
+              <span>恢复</span>
+            </button>
+          ) : (
+            <>
+              <button className="td-home-pin-btn" type="button" onClick={onTogglePin}>
+                <span className="td-home-pin-icon" aria-hidden="true" />
+                <span>{course.isPinned ? "取消置顶" : "置顶"}</span>
+              </button>
+              <button
+                className="td-home-more-btn"
+                type="button"
+                aria-label="更多操作"
+                aria-haspopup="menu"
+                aria-expanded={settingsMenuOpen}
+                onClick={(event) => onToggleMenu(event, { type: "settings", courseId: course.id })}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {settingsMenuOpen ? (
+                <DropdownMenu className="td-home-settings-menu" placement="above">
+                  {courseSettingsActions.map((action) => (
+                    <DropdownItem
+                      key={action}
+                      label={action}
+                      onSelect={() => onSettingsAction(course, action)}
+                    />
+                  ))}
+                </DropdownMenu>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
     </article>

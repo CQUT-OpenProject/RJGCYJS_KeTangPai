@@ -358,7 +358,13 @@ function AssignmentEditModal({
   };
 
   return (
-    <div className="ktp-assignment-modal-overlay" role="dialog" aria-modal="true" aria-label="添加作业">
+    <div
+      className="ktp-assignment-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="添加作业"
+      onMouseDown={(event) => event.stopPropagation()}
+    >
       <div className="ktp-assignment-modal">
         <header className="ktp-assignment-modal-header">
           <h3>添加作业</h3>

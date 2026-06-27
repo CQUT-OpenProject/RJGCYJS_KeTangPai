@@ -19,6 +19,7 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
     private static final String GRADES_TABLE = "grades";
     private static final String HOMEWORK_SUBMISSIONS_TABLE = "homework_submissions";
     private static final String HOMEWORK_ATTACHMENTS_TABLE = "homework_attachments";
+    private static final String HOMEWORK_CONTENT_ATTACHMENTS_TABLE = "homework_content_attachments";
 
     private final DataSource dataSource;
     private final DatabaseProperties databaseProperties;
@@ -135,6 +136,24 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
                               KEY idx_homework_attachments_submission (submission_id, created_at),
                               KEY idx_homework_attachments_homework (homework_id)
                             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生作业附件表'
+                            """);
+                }
+            }
+            if (!tableExists(connection, HOMEWORK_CONTENT_ATTACHMENTS_TABLE)) {
+                try (Statement statement = connection.createStatement()) {
+                    statement.executeUpdate("""
+                            CREATE TABLE homework_content_attachments (
+                              id VARCHAR(36) NOT NULL COMMENT '作业内容附件ID',
+                              course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+                              homework_id VARCHAR(36) NOT NULL COMMENT '作业活动ID',
+                              original_name VARCHAR(255) NOT NULL COMMENT '原始文件名',
+                              storage_path VARCHAR(500) NOT NULL COMMENT '服务器存储路径',
+                              content_type VARCHAR(120) NULL COMMENT '文件MIME类型',
+                              size_bytes BIGINT NOT NULL DEFAULT 0 COMMENT '文件大小',
+                              created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+                              PRIMARY KEY (id),
+                              KEY idx_homework_content_attachments_homework (homework_id, created_at)
+                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='教师作业内容附件表'
                             """);
                 }
             }

@@ -1396,6 +1396,62 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   height: auto;
   opacity: 0.92;
 }
+.student-dashboard-home .td-home-shell {
+  width: calc(100vw - 72px);
+  max-width: none;
+}
+.student-dashboard-home .td-home-toolbar {
+  margin-bottom: 28px;
+}
+.student-dashboard-home .td-home-main {
+  min-height: calc(100vh - 164px);
+}
+.student-dashboard-home .td-home-tabs {
+  justify-content: flex-start;
+  gap: 48px;
+}
+.student-dashboard-home .td-home-tabs .td-tab-btn {
+  position: relative;
+  padding: 0;
+  border-bottom: 0;
+}
+.student-dashboard-home .td-home-tabs .td-tab-btn:focus {
+  outline: 0;
+}
+.student-dashboard-home .td-home-tabs .td-tab-btn::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: transparent;
+}
+.student-dashboard-home .td-home-tabs .td-tab-btn.active::after {
+  background: #4285f4;
+}
+.student-dashboard-home .td-home-tabs-actions {
+  margin-left: auto;
+}
+.student-dashboard-home .td-home-load-state {
+  min-height: calc(100vh - 362px);
+}
+.student-dashboard-home .td-home-empty-state {
+  gap: 22px;
+  padding-top: 142px;
+  color: #3c4043;
+  font-size: 20px;
+  font-weight: 400;
+}
+.student-dashboard-home .td-home-empty-state p {
+  margin: 0;
+  line-height: 28px;
+}
+.student-dashboard-home .td-home-empty-state img {
+  width: 384px;
+  max-width: min(52vw, 384px);
+  opacity: 1;
+}
 
 @media (max-width: 1100px) {
   .td-home-header-inner {
@@ -1405,9 +1461,15 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   .td-home-supervise { display: none; }
   .td-home-nav { gap: 18px; }
   .td-home-shell { width: calc(100vw - 16px); }
+  .student-dashboard-home .td-home-shell {
+    width: calc(100vw - 32px);
+  }
   .td-home-tabs {
     flex-wrap: wrap;
     align-items: flex-end;
+  }
+  .student-dashboard-home .td-home-tabs {
+    gap: 28px;
   }
   .td-home-tabs-actions {
     width: 100%;
@@ -1456,6 +1518,12 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   .td-home-tabs .td-tab-btn {
     padding-right: 12px;
     font-size: 14px;
+  }
+  .student-dashboard-home .td-home-tabs {
+    gap: 22px;
+  }
+  .student-dashboard-home .td-home-tabs .td-tab-btn {
+    padding: 0;
   }
   .td-home-tabs-actions {
     justify-content: flex-start;
@@ -1525,6 +1593,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
     padding-top: 36px;
   }
   .td-home-empty-state img { width: 156px; }
+  .student-dashboard-home .td-home-empty-state {
+    padding-top: 72px;
+    font-size: 16px;
+  }
+  .student-dashboard-home .td-home-empty-state img {
+    width: min(82vw, 384px);
+  }
   .td-home-rail {
     width: 44px;
     right: 8px;

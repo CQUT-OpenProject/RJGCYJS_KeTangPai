@@ -331,9 +331,9 @@ function JoinCourseDialog({
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <div className="td-join-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="td-join-backdrop td-student-join-backdrop" role="presentation" onMouseDown={onClose}>
       <section
-        className="td-join-dialog"
+        className="td-join-dialog td-student-join-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="td-join-title"
@@ -342,29 +342,33 @@ function JoinCourseDialog({
         <div className="td-join-head">
           <h2 id="td-join-title">加入课程</h2>
           <button className="td-join-close" type="button" aria-label="关闭" onClick={onClose} disabled={loading}>
-            <X size={18} />
+            <X size={32} />
           </button>
         </div>
 
-        <form className="td-join-form" onSubmit={onSubmit}>
-          <label className="td-join-field">
-            <span>加课码</span>
-            <input
-              value={joinCode}
-              onChange={onChange}
-              placeholder="输入 6 位加课码"
-              autoFocus
-              maxLength={6}
-              disabled={loading}
-            />
-          </label>
+        <form className="td-join-form td-student-join-form" onSubmit={onSubmit}>
+          <div className="td-student-join-field">
+            <label htmlFor="td-join-code">
+              <span>*</span>
+              加课码
+            </label>
+            <div>
+              <input
+                id="td-join-code"
+                value={joinCode}
+                onChange={onChange}
+                placeholder="请输入课程加课码"
+                maxLength={6}
+                disabled={loading}
+              />
+              {error ? <div className="td-join-error td-student-join-error">{error}</div> : null}
+            </div>
+          </div>
 
-          {error ? <div className="td-join-error">{error}</div> : null}
-
-          <div className="td-join-actions">
+          <div className="td-join-actions td-student-join-actions">
             <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
-            <button className="td-join-submit" type="submit" disabled={loading || !joinCode.trim()}>
-              {loading ? "加入中..." : "加入课程"}
+            <button className="td-join-submit" type="submit" disabled={loading}>
+              {loading ? "确认中..." : "确认"}
             </button>
           </div>
         </form>

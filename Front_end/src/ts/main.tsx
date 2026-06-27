@@ -3,5 +3,6 @@ import App from "./App";
 import "../css/styles.css";
 import "../css/student-dashboard-styles.css";
 import "../css/homework-detail.css";
+import "../css/global-top-navigation.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(<App />);

@@ -21,13 +21,14 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { teacherCourseData } from "../data/courses";
+import { getCurrentRouteHash } from "../utils/navigation";
 
 interface TeacherCourseDetailProps {
   showAiAssistant?: boolean;
 }
 
 export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherCourseDetailProps) {
-  const hash = window.location.hash;
+  const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseName = decodeURIComponent(hash.replace("#/teacher-course/", ""));
   const course = teacherCourseData.find((item) => item.name === courseName) ?? teacherCourseData[0];
   const [activeTab, setActiveTab] = React.useState("课程教学");

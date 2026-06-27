@@ -15,6 +15,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import * as api from "../api";
+import { getRouteHref, navigateToHash } from "../utils/navigation";
 
 type Product = {
   chip: string;
@@ -216,7 +217,7 @@ function Header({ authState }: { authState: HomeAuthState }) {
           <button className="register-button auth-check-button" type="button" disabled>验证中...</button>
         ) : (
           <>
-            <a className="ghost-button" href="/login">登录</a>
+            <a className="ghost-button" href="/#/login">登录</a>
             <a className="register-button" href="/#/regist">注册</a>
           </>
         )}
@@ -230,11 +231,11 @@ function getClassroomHash(user: api.User) {
 }
 
 function getClassroomHref(user: api.User) {
-  return `/${getClassroomHash(user)}`;
+  return getRouteHref(getClassroomHash(user));
 }
 
 function goToClassroom(user: api.User) {
-  window.location.hash = getClassroomHash(user);
+  navigateToHash(getClassroomHash(user));
 }
 
 function handleAuthAwareRoute(authState: HomeAuthState, anonymousHash: string) {
@@ -243,7 +244,7 @@ function handleAuthAwareRoute(authState: HomeAuthState, anonymousHash: string) {
     goToClassroom(authState.user);
     return;
   }
-  window.location.hash = anonymousHash;
+  navigateToHash(anonymousHash);
 }
 
 function getAuthAwareLabel(authState: HomeAuthState, anonymousLabel: string) {
@@ -461,7 +462,7 @@ function Mechanism({ authState }: { authState: HomeAuthState }) {
           ))}
         </ul>
         <div className="mechanism-actions">
-          <button className="btn-secondary" onClick={() => { window.location.hash = "#/regist"; }}>了解详细</button>
+          <button className="btn-secondary" onClick={() => { navigateToHash("#/regist"); }}>了解详细</button>
           <AuthAwareButton
             authState={authState}
             anonymousLabel="申请试用"

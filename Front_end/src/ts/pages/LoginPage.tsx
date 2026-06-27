@@ -3,6 +3,7 @@ import * as api from "../api";
 import ImageCaptchaField from "../components/ImageCaptchaField";
 import { useImageCaptcha } from "../hooks/useImageCaptcha";
 import { getErrorMessage, validateAccountInput } from "../utils/authForms";
+import { navigateToHash } from "../utils/navigation";
 
 type LoginMode = "account" | "wechat";
 
@@ -195,7 +196,7 @@ function WechatLoginForm() {
 }
 
 function redirectByRole(role: api.User["role"]) {
-  window.location.hash = normalizeDashboardHash(role);
+  navigateToHash(normalizeDashboardHash(role));
 }
 
 function normalizeDashboardHash(role: api.User["role"] | string | undefined): "#/teacher-dashboard" | "#/student-dashboard" {

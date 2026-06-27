@@ -167,6 +167,23 @@ export interface RegisterParams {
   captchaCode: string;
 }
 
+export interface UpdateProfileParams {
+  name: string;
+  school?: string;
+  avatar?: string;
+}
+
+export interface ChangePhoneParams {
+  phone: string;
+  code: string;
+  currentPassword?: string;
+}
+
+export interface ChangePasswordParams {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface SmsSendResult {
   expireIn: number;
   debugCode?: string;
@@ -201,6 +218,7 @@ const API_SUCCESS_CODE = 200;
 const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL || "/api/v1");
 const AUTH_TOKEN_KEY = "xinke.auth.token";
 const AUTH_USER_KEY = "xinke.auth.user";
+const LOGIN_URL = "/#/login";
 
 type AuthSession = {
   token: string;
@@ -300,6 +318,18 @@ export function clearAuthSession() {
   getSessionStorage()?.removeItem(AUTH_USER_KEY);
 }
 
+export function redirectToLogin() {
+  if (typeof window === "undefined") return;
+  if (window.location.pathname === "/login") return;
+  if (window.location.pathname === "/" && window.location.hash === "#/login") return;
+  window.location.replace(LOGIN_URL);
+}
+
+function handleUnauthorized() {
+  clearAuthSession();
+  redirectToLogin();
+}
+
 function createJsonBody(body: unknown) {
   return JSON.stringify(body);
 }
@@ -326,7 +356,7 @@ async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiR
   const payload = text ? JSON.parse(text) as Partial<ApiResponse<T>> : null;
 
   if (!response.ok) {
-    if (response.status === 401) clearAuthSession();
+    if (auth && response.status === 401) handleUnauthorized();
     throw new ApiRequestError(response.statusText || "请求失败", response.status, response.status, payload);
   }
 
@@ -335,7 +365,7 @@ async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiR
   }
 
   if (payload.code !== API_SUCCESS_CODE) {
-    if (payload.code === 401) clearAuthSession();
+    if (auth && payload.code === 401) handleUnauthorized();
     throw new ApiRequestError(payload.message || "请求失败", payload.code, response.status, payload.data);
   }
 
@@ -389,6 +419,33 @@ export async function logout(): Promise<ApiResponse<{ success: boolean }>> {
 
 export async function getProfile(): Promise<ApiResponse<User>> {
   return request("/auth/profile");
+}
+
+export async function updateProfile(params: UpdateProfileParams): Promise<ApiResponse<User>> {
+  return request("/auth/profile", {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
+}
+
+export async function changePhone(params: ChangePhoneParams): Promise<ApiResponse<User>> {
+  return request("/auth/phone", {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
+}
+
+export async function unbindPhone(): Promise<ApiResponse<User>> {
+  return request("/auth/phone", {
+    method: "DELETE",
+  });
+}
+
+export async function changePassword(params: ChangePasswordParams): Promise<ApiResponse<{ success: boolean }>> {
+  return request("/auth/password", {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
 }
 
 export async function resetPassword(account: string, code: string, newPassword: string): Promise<ApiResponse<{ success: boolean }>> {

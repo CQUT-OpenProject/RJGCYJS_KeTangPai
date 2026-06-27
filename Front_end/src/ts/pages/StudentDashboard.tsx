@@ -15,7 +15,7 @@ import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import UserMenu from "../components/UserMenu";
 
-type StudentCourseTab = "learn" | "assist" | "teach";
+type StudentCourseTab = "learn" | "assist";
 
 interface StudentDashboardProps {
   showAiAssistant?: boolean;
@@ -47,15 +47,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
 
   React.useEffect(() => {
     let active = true;
-
-    if (activeTab === "teach") {
-      setCourses([]);
-      setError("");
-      setLoading(false);
-      return () => {
-        active = false;
-      };
-    }
 
     const courseLoader = activeTab === "learn" ? api.getLearningCourses : api.getAssistingCourses;
 
@@ -89,8 +80,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     semesterGroups[course.semester].push(course);
   }
   const semesterNames = Object.keys(semesterGroups);
-  const emptyTabText =
-    activeTab === "assist" ? "暂无协助课程" : activeTab === "teach" ? "暂无教学课程" : "暂无学习课程";
+  const searchPlaceholder = activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
 
   const openJoinDialog = () => {
     setJoinCode("");
@@ -147,7 +137,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   };
 
   return (
-    <div className="teacher-dashboard teacher-dashboard-home">
+    <div className="teacher-dashboard teacher-dashboard-home student-dashboard-home">
       <header className="td-home-header">
         <div className="td-home-header-inner">
           <a className="td-home-logo" href="/">
@@ -182,7 +172,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
           <div className="td-home-tabs">
             <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => setActiveTab("learn")}>我学的</button>
             <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => setActiveTab("assist")}>我协助的</button>
-            <button className={"td-tab-btn" + (activeTab === "teach" ? " active" : "")} onClick={() => setActiveTab("teach")}>我教的</button>
             <div className="td-home-tabs-actions">
               <button className="td-home-archive-btn" type="button" onClick={() => api.getArchivedCourses().catch(() => {})}>归档管理</button>
               <label className="td-home-search">
@@ -190,7 +179,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="搜索我学的课程"
+                  placeholder={searchPlaceholder}
                 />
               </label>
             </div>
@@ -210,8 +199,8 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
 
           {!loading && !error && semesterNames.length === 0 && (
             <div className="td-home-empty-state td-home-load-state">
-              <img src="/assets/task.png" alt="" />
-              <p>{searchValue ? "没有找到匹配的课程" : emptyTabText}</p>
+              <img src="/assets/course-empty.png" alt="" />
+              <p>{searchValue ? "没有找到匹配的课程" : "暂无课程"}</p>
             </div>
           )}
 

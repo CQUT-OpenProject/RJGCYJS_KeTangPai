@@ -1,13 +1,33 @@
 import React from "react";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Boxes,
+  Bold,
+  ChevronDown,
+  Code2,
+  Eraser,
+  Eye,
+  FileUp,
   FileText,
   GraduationCap,
+  Image as ImageIcon,
+  Italic,
+  List,
+  Maximize2,
   MessageCircle,
   MoreHorizontal,
+  Music,
   PenLine,
+  Plus,
   Search,
+  Sigma,
+  Table2,
+  Trash2,
+  Underline,
   UsersRound,
+  Video,
   X,
 } from "lucide-react";
 import * as api from "../api";
@@ -30,6 +50,24 @@ type TeacherMenuState =
   | TeacherCourseMenuState
   | null;
 type CourseCodeAction = "disable" | "reset";
+type AcademicTerm = "全年" | "第一学期" | "第二学期";
+type CourseTeachingMode = "online" | "offline" | "hybrid";
+type CourseAuditMode = "auto" | "manual";
+type CreateCourseForm = api.CreateCourseParams & {
+  academicYear: string;
+  term: AcademicTerm;
+  teachingMode: CourseTeachingMode;
+  hours: string;
+  introduction: string;
+  location: string;
+  registrationEnabled: boolean;
+  auditMode: CourseAuditMode;
+  autoTag: string;
+  verifiedOnly: boolean;
+  registrationFields: string[];
+  customQuestions: string[];
+  draftQuestion: string;
+};
 type CourseSettingsAction =
   | "结课"
   | "删除"
@@ -42,17 +80,24 @@ type CourseSettingsAction =
   | "转让";
 type CourseEditForm = Pick<api.CreateCourseParams, "name" | "classInfo" | "semester">;
 
-const initialCreateCourseForm: api.CreateCourseParams = {
-  name: "",
-  classInfo: "",
-  semester: "2025-2026 第二学期",
-  type: "teacher",
-};
 const initialEditCourseForm: CourseEditForm = {
   name: "",
   classInfo: "",
   semester: "",
 };
+const academicTermOptions: AcademicTerm[] = ["全年", "第一学期", "第二学期"];
+const teachingModeOptions: { value: CourseTeachingMode; label: string }[] = [
+  { value: "online", label: "线上" },
+  { value: "offline", label: "线下" },
+  { value: "hybrid", label: "混合" },
+];
+const auditModeOptions: { value: CourseAuditMode; label: string }[] = [
+  { value: "auto", label: "自动审核" },
+  { value: "manual", label: "手动审核" },
+];
+const registrationFieldDefaults = ["姓名", "手机", "学号", "工号", "学校", "公司"];
+const richTextFontSizes = ["12px", "14px", "16px", "18px", "24px", "36px", "48px", "56px", "72px"];
+const richTextTableOptions = ["表格", "单元格", "行", "列", "表格属性", "删除表格"];
 const courseCodeActions: { key: CourseCodeAction; label: string }[] = [
   { key: "disable", label: "停用" },
   { key: "reset", label: "重置" },
@@ -74,6 +119,58 @@ const teacherArchiveTabs: ArchiveCourseTab[] = [
   { key: "assist", label: "我协助的" },
 ];
 
+function formatAcademicYear(startYear: number) {
+  return `${startYear}-${startYear + 1}`;
+}
+
+function getCurrentAcademicStart(reference = new Date()) {
+  const year = reference.getFullYear();
+  const month = reference.getMonth() + 1;
+  return month >= 8 ? year : year - 1;
+}
+
+function getAcademicYearOptions(reference = new Date()) {
+  const currentStart = getCurrentAcademicStart(reference);
+  return [currentStart, currentStart + 1, currentStart + 2, currentStart - 2, currentStart - 1]
+    .map(formatAcademicYear);
+}
+
+function getDefaultAcademicTerm(reference = new Date()): AcademicTerm {
+  const month = reference.getMonth() + 1;
+  if (month >= 8 || month === 1) return "第一学期";
+  return "第二学期";
+}
+
+function composeSemester(academicYear: string, term: AcademicTerm | "") {
+  if (!academicYear || !term) return "";
+  return `${academicYear} ${term}`;
+}
+
+function createInitialCourseForm(reference = new Date()): CreateCourseForm {
+  const academicYear = getAcademicYearOptions(reference)[0];
+  const term = getDefaultAcademicTerm(reference);
+
+  return {
+    name: "",
+    classInfo: "",
+    semester: composeSemester(academicYear, term),
+    type: "teacher",
+    academicYear,
+    term,
+    teachingMode: "hybrid",
+    hours: "",
+    introduction: "",
+    location: "",
+    registrationEnabled: false,
+    auditMode: "auto",
+    autoTag: "-1",
+    verifiedOnly: false,
+    registrationFields: registrationFieldDefaults,
+    customQuestions: [],
+    draftQuestion: "",
+  };
+}
+
 /** 教师首页 */
 export default function TeacherDashboard({
   showAiAssistant = true,
@@ -86,7 +183,7 @@ export default function TeacherDashboard({
   const [courseError, setCourseError] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<TeacherMenuState>(null);
   const [createOpen, setCreateOpen] = React.useState(false);
-  const [createForm, setCreateForm] = React.useState<api.CreateCourseParams>(initialCreateCourseForm);
+  const [createForm, setCreateForm] = React.useState<CreateCourseForm>(() => createInitialCourseForm());
   const [createLoading, setCreateLoading] = React.useState(false);
   const [createError, setCreateError] = React.useState("");
   const [editOpen, setEditOpen] = React.useState(false);
@@ -196,7 +293,7 @@ export default function TeacherDashboard({
 
   /** 打开创建弹窗 */
   const openCreateDialog = () => {
-    setCreateForm(initialCreateCourseForm);
+    setCreateForm(createInitialCourseForm());
     setCreateError("");
     setOpenMenu(null);
     setCreateOpen(true);
@@ -248,8 +345,14 @@ export default function TeacherDashboard({
   };
 
   /** 更新创建表单 */
-  const updateCreateForm = <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => {
-    setCreateForm((current) => ({ ...current, [key]: value }));
+  const updateCreateForm = <K extends keyof CreateCourseForm>(key: K, value: CreateCourseForm[K]) => {
+    setCreateForm((current) => {
+      const next = { ...current, [key]: value };
+      if (key === "academicYear" || key === "term") {
+        next.semester = composeSemester(next.academicYear, next.term);
+      }
+      return next;
+    });
   };
 
   /** 更新编辑表单 */
@@ -262,14 +365,18 @@ export default function TeacherDashboard({
     event.preventDefault();
     const name = createForm.name.trim();
     const classInfo = createForm.classInfo.trim();
-    const semester = createForm.semester.trim();
+    const semester = composeSemester(createForm.academicYear, createForm.term).trim();
 
     if (!name) {
       setCreateError("请输入课程名称");
       return;
     }
+    if (!classInfo) {
+      setCreateError("请输入教学班级");
+      return;
+    }
     if (!semester) {
-      setCreateError("请输入学期");
+      setCreateError("请选择学年和学期");
       return;
     }
 
@@ -287,7 +394,7 @@ export default function TeacherDashboard({
       setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]);
       setSemesters((current) => ({ ...current, [res.data.semester || "未设置学期"]: true }));
       setCreateOpen(false);
-      setCreateForm(initialCreateCourseForm);
+      setCreateForm(createInitialCourseForm());
     } catch (err) {
       setCreateError(getErrorMessage(err, "创建课程失败"));
     } finally {
@@ -808,17 +915,52 @@ function CreateCourseDialog({
   onClose,
   onSubmit,
 }: {
-  form: api.CreateCourseParams;
+  form: CreateCourseForm;
   loading: boolean;
   error: string;
-  onChange: <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => void;
+  onChange: <K extends keyof CreateCourseForm>(key: K, value: CreateCourseForm[K]) => void;
   onClose: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
+  const [activeTab, setActiveTab] = React.useState<"basic" | "registration">("basic");
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const [openSelect, setOpenSelect] = React.useState<string | null>(null);
+  const [addingQuestion, setAddingQuestion] = React.useState(false);
+  const academicYearOptions = React.useMemo(() => getAcademicYearOptions(), []);
+  const canSubmit = Boolean(form.name.trim() && form.classInfo.trim() && form.academicYear && form.term);
+
+  const updateTextField = <K extends keyof CreateCourseForm>(key: K) => {
+    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      onChange(key, event.target.value as CreateCourseForm[K]);
+    };
+  };
+
+  const confirmQuestion = () => {
+    const question = form.draftQuestion.trim();
+    if (question) {
+      onChange("customQuestions", [...form.customQuestions, question]);
+    }
+    onChange("draftQuestion", "");
+    setAddingQuestion(false);
+  };
+
+  const cancelQuestion = () => {
+    onChange("draftQuestion", "");
+    setAddingQuestion(false);
+  };
+
+  const removeRegistrationField = (field: string) => {
+    onChange("registrationFields", form.registrationFields.filter((item) => item !== field));
+  };
+
+  const removeCustomQuestion = (question: string) => {
+    onChange("customQuestions", form.customQuestions.filter((item) => item !== question));
+  };
+
   return (
-    <div className="td-join-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="td-join-backdrop ktp-create-backdrop" role="presentation" onMouseDown={onClose}>
       <section
-        className="td-join-dialog td-create-dialog"
+        className="td-join-dialog td-create-dialog ktp-create-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="td-create-title"
@@ -831,52 +973,448 @@ function CreateCourseDialog({
           </button>
         </div>
 
-        <form className="td-join-form" onSubmit={onSubmit}>
-          <label className="td-join-field">
-            <span>课程名称</span>
-            <input
-              value={form.name}
-              onChange={(event) => onChange("name", event.target.value)}
-              placeholder="请输入课程名称"
-              autoFocus
-              maxLength={120}
-              disabled={loading}
-            />
-          </label>
+        <form className="td-create-form" onSubmit={onSubmit}>
+          <div className="ktp-create-tabs" role="tablist" aria-label="创建课程设置">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "basic"}
+              className={activeTab === "basic" ? "active" : ""}
+              onClick={() => setActiveTab("basic")}
+            >
+              基本信息（必填）
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "registration"}
+              className={activeTab === "registration" ? "active" : ""}
+              onClick={() => setActiveTab("registration")}
+            >
+              报名设置
+            </button>
+          </div>
 
-          <label className="td-join-field">
-            <span>班级信息</span>
-            <input
-              value={form.classInfo}
-              onChange={(event) => onChange("classInfo", event.target.value)}
-              placeholder="请输入班级或课程说明"
-              maxLength={160}
-              disabled={loading}
-            />
-          </label>
+          {activeTab === "basic" ? (
+            <div className="ktp-create-panel" role="tabpanel" aria-label="基本信息（必填）">
+              <label className="ktp-create-field">
+                <span><b>*</b>课程名称</span>
+                <div className="ktp-create-input-wrap">
+                  <input
+                    value={form.name}
+                    onChange={updateTextField("name")}
+                    autoFocus
+                    maxLength={50}
+                    disabled={loading}
+                  />
+                  <em>{form.name.length}/50</em>
+                </div>
+              </label>
 
-          <label className="td-join-field">
-            <span>学期</span>
-            <input
-              value={form.semester}
-              onChange={(event) => onChange("semester", event.target.value)}
-              placeholder="例如：2025-2026 第二学期"
-              maxLength={80}
-              disabled={loading}
-            />
-          </label>
+              <label className="ktp-create-field">
+                <span><b>*</b>教学班级</span>
+                <div className="ktp-create-input-wrap">
+                  <input
+                    value={form.classInfo}
+                    onChange={updateTextField("classInfo")}
+                    maxLength={30}
+                    disabled={loading}
+                  />
+                  <em>{form.classInfo.length}/30</em>
+                </div>
+              </label>
+
+              <div className="ktp-create-field">
+                <span><b>*</b>选择学年 - 学期</span>
+                <div className="ktp-semester-row">
+                  <KtpCreateSelect
+                    value={form.academicYear}
+                    placeholder="请选择学年"
+                    options={academicYearOptions.map((year) => ({ value: year, label: year }))}
+                    open={openSelect === "academicYear"}
+                    disabled={loading}
+                    onToggle={() => setOpenSelect(openSelect === "academicYear" ? null : "academicYear")}
+                    onSelect={(value) => {
+                      onChange("academicYear", value);
+                      setOpenSelect(null);
+                    }}
+                  />
+                  <KtpCreateSelect
+                    value={form.term}
+                    placeholder="请选择学期"
+                    options={academicTermOptions.map((term) => ({ value: term, label: term }))}
+                    open={openSelect === "term"}
+                    disabled={loading}
+                    onToggle={() => setOpenSelect(openSelect === "term" ? null : "term")}
+                    onSelect={(value) => {
+                      onChange("term", value);
+                      setOpenSelect(null);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <button
+                className="ktp-create-more-toggle"
+                type="button"
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((current) => !current)}
+              >
+                <span>更多信息</span>
+                <ChevronDown size={16} />
+              </button>
+
+              {moreOpen ? (
+                <div className="ktp-more-panel">
+                  <div className="ktp-inline-setting">
+                    <span>授课模式</span>
+                    <div className="ktp-radio-group">
+                      {teachingModeOptions.map((option) => (
+                        <label className="ktp-radio" key={option.value}>
+                          <input
+                            type="radio"
+                            checked={form.teachingMode === option.value}
+                            onChange={() => onChange("teachingMode", option.value)}
+                            disabled={loading}
+                          />
+                          <i />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <label className="ktp-hours-field">
+                      <span>学时数</span>
+                      <input
+                        value={form.hours}
+                        onChange={updateTextField("hours")}
+                        placeholder="请输入学时"
+                        inputMode="numeric"
+                        disabled={loading}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="ktp-rich-editor" aria-label="课程介绍编辑器">
+                    <h3>课程介绍</h3>
+                    <div className="ktp-editor-shell">
+                      <div className="ktp-editor-toolbar">
+                        <div className="ktp-editor-select-wrap">
+                          <button
+                            className="ktp-editor-size"
+                            type="button"
+                            aria-expanded={openSelect === "fontSize"}
+                            onClick={() => setOpenSelect(openSelect === "fontSize" ? null : "fontSize")}
+                          >
+                            <span>16px</span>
+                            <ChevronDown size={14} />
+                          </button>
+                          {openSelect === "fontSize" ? (
+                            <div className="ktp-editor-dropdown">
+                              {richTextFontSizes.map((size) => (
+                                <button type="button" key={size} onClick={() => setOpenSelect(null)}>
+                                  {size}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                        <KtpToolbarButton label="清除格式" icon={<Eraser size={16} />} />
+                        <KtpToolbarButton label="粗体" icon={<Bold size={16} />} />
+                        <KtpToolbarButton label="斜体" icon={<Italic size={16} />} />
+                        <KtpToolbarButton label="下划线" icon={<Underline size={16} />} />
+                        <div className="ktp-editor-select-wrap">
+                          <KtpToolbarButton
+                            label="表格"
+                            icon={<Table2 size={16} />}
+                            chevron
+                            expanded={openSelect === "table"}
+                            onClick={() => setOpenSelect(openSelect === "table" ? null : "table")}
+                          />
+                          {openSelect === "table" ? (
+                            <div className="ktp-editor-dropdown compact">
+                              {richTextTableOptions.map((item) => (
+                                <button type="button" key={item} onClick={() => setOpenSelect(null)}>
+                                  {item}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                        <KtpToolbarButton label="项目符号" icon={<List size={16} />} />
+                        <KtpToolbarButton label="预览" icon={<Eye size={16} />} />
+                        <KtpToolbarButton label="全屏" icon={<Maximize2 size={16} />} />
+                        <KtpToolbarButton label="插入/编辑代码示例" icon={<Code2 size={16} />} />
+                        <KtpToolbarButton label="左边对齐" icon={<AlignLeft size={16} />} />
+                        <KtpToolbarButton label="中间对齐" icon={<AlignCenter size={16} />} />
+                        <KtpToolbarButton label="右边对齐" icon={<AlignRight size={16} />} />
+                        <KtpToolbarButton label="插入/编辑图片" icon={<ImageIcon size={16} />} />
+                        <KtpToolbarButton label="插入/编辑媒体" icon={<Video size={16} />} />
+                        <KtpToolbarButton label="音频" icon={<Music size={16} />} text="音频" chevron />
+                        <KtpToolbarButton label="插入数学公式 - 所见即所得编辑器" icon={<Sigma size={16} />} text="公式" chevron />
+                      </div>
+                      <textarea
+                        value={form.introduction}
+                        onChange={updateTextField("introduction")}
+                        aria-label="课程介绍"
+                        disabled={loading}
+                      />
+                    </div>
+                  </div>
+
+                  <label className="ktp-create-field ktp-location-field">
+                    <span>授课地点</span>
+                    <input
+                      value={form.location}
+                      onChange={updateTextField("location")}
+                      disabled={loading}
+                    />
+                  </label>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="ktp-create-panel ktp-registration-panel" role="tabpanel" aria-label="报名设置">
+              <div className="ktp-registration-head">
+                <span>报名设置</span>
+                <KtpSwitch
+                  checked={form.registrationEnabled}
+                  disabled={loading}
+                  onChange={(checked) => onChange("registrationEnabled", checked)}
+                />
+              </div>
+
+              {form.registrationEnabled ? (
+                <div className="ktp-registration-body">
+                  <div className="ktp-registration-row">
+                    <span>审核方式</span>
+                    <div className="ktp-radio-group">
+                      {auditModeOptions.map((option) => (
+                        <label className="ktp-radio" key={option.value}>
+                          <input
+                            type="radio"
+                            checked={form.auditMode === option.value}
+                            onChange={() => onChange("auditMode", option.value)}
+                            disabled={loading}
+                          />
+                          <i />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {form.auditMode === "auto" ? (
+                    <>
+                      <div className="ktp-registration-row">
+                        <span>审核后自动加入标签</span>
+                        <KtpCreateSelect
+                          value={form.autoTag}
+                          placeholder="请选择"
+                          options={[]}
+                          emptyText="无数据"
+                          open={openSelect === "autoTag"}
+                          disabled={loading}
+                          onToggle={() => setOpenSelect(openSelect === "autoTag" ? null : "autoTag")}
+                          onSelect={(value) => {
+                            onChange("autoTag", value);
+                            setOpenSelect(null);
+                          }}
+                        />
+                      </div>
+                      <div className="ktp-registration-row">
+                        <span>仅允许机构后台已认证账号加入</span>
+                        <KtpSwitch
+                          checked={form.verifiedOnly}
+                          disabled={loading}
+                          onChange={(checked) => onChange("verifiedOnly", checked)}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+
+                  <div className="ktp-registration-collection">
+                    <span>报名信息收集</span>
+                    <div className="ktp-collection-list">
+                      {form.registrationFields.map((field) => (
+                        <div className="ktp-collection-item" key={field}>
+                          <span className="ktp-checkbox-fake" aria-hidden="true" />
+                          <span>{field}</span>
+                          <button type="button" onClick={() => removeRegistrationField(field)} disabled={loading}>
+                            <Trash2 size={13} />
+                            <span>删除</span>
+                          </button>
+                        </div>
+                      ))}
+                      {form.customQuestions.map((question) => (
+                        <div className="ktp-collection-item custom" key={question}>
+                          <span className="ktp-checkbox-fake disabled" aria-hidden="true" />
+                          <span>{question}</span>
+                          <button type="button" onClick={() => removeCustomQuestion(question)} disabled={loading}>
+                            <Trash2 size={13} />
+                            <span>删除</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {addingQuestion ? (
+                      <div className="ktp-question-row">
+                        <span className="ktp-checkbox-fake disabled" aria-hidden="true" />
+                        <input
+                          value={form.draftQuestion}
+                          onChange={updateTextField("draftQuestion")}
+                          placeholder="请输入需要收集的信息"
+                          disabled={loading}
+                        />
+                        <button type="button" onClick={cancelQuestion} disabled={loading}>取消</button>
+                        <button type="button" onClick={confirmQuestion} disabled={loading}>确定</button>
+                      </div>
+                    ) : null}
+
+                    <button
+                      className="ktp-add-question"
+                      type="button"
+                      onClick={() => {
+                        onChange("draftQuestion", "");
+                        setAddingQuestion(true);
+                      }}
+                      disabled={loading || addingQuestion}
+                    >
+                      <Plus size={15} />
+                      <span>添加问题</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
 
           {error ? <div className="td-join-error">{error}</div> : null}
 
-          <div className="td-join-actions">
+          <button className="ktp-import-package" type="button" disabled={loading}>
+            <FileUp size={18} />
+            <span>导入mbz格式课程包</span>
+          </button>
+
+          <div className="td-join-actions td-create-actions">
             <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
-            <button className="td-join-submit" type="submit" disabled={loading || !form.name.trim() || !form.semester.trim()}>
-              {loading ? "创建中..." : "创建课程"}
+            <button className="td-join-submit" type="submit" disabled={loading || !canSubmit}>
+              {loading ? "创建中..." : "确定"}
             </button>
           </div>
         </form>
       </section>
     </div>
+  );
+}
+
+function KtpCreateSelect<T extends string>({
+  value,
+  placeholder,
+  options,
+  emptyText,
+  open,
+  disabled,
+  onToggle,
+  onSelect,
+}: {
+  value: T | string;
+  placeholder: string;
+  options: { value: T; label: string }[];
+  emptyText?: string;
+  open: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+  onSelect: (value: T) => void;
+}) {
+  const selected = options.find((option) => option.value === value);
+  const displayValue = selected?.label || value || placeholder;
+
+  return (
+    <div className="ktp-create-select">
+      <button
+        className={!value ? "placeholder" : ""}
+        type="button"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={onToggle}
+      >
+        <span>{displayValue}</span>
+        <ChevronDown size={15} />
+      </button>
+      {open ? (
+        <div className="ktp-select-dropdown" role="listbox">
+          {options.length > 0 ? options.map((option) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={option.value === value ? "selected" : ""}
+              key={option.value}
+              onClick={() => onSelect(option.value)}
+            >
+              {option.label}
+            </button>
+          )) : (
+            <div className="ktp-select-empty">{emptyText || "无数据"}</div>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function KtpSwitch({
+  checked,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      className={`ktp-switch${checked ? " checked" : ""}`}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+    >
+      <span />
+    </button>
+  );
+}
+
+function KtpToolbarButton({
+  label,
+  icon,
+  text,
+  chevron = false,
+  expanded,
+  onClick,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  text?: string;
+  chevron?: boolean;
+  expanded?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      className={text ? "ktp-toolbar-text-btn" : ""}
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-expanded={expanded}
+      onClick={onClick}
+    >
+      {icon}
+      {text ? <span>{text}</span> : null}
+      {chevron ? <ChevronDown size={12} /> : null}
+    </button>
   );
 }
 

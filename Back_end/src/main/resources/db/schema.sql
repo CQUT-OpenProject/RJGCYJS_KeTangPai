@@ -61,6 +61,7 @@ CREATE TABLE course_members (
   user_id VARCHAR(36) NOT NULL COMMENT '用户ID',
   role VARCHAR(20) NOT NULL DEFAULT 'student' COMMENT '成员角色：teacher、assistant、student',
   pinned TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否置顶：0否，1是',
+  archived TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否归档：0否，1是',
   display_order INT NOT NULL DEFAULT 0 COMMENT '展示排序值',
   joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '加入时间',
   deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，1已删除',
@@ -70,6 +71,7 @@ CREATE TABLE course_members (
   UNIQUE KEY uk_course_members_course_user (course_id, user_id),
   KEY idx_course_members_user (user_id),
   KEY idx_course_members_pinned (course_id, pinned, display_order),
+  KEY idx_course_members_archived (user_id, archived, display_order),
   CONSTRAINT fk_course_members_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_course_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程成员表';

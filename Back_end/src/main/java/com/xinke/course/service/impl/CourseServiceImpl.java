@@ -142,38 +142,51 @@ public class CourseServiceImpl implements CourseService {
         if (existing != null) {
             throw new BusinessException(ResponseCode.CONFLICT, "已加入该课程");
         }
-        courseMemberMapper.insert(newMember(course.getId(), authUser.getId(), ROLE_STUDENT, DateTimeUtils.now()));
+        CourseMember inactiveMember = findMemberIncludingDeleted(course.getId(), authUser.getId());
+        LocalDateTime now = DateTimeUtils.now();
+        if (inactiveMember != null) {
+            inactiveMember.setRole(ROLE_STUDENT);
+            inactiveMember.setPinned(0);
+            inactiveMember.setArchived(0);
+            inactiveMember.setDisplayOrder(0);
+            inactiveMember.setJoinedAt(now);
+            inactiveMember.setDeleted(0);
+            inactiveMember.setUpdatedAt(now);
+            courseMemberMapper.updateById(inactiveMember);
+        } else {
+            courseMemberMapper.insert(newMember(course.getId(), authUser.getId(), ROLE_STUDENT, now));
+        }
         return new JoinCourseVO(CourseVO.of(course, countMembers(course.getId()), false), ROLE_STUDENT);
     }
 
     @Override
     public PageResponse<CourseVO> listTeachingCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), ROLE_TEACHER, ACTIVE, false, page, pageSize, search);
+        return listByMembership(authUser.getId(), ROLE_TEACHER, ACTIVE, false, false, page, pageSize, search);
     }
 
     @Override
     public PageResponse<CourseVO> listLearningCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), ROLE_STUDENT, ACTIVE, false, page, pageSize, search);
+        return listByMembership(authUser.getId(), ROLE_STUDENT, ACTIVE, false, false, page, pageSize, search);
     }
 
     @Override
     public PageResponse<CourseVO> listAssistingCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), ROLE_ASSISTANT, ACTIVE, false, page, pageSize, search);
+        return listByMembership(authUser.getId(), ROLE_ASSISTANT, ACTIVE, false, false, page, pageSize, search);
     }
 
     @Override
     public PageResponse<CourseVO> listPinnedCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), null, ACTIVE, true, page, pageSize, search);
+        return listByMembership(authUser.getId(), null, ACTIVE, true, false, page, pageSize, search);
     }
 
     @Override
     public PageResponse<CourseVO> listArchivedCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), null, ARCHIVED, false, page, pageSize, search);
+        return listByMembership(authUser.getId(), null, null, false, true, page, pageSize, search);
     }
 
     @Override
@@ -272,10 +285,46 @@ public class CourseServiceImpl implements CourseService {
     public SuccessVO archiveCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
-        requireTeacher(course.getId(), authUser.getId());
-        course.setStatus(ARCHIVED);
-        course.setUpdatedAt(DateTimeUtils.now());
-        courseMapper.updateById(course);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        member.setArchived(1);
+        member.setPinned(0);
+        member.setUpdatedAt(DateTimeUtils.now());
+        courseMemberMapper.updateById(member);
+        return new SuccessVO(true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO restoreCourse(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        member.setArchived(0);
+        member.setUpdatedAt(DateTimeUtils.now());
+        courseMemberMapper.updateById(member);
+        if (ROLE_TEACHER.equals(member.getRole()) && ARCHIVED.equals(course.getStatus())) {
+            course.setStatus(ACTIVE);
+            course.setUpdatedAt(DateTimeUtils.now());
+            courseMapper.updateById(course);
+        }
+        return new SuccessVO(true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO leaveCourse(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        if (ROLE_TEACHER.equals(member.getRole())) {
+            throw new BusinessException(ResponseCode.FORBIDDEN, "教师不能通过退课退出自己的课程");
+        }
+        LocalDateTime now = DateTimeUtils.now();
+        member.setPinned(0);
+        member.setArchived(0);
+        member.setDeleted(1);
+        member.setUpdatedAt(now);
+        courseMemberMapper.updateById(member);
         return new SuccessVO(true);
     }
 
@@ -480,6 +529,7 @@ public class CourseServiceImpl implements CourseService {
             String memberRole,
             String courseStatus,
             boolean pinnedOnly,
+            boolean archivedOnly,
             int page,
             int pageSize,
             String search
@@ -503,6 +553,14 @@ public class CourseServiceImpl implements CourseService {
         for (CourseMember membership : memberships) {
             Course course = courseMapper.selectById(membership.getCourseId());
             if (course == null || course.getDeleted() == 1) {
+                continue;
+            }
+            boolean memberArchived = membership.getArchived() != null && membership.getArchived() == 1;
+            if (archivedOnly) {
+                if (!memberArchived && !ARCHIVED.equals(course.getStatus())) {
+                    continue;
+                }
+            } else if (memberArchived) {
                 continue;
             }
             if (StringUtils.hasText(courseStatus) && !courseStatus.equals(course.getStatus())) {
@@ -565,6 +623,13 @@ public class CourseServiceImpl implements CourseService {
                 .last("LIMIT 1"));
     }
 
+    private CourseMember findMemberIncludingDeleted(String courseId, String userId) {
+        return courseMemberMapper.selectOne(new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getCourseId, courseId)
+                .eq(CourseMember::getUserId, userId)
+                .last("LIMIT 1"));
+    }
+
     private long countMembers(String courseId) {
         Long count = courseMemberMapper.selectCount(new LambdaQueryWrapper<CourseMember>()
                 .eq(CourseMember::getDeleted, 0)
@@ -579,6 +644,7 @@ public class CourseServiceImpl implements CourseService {
         member.setUserId(userId);
         member.setRole(role);
         member.setPinned(0);
+        member.setArchived(0);
         member.setDisplayOrder(0);
         member.setJoinedAt(now);
         member.setDeleted(0);

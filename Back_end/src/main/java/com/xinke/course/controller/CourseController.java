@@ -186,14 +186,24 @@ public class CourseController {
         return courseService.closeCourse(authorization, courseId);
     }
 
-    /** 教师归档指定课程。 */
+    /** 当前用户归档指定课程。 */
     @PutMapping("/{courseId}/archive")
-    @SaCheckRole("teacher")
+    @SaCheckLogin
     public SuccessVO archive(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
         return courseService.archiveCourse(authorization, courseId);
+    }
+
+    /** 当前用户恢复指定归档课程。 */
+    @PutMapping("/{courseId}/restore")
+    @SaCheckLogin
+    public SuccessVO restore(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.restoreCourse(authorization, courseId);
     }
 
     /** 教师删除指定课程。 */
@@ -204,6 +214,16 @@ public class CourseController {
             @PathVariable String courseId
     ) {
         return courseService.deleteCourse(authorization, courseId);
+    }
+
+    /** 当前用户退出指定课程。 */
+    @DeleteMapping("/{courseId}/members/me")
+    @SaCheckLogin
+    public SuccessVO leave(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.leaveCourse(authorization, courseId);
     }
 
     /** 教师复制指定课程为新课程。 */

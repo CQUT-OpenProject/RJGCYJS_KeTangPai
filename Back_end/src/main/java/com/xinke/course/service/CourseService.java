@@ -50,6 +50,10 @@ public interface CourseService {
 
     SuccessVO archiveCourse(String authorization, String courseId);
 
+    SuccessVO restoreCourse(String authorization, String courseId);
+
+    SuccessVO leaveCourse(String authorization, String courseId);
+
     SuccessVO deleteCourse(String authorization, String courseId);
 
     CourseVO copyCourse(String authorization, String courseId);

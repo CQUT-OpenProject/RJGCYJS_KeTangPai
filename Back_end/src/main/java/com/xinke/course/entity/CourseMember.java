@@ -13,6 +13,7 @@ public class CourseMember {
     private String userId;
     private String role;
     private Integer pinned;
+    private Integer archived;
     private Integer displayOrder;
     private LocalDateTime joinedAt;
     private Integer deleted;
@@ -57,6 +58,14 @@ public class CourseMember {
 
     public void setPinned(Integer pinned) {
         this.pinned = pinned;
+    }
+
+    public Integer getArchived() {
+        return archived;
+    }
+
+    public void setArchived(Integer archived) {
+        this.archived = archived;
     }
 
     public Integer getDisplayOrder() {

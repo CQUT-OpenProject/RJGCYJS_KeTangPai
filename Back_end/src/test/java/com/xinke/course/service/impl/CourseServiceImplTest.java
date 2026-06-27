@@ -1,0 +1,137 @@
+package com.xinke.course.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.xinke.common.auth.AuthTokenService;
+import com.xinke.common.auth.AuthUser;
+import com.xinke.course.entity.Course;
+import com.xinke.course.entity.CourseMember;
+import com.xinke.course.mapper.CourseActivityMapper;
+import com.xinke.course.mapper.CourseCalendarEventMapper;
+import com.xinke.course.mapper.CourseChapterMapper;
+import com.xinke.course.mapper.CourseMapper;
+import com.xinke.course.mapper.CourseMemberMapper;
+import com.xinke.course.mapper.CoursePackageMapper;
+import com.xinke.course.vo.JoinCourseVO;
+import com.xinke.auth.mapper.UserMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class CourseServiceImplTest {
+
+    @Mock
+    private AuthTokenService authTokenService;
+    @Mock
+    private UserMapper userMapper;
+    @Mock
+    private CourseMapper courseMapper;
+    @Mock
+    private CourseMemberMapper courseMemberMapper;
+    @Mock
+    private CourseChapterMapper courseChapterMapper;
+    @Mock
+    private CourseActivityMapper courseActivityMapper;
+    @Mock
+    private CourseCalendarEventMapper courseCalendarEventMapper;
+    @Mock
+    private CoursePackageMapper coursePackageMapper;
+
+    private CourseServiceImpl courseService;
+
+    @BeforeEach
+    void setUp() {
+        courseService = new CourseServiceImpl(
+                authTokenService,
+                userMapper,
+                courseMapper,
+                courseMemberMapper,
+                courseChapterMapper,
+                courseActivityMapper,
+                courseCalendarEventMapper,
+                coursePackageMapper
+        );
+    }
+
+    @Test
+    void leaveCourseSoftDeletesCurrentStudentMembership() {
+        Course course = course();
+        CourseMember member = member("student");
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("student-1", "student"));
+        when(courseMapper.selectById("course-1")).thenReturn(course);
+        when(courseMemberMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(member);
+
+        courseService.leaveCourse("Bearer token", "course-1");
+
+        ArgumentCaptor<CourseMember> memberCaptor = ArgumentCaptor.forClass(CourseMember.class);
+        verify(courseMemberMapper).updateById(memberCaptor.capture());
+        CourseMember savedMember = memberCaptor.getValue();
+        assertThat(savedMember.getDeleted()).isEqualTo(1);
+        assertThat(savedMember.getPinned()).isZero();
+        assertThat(savedMember.getArchived()).isZero();
+    }
+
+    @Test
+    void joinCourseReactivatesDeletedMembership() {
+        Course course = course();
+        CourseMember inactiveMember = member("student");
+        inactiveMember.setDeleted(1);
+        inactiveMember.setArchived(1);
+        inactiveMember.setPinned(1);
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("student-1", "student"));
+        when(courseMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(course);
+        when(courseMemberMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null, inactiveMember);
+        when(courseMemberMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(1L);
+
+        JoinCourseVO result = courseService.joinCourse("Bearer token", joinRequest());
+
+        assertThat(result.role()).isEqualTo("student");
+        assertThat(result.course().id()).isEqualTo("course-1");
+        ArgumentCaptor<CourseMember> memberCaptor = ArgumentCaptor.forClass(CourseMember.class);
+        verify(courseMemberMapper).updateById(memberCaptor.capture());
+        CourseMember savedMember = memberCaptor.getValue();
+        assertThat(savedMember.getDeleted()).isZero();
+        assertThat(savedMember.getArchived()).isZero();
+        assertThat(savedMember.getPinned()).isZero();
+        verify(courseMemberMapper, never()).insert(any(CourseMember.class));
+    }
+
+    private com.xinke.course.dto.JoinCourseRequest joinRequest() {
+        return new com.xinke.course.dto.JoinCourseRequest("ABC123");
+    }
+
+    private Course course() {
+        Course course = new Course();
+        course.setId("course-1");
+        course.setName("高级Java开发技术");
+        course.setJoinCode("ABC123");
+        course.setInstructorId("teacher-1");
+        course.setInstructorName("邢欣来");
+        course.setSemester("2025-2026 第二学期");
+        course.setType("mixed");
+        course.setStatus("active");
+        course.setDeleted(0);
+        return course;
+    }
+
+    private CourseMember member(String role) {
+        CourseMember member = new CourseMember();
+        member.setId("member-1");
+        member.setCourseId("course-1");
+        member.setUserId("student-1");
+        member.setRole(role);
+        member.setPinned(0);
+        member.setArchived(0);
+        member.setDeleted(0);
+        return member;
+    }
+}

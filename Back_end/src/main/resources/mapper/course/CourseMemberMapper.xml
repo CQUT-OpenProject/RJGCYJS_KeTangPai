@@ -7,6 +7,7 @@
         <result column="user_id" property="userId"/>
         <result column="role" property="role"/>
         <result column="pinned" property="pinned"/>
+        <result column="archived" property="archived"/>
         <result column="display_order" property="displayOrder"/>
         <result column="joined_at" property="joinedAt"/>
         <result column="deleted" property="deleted"/>

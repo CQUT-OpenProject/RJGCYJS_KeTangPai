@@ -37,13 +37,15 @@ interface AssignmentView {
 const sortOptions = ["按添加时间升序", "按添加时间降序", "按名称升序", "按名称降序"];
 const rowMenuOptions = ["编辑", "移动到章节", "保存到备课区", "删除"];
 const assignmentTypes = [
-  { label: "个人作业" },
-  { label: "小组作业" },
-  { label: "评审型作业", vip: true },
-  { label: "AI编程作业" },
-  { label: "AI写作作业" },
-  { label: "高级问题作业" },
+  { label: "个人作业", help: "学生个人独立完成并提交" },
+  { label: "小组作业", help: "学生以小组为单位完成并提交" },
+  { label: "评审型作业", help: "学生提交后进行互评", vip: true },
+  { label: "AI编程作业", help: "支持编程题发布与在线评测" },
+  { label: "AI写作作业", help: "支持写作训练与AI辅助批阅" },
+  { label: "高级问题作业", help: "支持复杂题型组合发布" },
 ];
+const editorToolbarItems = ["A", "笔", "B", "I", "U", "{}", "全屏", "左", "中", "右", "H2", "H3", "引用", "表格", "图片", "链接", "上传", "附件", "公式"];
+const referenceToolbarItems = ["A", "B", "I", "U", "H2", "H3", "图片", "附件", "公式"];
 
 export default function CourseAssignmentPanel({ activities, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
   const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
@@ -132,73 +134,75 @@ export default function CourseAssignmentPanel({ activities, memberCount, onNotic
         </div>
       </header>
 
-      {batchMode ? (
-        <div className="ktp-assignment-batch-bar">
-          <span>已进入批量操作模式</span>
-          <button type="button" onClick={() => showNotice("批量发布作业功能暂未开放")}>批量发布作业</button>
-          <button type="button" onClick={() => setBatchMode(false)}>取消</button>
-        </div>
-      ) : null}
+      <div className="ktp-assignment-content-scroll">
+        {batchMode ? (
+          <div className="ktp-assignment-batch-bar">
+            <span>已进入批量操作模式</span>
+            <button type="button" onClick={() => showNotice("批量发布作业功能暂未开放")}>批量发布作业</button>
+            <button type="button" onClick={() => setBatchMode(false)}>取消</button>
+          </div>
+        ) : null}
 
-      {assignments.length === 0 ? (
-        <div className="ktp-assignment-empty">暂无作业内容</div>
-      ) : (
-        <ul className="ktp-assignment-list">
-          {assignments.map((assignment) => (
-            <li key={assignment.id} className="ktp-assignment-item">
-            {batchMode ? <label className="ktp-assignment-checkbox"><input type="checkbox" aria-label={`选择${assignment.title}`} /></label> : null}
-            <div className="ktp-assignment-kind">
-              <div className="ktp-assignment-kind-icon">
-                <FileText size={24} />
-              </div>
-              <span>作业</span>
-            </div>
-
-            <div className="ktp-assignment-info">
-              <h4>{assignment.title}</h4>
-              <div className="ktp-assignment-meta">
-                <span>{assignment.status}</span>
-                <i />
-                <span>提交截止时间：{assignment.deadline}</span>
-                <i />
-                <span>{assignment.assignmentType}</span>
-              </div>
-              {assignment.content ? <p>{assignment.content}</p> : null}
-            </div>
-
-            <div className="ktp-assignment-stats">
-              <button type="button" onClick={() => showNotice("已批完名单暂未开放")}>
-                <strong>{assignment.gradedCount}</strong>
-                <span>已批完</span>
-              </button>
-              <button type="button" onClick={() => showNotice("未批完名单暂未开放")}>
-                <strong>{assignment.ungradedCount}</strong>
-                <span>未批完</span>
-              </button>
-              <button type="button" onClick={() => showNotice("未交名单暂未开放")}>
-                <strong>{assignment.unsubmittedCount}</strong>
-                <span>未交</span>
-              </button>
-            </div>
-
-            <div className="ktp-assignment-row-more" onMouseDown={(event) => event.stopPropagation()}>
-              <button type="button" onClick={() => setOpenRowMenu((current) => current === assignment.id ? null : assignment.id)}>
-                更多
-              </button>
-              {openRowMenu === assignment.id ? (
-                <div className="ktp-assignment-menu row-menu" role="menu">
-                  {rowMenuOptions.map((option) => (
-                    <button key={option} type="button" role="menuitem" onClick={() => showNotice(`${option}作业功能暂未开放`)}>
-                      {option}
-                    </button>
-                  ))}
+        {assignments.length === 0 ? (
+          <div className="ktp-assignment-empty">暂无作业内容</div>
+        ) : (
+          <ul className="ktp-assignment-list">
+            {assignments.map((assignment) => (
+              <li key={assignment.id} className="ktp-assignment-item">
+                {batchMode ? <label className="ktp-assignment-checkbox"><input type="checkbox" aria-label={`选择${assignment.title}`} /></label> : null}
+                <div className="ktp-assignment-kind">
+                  <div className="ktp-assignment-kind-icon">
+                    <FileText size={24} />
+                  </div>
+                  <span>作业</span>
                 </div>
-              ) : null}
-            </div>
-            </li>
-          ))}
-        </ul>
-      )}
+
+                <div className="ktp-assignment-info">
+                  <h4>{assignment.title}</h4>
+                  <div className="ktp-assignment-meta">
+                    <span>{assignment.status}</span>
+                    <i />
+                    <span>提交截止时间：{assignment.deadline}</span>
+                    <i />
+                    <span>{assignment.assignmentType}</span>
+                  </div>
+                  {assignment.content ? <p>{assignment.content}</p> : null}
+                </div>
+
+                <div className="ktp-assignment-stats">
+                  <button type="button" onClick={() => showNotice("已批完名单暂未开放")}>
+                    <strong>{assignment.gradedCount}</strong>
+                    <span>已批完</span>
+                  </button>
+                  <button type="button" onClick={() => showNotice("未批完名单暂未开放")}>
+                    <strong>{assignment.ungradedCount}</strong>
+                    <span>未批完</span>
+                  </button>
+                  <button type="button" onClick={() => showNotice("未交名单暂未开放")}>
+                    <strong>{assignment.unsubmittedCount}</strong>
+                    <span>未交</span>
+                  </button>
+                </div>
+
+                <div className="ktp-assignment-row-more" onMouseDown={(event) => event.stopPropagation()}>
+                  <button type="button" onClick={() => setOpenRowMenu((current) => current === assignment.id ? null : assignment.id)}>
+                    更多
+                  </button>
+                  {openRowMenu === assignment.id ? (
+                    <div className="ktp-assignment-menu row-menu" role="menu">
+                      {rowMenuOptions.map((option) => (
+                        <button key={option} type="button" role="menuitem" onClick={() => showNotice(`${option}作业功能暂未开放`)}>
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {modalOpen ? (
         <AssignmentEditModal
@@ -225,6 +229,8 @@ function AssignmentEditModal({
   const [content, setContent] = React.useState("");
   const [referenceOpen, setReferenceOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+
+  const selectedTypeMeta = assignmentTypes.find((type) => type.label === selectedType) || assignmentTypes[0];
 
   const confirm = async () => {
     const normalizedTitle = title.trim();
@@ -258,6 +264,7 @@ function AssignmentEditModal({
 
         <div className="ktp-assignment-modal-body">
           <button type="button" className="ktp-assignment-import-btn" onClick={() => onNotice?.("导入作业功能暂未开放")}>
+            <span className="ktp-assignment-import-icon">↗</span>
             导入作业
           </button>
 
@@ -269,14 +276,14 @@ function AssignmentEditModal({
                 <button
                   key={type.label}
                   type="button"
-                  className={selectedType === type.label ? "active" : ""}
+                  className={(selectedType === type.label ? "active" : "") + (type.vip ? " vip" : "")}
                   onClick={() => setSelectedType(type.label)}
                 >
                   {type.label}{type.vip ? <em>VIP</em> : null}
                 </button>
               ))}
             </div>
-            <p className="ktp-assignment-type-help">{selectedType === "个人作业" ? "学生个人独立完成并提交" : `${selectedType}将在后续接口开放后支持`}</p>
+            <p className="ktp-assignment-type-help">{selectedTypeMeta.help}</p>
 
             <label className="ktp-assignment-field-label">*作业标题</label>
             <div className="ktp-assignment-title-input">
@@ -290,7 +297,7 @@ function AssignmentEditModal({
             <p>支持富文本、图片、公式与附件</p>
             <div className="ktp-assignment-editor">
               <div className="ktp-assignment-editor-toolbar">
-                {["A", "画笔", "B", "I", "U", "{}", "全屏", "列表", "H2", "H3", "引用", "表格", "图片", "链接", "附件", "公式"].map((item) => (
+                {editorToolbarItems.map((item) => (
                   <button key={item} type="button">{item}</button>
                 ))}
               </div>
@@ -314,7 +321,7 @@ function AssignmentEditModal({
               <p>支持富文本、图片、公式与附件</p>
               <div className="ktp-assignment-editor small-editor">
                 <div className="ktp-assignment-editor-toolbar">
-                  {["A", "B", "I", "U", "H2", "H3", "公式", "附件"].map((item) => (
+                  {referenceToolbarItems.map((item) => (
                     <button key={item} type="button">{item}</button>
                   ))}
                 </div>
@@ -325,48 +332,22 @@ function AssignmentEditModal({
 
           <section className="ktp-assignment-modal-section compact-section">
             <h4><span>3</span>标签与版权</h4>
-            <div className="ktp-assignment-form-grid">
-              <label>
+            <div className="ktp-assignment-copyright-grid">
+              <div className="ktp-assignment-copyright-field">
                 <span>活动类型标签</span>
-                <input type="text" value="作业" readOnly />
-              </label>
-              <label>
+                <div className="ktp-assignment-tag-input">
+                  <input type="text" value="作业" readOnly />
+                  <em>2/10</em>
+                </div>
+                <button type="button" aria-label="活动类型标签说明" onClick={() => onNotice?.("活动类型标签用于课程活动检索")}>?</button>
+              </div>
+              <div className="ktp-assignment-copyright-field">
                 <span>知识共享协议</span>
                 <select defaultValue="none">
                   <option value="none">不使用</option>
                 </select>
-              </label>
-            </div>
-          </section>
-
-          <section className="ktp-assignment-modal-section compact-section">
-            <h4><span>4</span>提交与发布</h4>
-            <div className="ktp-assignment-form-grid">
-              <label>
-                <span>提交截止时间</span>
-                <input type="datetime-local" />
-              </label>
-              <label>
-                <span>迟交设置</span>
-                <select defaultValue="allow">
-                  <option value="allow">允许迟交</option>
-                  <option value="deny">截止后不可提交</option>
-                </select>
-              </label>
-              <label>
-                <span>成绩公布</span>
-                <select defaultValue="manual">
-                  <option value="manual">批改后公布</option>
-                  <option value="auto">提交后公布</option>
-                </select>
-              </label>
-              <label>
-                <span>发布方式</span>
-                <select defaultValue="now">
-                  <option value="now">立即发布</option>
-                  <option value="draft">保存为草稿</option>
-                </select>
-              </label>
+                <button type="button" aria-label="知识共享协议说明" onClick={() => onNotice?.("知识共享协议用于控制作业内容复用方式")}>?</button>
+              </div>
             </div>
           </section>
         </div>

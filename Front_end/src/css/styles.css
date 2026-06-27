@@ -2799,9 +2799,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   line-height: 1.6;
 }
 .ktp-assignment-panel {
+  width: 100%;
+  min-height: calc(100vh - 392px);
+  display: flex;
+  flex-direction: column;
   max-width: none;
   margin-top: 14px;
-  overflow-x: auto;
+  overflow: visible;
   padding: 0 0 6px;
   z-index: auto;
 }
@@ -2991,8 +2995,16 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   background: #4285f4;
   color: #fff;
 }
+.ktp-assignment-content-scroll {
+  flex: 1 1 auto;
+  min-height: 260px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-bottom: 14px;
+}
 .ktp-assignment-list {
   min-width: 1120px;
+  min-height: 260px;
   margin: 8px 0 0;
   padding: 16px 0 0;
   border: 1px solid #e7ebf0;
@@ -3002,7 +3014,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .ktp-assignment-empty {
   min-width: 1120px;
-  min-height: 132px;
+  min-height: 260px;
   display: grid;
   place-items: center;
   margin-top: 8px;
@@ -3183,11 +3195,18 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   color: #606266;
 }
 .ktp-assignment-import-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin: 0 0 14px;
   border: 0;
   background: transparent;
   color: #4285f4;
   font-size: 14px;
+}
+.ktp-assignment-import-icon {
+  font-size: 13px;
+  line-height: 1;
 }
 .ktp-assignment-modal-section {
   margin-bottom: 18px;
@@ -3367,6 +3386,61 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   color: #606266;
   font-size: 14px;
 }
+.ktp-assignment-copyright-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 52px;
+}
+.ktp-assignment-copyright-field {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-assignment-tag-input {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+}
+.ktp-assignment-tag-input input,
+.ktp-assignment-copyright-field select {
+  width: 100%;
+  height: 36px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-assignment-tag-input input {
+  flex: 1 1 auto;
+  border: 0;
+}
+.ktp-assignment-tag-input em {
+  flex: 0 0 auto;
+  padding: 0 10px;
+  color: #909399;
+  font-style: normal;
+  font-size: 12px;
+}
+.ktp-assignment-copyright-field > button {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c8d0da;
+  border-radius: 50%;
+  background: #fff;
+  color: #909399;
+  font-size: 12px;
+}
 .ktp-assignment-modal-footer {
   flex: 0 0 auto;
   display: flex;
@@ -3526,7 +3600,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .teacher-course-floating-tools {
   position: fixed;
-  right: max(12px, calc((100vw - 1224px) / 2 - 56px));
+  right: 12px;
   top: 268px;
   z-index: 120;
   display: grid;
@@ -3636,6 +3710,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
     grid-template-columns: 1fr;
   }
   .ktp-assignment-form-grid label {
+    grid-template-columns: 1fr;
+  }
+  .ktp-assignment-copyright-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .ktp-assignment-copyright-field {
     grid-template-columns: 1fr;
   }
   .teacher-course-floating-tools {

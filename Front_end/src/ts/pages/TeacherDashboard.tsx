@@ -958,7 +958,7 @@ function CreateCourseDialog({
   };
 
   return (
-    <div className="td-join-backdrop ktp-create-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="td-join-backdrop ktp-create-backdrop" role="presentation" onMouseDown={(event) => event.stopPropagation()}>
       <section
         className="td-join-dialog td-create-dialog ktp-create-dialog"
         role="dialog"
@@ -1435,7 +1435,7 @@ function EditCourseDialog({
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <div className="td-join-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="td-join-backdrop" role="presentation" onMouseDown={(event) => event.stopPropagation()}>
       <section
         className="td-join-dialog td-create-dialog"
         role="dialog"
@@ -1516,7 +1516,7 @@ function JoinCourseDialog({
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <div className="td-join-backdrop td-student-join-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="td-join-backdrop td-student-join-backdrop" role="presentation" onMouseDown={(event) => event.stopPropagation()}>
       <section
         className="td-join-dialog td-student-join-dialog"
         role="dialog"

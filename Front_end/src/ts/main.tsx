@@ -5,5 +5,6 @@ import "../css/student-dashboard-styles.css";
 import "../css/homework-detail.css";
 import "../css/global-top-navigation.css";
 import "../css/teacher-course-detail-fixes.css";
+import "../css/teacher-member-page.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(<App />);

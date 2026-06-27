@@ -129,6 +129,8 @@ function getNavigationMode(routeHash: string, role?: api.User["role"]) {
   if (routeHash === "#/student-dashboard") return "student-dashboard";
   if (routeHash.startsWith("#/course/")) return "student-course";
   if (routeHash.startsWith("#/teacher-course/")) return "teacher-course";
+  if (routeHash.startsWith("#/main/classDetail")) return "teacher-course";
+  if (routeHash.startsWith("#/main/member")) return "teacher-member";
   if (routeHash.startsWith("#/homework")) return "homework";
   if (routeHash === "#/main/UserSetting") return "setting";
   return role === "student" ? "student-dashboard" : "teacher-dashboard";
@@ -173,6 +175,18 @@ function getNavItems(
     ];
   }
 
+  if (mode === "teacher-member") {
+    const courseId = getOfficialRouteCourseId(routeHash);
+    return [
+      { label: "我的课堂", href: "#/teacher-dashboard" },
+      {
+        label: "课程内容",
+        href: courseId ? `#/main/classDetail?courseid=${encodeURIComponent(courseId)}&courserole=0&submodulename=0` : undefined,
+      },
+      { label: "成员" },
+    ];
+  }
+
   if (mode === "setting") {
     return [
       { label: "我的课堂", href: role === "student" ? "#/student-dashboard" : "#/teacher-dashboard" },
@@ -184,6 +198,15 @@ function getNavItems(
     { label: "我的课堂", href: "#/teacher-dashboard" },
     { label: "课程内容" },
   ];
+}
+
+/** 从课堂派官方风格路由读取课程ID */
+function getOfficialRouteCourseId(routeHash: string) {
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "";
+
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("courseid") || params.get("courseId") || "";
 }
 
 /** 从作业路由读取课程元信息 */

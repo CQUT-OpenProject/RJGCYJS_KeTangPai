@@ -10,6 +10,7 @@ import StudentHomeworkDetail from "./pages/StudentHomeworkDetail";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherHomeworkDetail from "./pages/TeacherHomeworkDetail";
+import TeacherMemberPage from "./pages/TeacherMemberPage";
 import UserSettingPage from "./pages/UserSettingPage";
 import * as api from "./api";
 import { getUiFeatureConfig, loadUiFeatureConfig, type FeatureConfig } from "./config/uiFeatureConfig";
@@ -35,12 +36,21 @@ export default function App() {
   const hashStudentDashboard = routeHash === "#/student-dashboard";
   const hashUserSetting = routeHash === "#/main/UserSetting";
   const hashTeacherCourse = routeHash.startsWith("#/teacher-course/");
+  const hashTeacherOfficialCourse = routeHash.startsWith("#/main/classDetail");
+  const hashTeacherMember = routeHash.startsWith("#/main/member");
   const hashStudentCourse = routeHash.startsWith("#/course/");
   const hashTeacherHomework = routeHash.startsWith("#/homework");
   const homeworkRole = getHomeworkRouteRole(routeHash);
   const shouldShowStudentHomework = hashTeacherHomework && (homeworkRole === "0" || (!homeworkRole && authRole === "student"));
   const isProtectedRoute =
-    hashTeacherDashboard || hashStudentDashboard || hashUserSetting || hashTeacherCourse || hashStudentCourse || hashTeacherHomework;
+    hashTeacherDashboard ||
+    hashStudentDashboard ||
+    hashUserSetting ||
+    hashTeacherCourse ||
+    hashTeacherOfficialCourse ||
+    hashTeacherMember ||
+    hashStudentCourse ||
+    hashTeacherHomework;
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -111,7 +121,9 @@ export default function App() {
     page = <LoginPage />;
   } else if (routeHash === "#/regist") {
     page = <RegisterPage />;
-  } else if (hashTeacherCourse) {
+  } else if (hashTeacherMember) {
+    page = <TeacherMemberPage />;
+  } else if (hashTeacherCourse || hashTeacherOfficialCourse) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
   } else if (hashTeacherHomework) {
     if (shouldShowStudentHomework) {

@@ -45,7 +45,7 @@ const templateCards = [
 export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherCourseDetailProps) {
   // 课程路由参数
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
-  const courseKey = decodeURIComponent(hash.replace("#/teacher-course/", ""));
+  const courseKey = getTeacherCourseKey(hash);
   const [activeTab, setActiveTab] = React.useState("课程教学");
   const [teachingTab, setTeachingTab] = React.useState<TeachingTab>("目录");
   const [contentMode, setContentMode] = React.useState<ContentMode>("目录");
@@ -247,7 +247,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
               </div>
               <div className="teacher-course-hero-stats">
                 <span>加课码 {formatJoinCode(course.joinCode)}</span>
-                <span>已有{memberCount}人加入</span>
+                <a className="teacher-course-member-link" href={getTeacherMemberHref(course.id)}>已有{memberCount}人加入</a>
                 <span>负责人 {course.instructor}</span>
                 <span>{course.semester}</span>
               </div>
@@ -653,6 +653,28 @@ function formatDateTime(value: string) {
 // 标准化加课码
 function formatJoinCode(joinCode: string) {
   return joinCode?.startsWith("~") ? "已停用" : joinCode;
+}
+
+// 兼容本地路由和课堂派官方风格路由
+function getTeacherCourseKey(routeHash: string) {
+  if (routeHash.startsWith("#/teacher-course/")) {
+    return decodeURIComponent(routeHash.replace("#/teacher-course/", "").split("?")[0]);
+  }
+
+  if (routeHash.startsWith("#/main/classDetail")) {
+    const queryIndex = routeHash.indexOf("?");
+    if (queryIndex < 0) return "";
+
+    const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+    return params.get("courseid") || params.get("courseId") || "";
+  }
+
+  return "";
+}
+
+// 成员页官方风格地址
+function getTeacherMemberHref(courseId: string) {
+  return `/#/main/member?courseid=${encodeURIComponent(courseId)}&courserole=0`;
 }
 
 // 统一错误提示

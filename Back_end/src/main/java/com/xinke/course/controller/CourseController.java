@@ -15,6 +15,7 @@ import com.xinke.course.dto.UpdateCourseRequest;
 import com.xinke.course.service.CourseService;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
+import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
@@ -243,6 +244,16 @@ public class CourseController {
             @PathVariable String courseId
     ) {
         return courseService.listActivities(authorization, courseId);
+    }
+
+    /** 查询指定课程的章节目录。 */
+    @GetMapping("/{courseId}/chapters")
+    @SaCheckLogin
+    public List<ChapterVO> chapters(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.listChapters(authorization, courseId);
     }
 
     /** 教师为指定课程新增章节。 */

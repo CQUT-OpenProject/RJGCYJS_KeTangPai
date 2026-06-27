@@ -56,9 +56,18 @@ export interface CourseDetail extends Course {
 export interface Activity {
   id: string;
   courseId: string;
+  chapterId?: string | null;
   title: string;
   type: "courseware" | "homework" | "material" | "interaction";
   content: string;
+  order: number;
+  createdAt: string;
+}
+
+export interface Chapter {
+  id: string;
+  courseId: string;
+  title: string;
   order: number;
   createdAt: string;
 }
@@ -561,6 +570,10 @@ export async function getCourseActivities(courseId: string): Promise<ApiResponse
   return request(`/courses/${encodeURIComponent(courseId)}/activities`);
 }
 
+export async function getCourseChapters(courseId: string): Promise<ApiResponse<Chapter[]>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/chapters`);
+}
+
 export async function addChapter(courseId: string, title: string): Promise<ApiResponse<{ id: string }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/chapters`, {
     method: "POST",
@@ -568,10 +581,10 @@ export async function addChapter(courseId: string, title: string): Promise<ApiRe
   });
 }
 
-export async function addContent(courseId: string, chapterId: string, title: string, type: Activity["type"]): Promise<ApiResponse<{ id: string }>> {
+export async function addContent(courseId: string, chapterId: string, title: string, type: Activity["type"], content?: string): Promise<ApiResponse<{ id: string }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/contents`, {
     method: "POST",
-    body: createJsonBody({ chapterId, title, type }),
+    body: createJsonBody({ chapterId, title, type, content }),
   });
 }
 

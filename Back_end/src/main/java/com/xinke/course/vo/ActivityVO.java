@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 public record ActivityVO(
         String id,
         String courseId,
+        String chapterId,
         String title,
         String type,
         String content,
@@ -16,6 +17,7 @@ public record ActivityVO(
         return new ActivityVO(
                 activity.getId(),
                 activity.getCourseId(),
+                activity.getChapterId(),
                 activity.getTitle(),
                 activity.getType(),
                 activity.getContent(),

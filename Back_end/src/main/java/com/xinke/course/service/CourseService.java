@@ -12,6 +12,7 @@ import com.xinke.course.dto.SortCoursesRequest;
 import com.xinke.course.dto.UpdateCourseRequest;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
+import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
@@ -58,6 +59,8 @@ public interface CourseService {
     SuccessVO sortCourses(String authorization, SortCoursesRequest request);
 
     List<ActivityVO> listActivities(String authorization, String courseId);
+
+    List<ChapterVO> listChapters(String authorization, String courseId);
 
     IdVO addChapter(String authorization, String courseId, AddChapterRequest request);
 

@@ -35,6 +35,7 @@ import com.xinke.course.mapper.CoursePackageMapper;
 import com.xinke.course.service.CourseService;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
+import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
@@ -381,6 +382,21 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    public List<ChapterVO> listChapters(String authorization, String courseId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        return courseChapterMapper.selectList(new LambdaQueryWrapper<CourseChapter>()
+                        .eq(CourseChapter::getDeleted, 0)
+                        .eq(CourseChapter::getCourseId, course.getId())
+                        .orderByAsc(CourseChapter::getDisplayOrder)
+                        .orderByAsc(CourseChapter::getCreatedAt))
+                .stream()
+                .map(ChapterVO::from)
+                .toList();
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public IdVO addChapter(String authorization, String courseId, AddChapterRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -405,7 +421,11 @@ public class CourseServiceImpl implements CourseService {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
-        if (StringUtils.hasText(request.chapterId()) && courseChapterMapper.selectById(request.chapterId()) == null) {
+        if (StringUtils.hasText(request.chapterId()) && courseChapterMapper.selectOne(new LambdaQueryWrapper<CourseChapter>()
+                .eq(CourseChapter::getDeleted, 0)
+                .eq(CourseChapter::getCourseId, course.getId())
+                .eq(CourseChapter::getId, request.chapterId())
+                .last("LIMIT 1")) == null) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "章节不存在");
         }
         LocalDateTime now = DateTimeUtils.now();
@@ -415,6 +435,7 @@ public class CourseServiceImpl implements CourseService {
         activity.setChapterId(StringUtils.hasText(request.chapterId()) ? request.chapterId() : null);
         activity.setTitle(request.title());
         activity.setType(request.type());
+        activity.setContent(request.content());
         activity.setDisplayOrder(nextActivityOrder(course.getId()));
         activity.setDeleted(0);
         activity.setCreatedAt(now);

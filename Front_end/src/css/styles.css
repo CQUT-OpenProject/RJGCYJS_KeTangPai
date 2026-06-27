@@ -3156,7 +3156,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .ktp-assignment-modal {
   width: min(920px, calc(100vw - 40px));
-  max-height: calc(100vh - 92px);
+  max-height: none;
   display: flex;
   flex-direction: column;
   border-radius: 8px;
@@ -3170,7 +3170,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   align-items: center;
   justify-content: space-between;
   padding: 12px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid #dadce0;
 }
 .ktp-assignment-modal-header h3 {
   margin: 0;
@@ -3209,18 +3209,22 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   line-height: 1;
 }
 .ktp-assignment-modal-section {
-  margin-bottom: 18px;
+  width: auto;
+  margin: 0 10px 20px 0;
   padding: 16px 18px 14px;
   border: 1px solid #ebeef5;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 1px 4px rgba(31, 45, 61, 0.04);
 }
+.ktp-assignment-modal-section:not(.content-section):not(.compact-section) {
+  min-height: 240px;
+}
 .ktp-assignment-modal-section h4 {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 16px;
+  gap: 12px;
+  margin: 0 0 12px;
   color: #202124;
   font-size: 15px;
   font-weight: 600;
@@ -3231,15 +3235,18 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  background: #35bee5;
+  background: #409eff;
+  box-shadow: 0 2px 6px rgba(64, 158, 255, 0.2);
   color: #fff;
   font-size: 12px;
+  font-weight: 700;
 }
 .ktp-assignment-field-label {
   display: block;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   color: #606266;
   font-size: 13px;
+  font-weight: 600;
 }
 .ktp-assignment-type-chips {
   display: flex;
@@ -3266,24 +3273,28 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   color: #409eff;
   box-shadow: 0 1px 4px rgba(31, 45, 61, 0.08);
 }
+.ktp-assignment-type-chips button.disabled {
+  cursor: not-allowed;
+}
 .ktp-assignment-type-chips em {
-  color: #e690a0;
+  margin-left: 2px;
+  color: #eb5050;
   font-style: normal;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
 }
 .ktp-assignment-type-help {
   margin: 0 0 18px;
-  padding: 8px 10px;
-  border-radius: 4px;
-  background: #f6f8fb;
+  padding: 0;
   color: #909399;
   font-size: 12px;
+  line-height: 18px;
 }
 .ktp-assignment-title-input {
-  height: 38px;
+  height: 36px;
   display: flex;
   align-items: center;
-  border: 1px solid #dcdfe6;
+  border: 1px solid #dadce0;
   border-radius: 4px;
   background: #fff;
 }
@@ -3291,7 +3302,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 15px;
   border: 0;
   outline: 0;
   color: #303133;
@@ -3304,7 +3315,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-size: 12px;
 }
 .ktp-assignment-modal-section.content-section {
-  border-color: #f1e5c9;
+  min-height: 315px;
+  padding: 16px 18px;
+  border-color: #ffe7ba;
 }
 .ktp-assignment-modal-section.content-section > p {
   margin: -8px 0 14px 34px;
@@ -3312,12 +3325,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-size: 12px;
 }
 .ktp-assignment-editor {
-  border: 1px solid #cfd4dc;
-  border-radius: 4px;
+  min-height: 202px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
   overflow: hidden;
 }
 .ktp-assignment-editor-toolbar {
-  min-height: 38px;
+  min-height: 39px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -3327,7 +3341,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .ktp-assignment-editor-toolbar button {
   min-width: 34px;
-  height: 36px;
+  height: 34px;
   padding: 0 8px;
   border: 0;
   border-right: 1px solid #edf0f5;
@@ -3336,13 +3350,13 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-size: 13px;
 }
 .ktp-assignment-editor-canvas {
-  min-height: 158px;
+  min-height: 161px;
   padding: 12px;
   outline: 0;
   background: #fff;
 }
 .ktp-assignment-collapse-row {
-  width: 100%;
+  width: calc(100% - 10px);
   min-height: 46px;
   display: flex;
   align-items: center;
@@ -3357,10 +3371,11 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   font-weight: 600;
 }
 .ktp-assignment-modal-section.compact-section {
-  margin-bottom: 18px;
+  min-height: 110px;
+  margin-bottom: 20px;
 }
 .ktp-assignment-modal-section.compact-section:last-child {
-  margin-bottom: 0;
+  margin-bottom: 20px;
 }
 .ktp-assignment-form-grid {
   display: grid;
@@ -3403,7 +3418,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   height: 36px;
   display: flex;
   align-items: center;
-  border: 1px solid #dcdfe6;
+  border: 1px solid #dadce0;
   border-radius: 4px;
   background: #fff;
 }
@@ -3413,7 +3428,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   height: 36px;
   min-width: 0;
   padding: 0 12px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid #dadce0;
   border-radius: 4px;
   background: #fff;
   color: #606266;
@@ -3441,13 +3456,96 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   color: #909399;
   font-size: 12px;
 }
+.ktp-assignment-modal-section.publish-section {
+  min-height: 172px;
+  padding: 16px 18px;
+  background: #fafafa;
+}
+.ktp-assignment-publish-options {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-assignment-publish-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+.ktp-assignment-publish-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ktp-assignment-publish-row label > span {
+  flex: 0 0 auto;
+  color: #606266;
+  font-size: 14px;
+  font-weight: 400;
+}
+.ktp-assignment-publish-row select {
+  width: 195px;
+  height: 32px;
+  padding: 0 30px 0 15px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background-color: #fff;
+  color: #606266;
+  font-size: 13px;
+  line-height: 32px;
+}
+.ktp-assignment-publish-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  width: fit-content;
+  cursor: pointer;
+}
+.ktp-assignment-publish-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ktp-assignment-publish-switch i {
+  position: relative;
+  width: 40px;
+  height: 20px;
+  border: 1px solid #dadce0;
+  border-radius: 10px;
+  background: #dadce0;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.ktp-assignment-publish-switch i::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+.ktp-assignment-publish-switch input:checked + i {
+  border-color: #409eff;
+  background: #409eff;
+}
+.ktp-assignment-publish-switch input:checked + i::after {
+  transform: translateX(20px);
+}
+.ktp-assignment-publish-switch span {
+  color: #ff6000;
+  font-size: 14px;
+}
 .ktp-assignment-modal-footer {
   flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   padding: 10px 20px;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid #dadce0;
 }
 .ktp-assignment-modal-footer button {
   height: 36px;
@@ -3704,7 +3802,12 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
     padding: 14px 10px;
   }
   .ktp-assignment-modal-section {
+    width: 100%;
+    margin: 0 0 16px;
     padding: 14px 12px;
+  }
+  .ktp-assignment-collapse-row {
+    width: 100%;
   }
   .ktp-assignment-form-grid {
     grid-template-columns: 1fr;
@@ -3718,6 +3821,11 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   }
   .ktp-assignment-copyright-field {
     grid-template-columns: 1fr;
+  }
+  .ktp-assignment-publish-row,
+  .ktp-assignment-publish-row label {
+    align-items: flex-start;
+    flex-direction: column;
   }
   .teacher-course-floating-tools {
     position: static;

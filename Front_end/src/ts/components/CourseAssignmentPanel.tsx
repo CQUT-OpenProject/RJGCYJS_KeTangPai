@@ -227,6 +227,7 @@ function AssignmentEditModal({
   const [selectedType, setSelectedType] = React.useState("个人作业");
   const [title, setTitle] = React.useState("");
   const [content, setContent] = React.useState("");
+  const [publishNow, setPublishNow] = React.useState(false);
   const [referenceOpen, setReferenceOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -276,7 +277,8 @@ function AssignmentEditModal({
                 <button
                   key={type.label}
                   type="button"
-                  className={(selectedType === type.label ? "active" : "") + (type.vip ? " vip" : "")}
+                  className={(selectedType === type.label ? "active" : "") + (type.vip ? " vip disabled" : "")}
+                  disabled={Boolean(type.vip)}
                   onClick={() => setSelectedType(type.label)}
                 >
                   {type.label}{type.vip ? <em>VIP</em> : null}
@@ -345,9 +347,51 @@ function AssignmentEditModal({
                 <span>知识共享协议</span>
                 <select defaultValue="none">
                   <option value="none">不使用</option>
+                  <option value="cc-by">署名(CC-BY)</option>
+                  <option value="cc-by-sa">署名-相同方式共享(CC-BY-SA)</option>
+                  <option value="cc-by-nc">署名-非商业(CC-BY-NC)</option>
+                  <option value="cc-by-nd">署名-禁止演绎(CC-BY-ND)</option>
+                  <option value="cc-by-nc-nd">署名-非商业-禁止演绎(CC-BY-NC-ND)</option>
+                  <option value="cc-by-nc-sa">署名-非商业-相同方式共享(CC-BY-NC-SA)</option>
                 </select>
                 <button type="button" aria-label="知识共享协议说明" onClick={() => onNotice?.("知识共享协议用于控制作业内容复用方式")}>?</button>
               </div>
+            </div>
+          </section>
+
+          <section className="ktp-assignment-modal-section compact-section publish-section">
+            <h4><span>4</span>发布设置</h4>
+            <div className="ktp-assignment-publish-options">
+              <div className="ktp-assignment-publish-row">
+                <label>
+                  <span>应用环节</span>
+                  <select defaultValue="" aria-label="应用环节">
+                    <option value="" disabled>请选择</option>
+                    <option value="before">课前</option>
+                    <option value="during">课中</option>
+                    <option value="after">课后</option>
+                    <option value="midterm">期中</option>
+                    <option value="final">期末</option>
+                    <option value="new">新增</option>
+                  </select>
+                </label>
+                <label>
+                  <span>所属章节</span>
+                  <select defaultValue="" aria-label="所属章节">
+                    <option value="" disabled>请选择</option>
+                    <option value="empty" disabled>暂无数据</option>
+                  </select>
+                </label>
+              </div>
+              <label className="ktp-assignment-publish-switch">
+                <input
+                  type="checkbox"
+                  checked={publishNow}
+                  onChange={(event) => setPublishNow(event.target.checked)}
+                />
+                <i aria-hidden="true" />
+                <span>是否立即发布</span>
+              </label>
             </div>
           </section>
         </div>

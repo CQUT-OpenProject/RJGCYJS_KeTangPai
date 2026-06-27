@@ -58,6 +58,17 @@ public class HomeworkController {
         return homeworkService.uploadAttachment(authorization, courseId, homeworkId, file);
     }
 
+    @PostMapping("/attachments")
+    @SaCheckRole("teacher")
+    public HomeworkAttachmentVO uploadContentAttachment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String homeworkId,
+            @RequestPart("file") MultipartFile file
+    ) {
+        return homeworkService.uploadContentAttachment(authorization, courseId, homeworkId, file);
+    }
+
     @PostMapping("/submissions/me")
     @SaCheckRole("student")
     public HomeworkSubmissionVO submit(
@@ -104,6 +115,30 @@ public class HomeworkController {
             @PathVariable String attachmentId
     ) {
         HomeworkFileResource file = homeworkService.previewAttachment(authorization, courseId, homeworkId, submissionId, attachmentId);
+        return fileResponse(file, true);
+    }
+
+    @GetMapping("/attachments/{attachmentId}/download")
+    @SaCheckLogin
+    public ResponseEntity<Resource> downloadContentAttachment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String homeworkId,
+            @PathVariable String attachmentId
+    ) {
+        HomeworkFileResource file = homeworkService.downloadContentAttachment(authorization, courseId, homeworkId, attachmentId);
+        return fileResponse(file, false);
+    }
+
+    @GetMapping("/attachments/{attachmentId}/preview")
+    @SaCheckLogin
+    public ResponseEntity<Resource> previewContentAttachment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String homeworkId,
+            @PathVariable String attachmentId
+    ) {
+        HomeworkFileResource file = homeworkService.previewContentAttachment(authorization, courseId, homeworkId, attachmentId);
         return fileResponse(file, true);
     }
 

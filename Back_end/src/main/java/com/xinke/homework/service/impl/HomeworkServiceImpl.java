@@ -23,8 +23,10 @@ import com.xinke.homework.HomeworkStorageProperties;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
 import com.xinke.homework.entity.HomeworkAttachment;
+import com.xinke.homework.entity.HomeworkContentAttachment;
 import com.xinke.homework.entity.HomeworkSubmission;
 import com.xinke.homework.mapper.HomeworkAttachmentMapper;
+import com.xinke.homework.mapper.HomeworkContentAttachmentMapper;
 import com.xinke.homework.mapper.HomeworkSubmissionMapper;
 import com.xinke.homework.service.HomeworkService;
 import com.xinke.homework.vo.HomeworkAttachmentVO;
@@ -75,6 +77,7 @@ public class HomeworkServiceImpl implements HomeworkService {
     private final UserMapper userMapper;
     private final HomeworkSubmissionMapper homeworkSubmissionMapper;
     private final HomeworkAttachmentMapper homeworkAttachmentMapper;
+    private final HomeworkContentAttachmentMapper homeworkContentAttachmentMapper;
     private final GradeMapper gradeMapper;
     private final HomeworkStorageProperties storageProperties;
 
@@ -86,6 +89,7 @@ public class HomeworkServiceImpl implements HomeworkService {
             UserMapper userMapper,
             HomeworkSubmissionMapper homeworkSubmissionMapper,
             HomeworkAttachmentMapper homeworkAttachmentMapper,
+            HomeworkContentAttachmentMapper homeworkContentAttachmentMapper,
             GradeMapper gradeMapper,
             HomeworkStorageProperties storageProperties
     ) {
@@ -96,6 +100,7 @@ public class HomeworkServiceImpl implements HomeworkService {
         this.userMapper = userMapper;
         this.homeworkSubmissionMapper = homeworkSubmissionMapper;
         this.homeworkAttachmentMapper = homeworkAttachmentMapper;
+        this.homeworkContentAttachmentMapper = homeworkContentAttachmentMapper;
         this.gradeMapper = gradeMapper;
         this.storageProperties = storageProperties;
     }
@@ -131,7 +136,14 @@ public class HomeworkServiceImpl implements HomeworkService {
 
         HomeworkStatsVO stats = buildStats(studentMembers.size(), storedSubmissions);
         CourseDetailVO courseVO = CourseDetailVO.of(course, countMembers(course.getId()), requester.getPinned() != null && requester.getPinned() == 1);
-        return new HomeworkDetailVO(courseVO, ActivityVO.from(activity), stats, rows, mySubmission);
+        List<HomeworkAttachmentVO> assignmentAttachments = homeworkContentAttachmentMapper.selectList(new LambdaQueryWrapper<HomeworkContentAttachment>()
+                        .eq(HomeworkContentAttachment::getCourseId, course.getId())
+                        .eq(HomeworkContentAttachment::getHomeworkId, activity.getId())
+                        .orderByAsc(HomeworkContentAttachment::getCreatedAt))
+                .stream()
+                .map(HomeworkAttachmentVO::ofContent)
+                .toList();
+        return new HomeworkDetailVO(courseVO, ActivityVO.from(activity), stats, rows, mySubmission, assignmentAttachments);
     }
 
     @Override
@@ -151,7 +163,7 @@ public class HomeworkServiceImpl implements HomeworkService {
         String attachmentId = IdUtils.uuid();
         String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "homework-file";
         if ("other".equals(fileKind(originalName, file.getContentType()))) {
-            throw new BusinessException(ResponseCode.BAD_REQUEST, "仅支持上传 PDF、Word 或 ZIP 作业文件");
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "仅支持上传图片、文本、PDF、Word 或 ZIP 作业文件");
         }
         String safeName = sanitizeFileName(originalName);
         Path targetPath = buildStoragePath(course.getId(), activity.getId(), submission.getId(), attachmentId + "-" + safeName);
@@ -175,6 +187,47 @@ public class HomeworkServiceImpl implements HomeworkService {
         attachment.setCreatedAt(now);
         homeworkAttachmentMapper.insert(attachment);
         return HomeworkAttachmentVO.of(attachment);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public HomeworkAttachmentVO uploadContentAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "上传文件不能为空");
+        }
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
+
+        LocalDateTime now = DateTimeUtils.now();
+        String attachmentId = IdUtils.uuid();
+        String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "homework-content-file";
+        String kind = fileKind(originalName, file.getContentType());
+        if (!isAllowedContentAttachment(kind)) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "仅支持上传图片、文本、PDF、Word 或 ZIP 文件");
+        }
+        String safeName = sanitizeFileName(originalName);
+        Path targetPath = buildStoragePath(course.getId(), activity.getId(), "_content", attachmentId + "-" + safeName);
+
+        try {
+            Files.createDirectories(targetPath.getParent());
+            file.transferTo(targetPath);
+        } catch (IOException exception) {
+            throw new BusinessException(ResponseCode.INTERNAL_ERROR, "作业内容附件保存失败");
+        }
+
+        HomeworkContentAttachment attachment = new HomeworkContentAttachment();
+        attachment.setId(attachmentId);
+        attachment.setCourseId(course.getId());
+        attachment.setHomeworkId(activity.getId());
+        attachment.setOriginalName(originalName);
+        attachment.setStoragePath(targetPath.toString());
+        attachment.setContentType(file.getContentType());
+        attachment.setSizeBytes(file.getSize());
+        attachment.setCreatedAt(now);
+        homeworkContentAttachmentMapper.insert(attachment);
+        return HomeworkAttachmentVO.ofContent(attachment);
     }
 
     @Override
@@ -263,6 +316,25 @@ public class HomeworkServiceImpl implements HomeworkService {
         }
         if ("doc".equals(kind) || "docx".equals(kind)) {
             return wordPreviewResource(attachment, kind);
+        }
+        return fileResource(attachment, true);
+    }
+
+    @Override
+    public HomeworkFileResource downloadContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {
+        HomeworkContentAttachment attachment = resolveContentAttachmentForRead(authorization, courseId, homeworkId, attachmentId);
+        return fileResource(attachment, false);
+    }
+
+    @Override
+    public HomeworkFileResource previewContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {
+        HomeworkContentAttachment attachment = resolveContentAttachmentForRead(authorization, courseId, homeworkId, attachmentId);
+        String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
+        if ("zip".equals(kind)) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "压缩包不支持在线预览，请下载后查看");
+        }
+        if ("doc".equals(kind) || "docx".equals(kind)) {
+            return wordPreviewResource(attachment.getStoragePath(), attachment.getOriginalName(), kind);
         }
         return fileResource(attachment, true);
     }
@@ -417,6 +489,25 @@ public class HomeworkServiceImpl implements HomeworkService {
         return attachment;
     }
 
+    private HomeworkContentAttachment resolveContentAttachmentForRead(
+            String authorization,
+            String courseId,
+            String homeworkId,
+            String attachmentId
+    ) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
+        HomeworkContentAttachment attachment = homeworkContentAttachmentMapper.selectById(attachmentId);
+        if (attachment == null
+                || !course.getId().equals(attachment.getCourseId())
+                || !activity.getId().equals(attachment.getHomeworkId())) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "作业内容附件不存在");
+        }
+        return attachment;
+    }
+
     private HomeworkFileResource fileResource(HomeworkAttachment attachment, boolean inline) {
         Path path = Path.of(attachment.getStoragePath()).toAbsolutePath().normalize();
         if (!Files.exists(path) || !Files.isRegularFile(path)) {
@@ -427,8 +518,22 @@ public class HomeworkServiceImpl implements HomeworkService {
         return new HomeworkFileResource(resource, attachment.getOriginalName(), contentType, attachment.getSizeBytes() == null ? 0L : attachment.getSizeBytes());
     }
 
-    private HomeworkFileResource wordPreviewResource(HomeworkAttachment attachment, String kind) {
+    private HomeworkFileResource fileResource(HomeworkContentAttachment attachment, boolean inline) {
         Path path = Path.of(attachment.getStoragePath()).toAbsolutePath().normalize();
+        if (!Files.exists(path) || !Files.isRegularFile(path)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "作业内容附件文件不存在");
+        }
+        Resource resource = new FileSystemResource(path);
+        String contentType = inline ? previewContentType(attachment) : downloadContentType(attachment);
+        return new HomeworkFileResource(resource, attachment.getOriginalName(), contentType, attachment.getSizeBytes() == null ? 0L : attachment.getSizeBytes());
+    }
+
+    private HomeworkFileResource wordPreviewResource(HomeworkAttachment attachment, String kind) {
+        return wordPreviewResource(attachment.getStoragePath(), attachment.getOriginalName(), kind);
+    }
+
+    private HomeworkFileResource wordPreviewResource(String storagePath, String originalName, String kind) {
+        Path path = Path.of(storagePath).toAbsolutePath().normalize();
         if (!Files.exists(path) || !Files.isRegularFile(path)) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "作业附件文件不存在");
         }
@@ -448,11 +553,11 @@ public class HomeworkServiceImpl implements HomeworkService {
                 <body><h1>%s</h1><pre>%s</pre></body>
                 </html>
                 """.formatted(
-                        escapeHtml(attachment.getOriginalName()),
+                        escapeHtml(originalName),
                         escapeHtml(StringUtils.hasText(body) ? body : "该 Word 文档暂无可提取文本，可下载后查看。")
                 );
         byte[] bytes = html.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        return new HomeworkFileResource(new ByteArrayResource(bytes), attachment.getOriginalName() + ".html", "text/html;charset=UTF-8", bytes.length);
+        return new HomeworkFileResource(new ByteArrayResource(bytes), originalName + ".html", "text/html;charset=UTF-8", bytes.length);
     }
 
     private String extractWordText(Path path, String kind) {
@@ -537,6 +642,16 @@ public class HomeworkServiceImpl implements HomeworkService {
 
     private String fileKind(String fileName, String contentType) {
         String normalizedName = fileName == null ? "" : fileName.toLowerCase();
+        String normalizedContentType = contentType == null ? "" : contentType.toLowerCase();
+        if (normalizedName.endsWith(".svg") || "image/svg+xml".equals(normalizedContentType)) return "other";
+        if (normalizedContentType.startsWith("image/")
+                || normalizedName.endsWith(".png")
+                || normalizedName.endsWith(".jpg")
+                || normalizedName.endsWith(".jpeg")
+                || normalizedName.endsWith(".gif")
+                || normalizedName.endsWith(".webp")
+                || normalizedName.endsWith(".bmp")) return "image";
+        if (normalizedName.endsWith(".txt") || normalizedContentType.startsWith("text/plain")) return "text";
         if (normalizedName.endsWith(".pdf") || "application/pdf".equalsIgnoreCase(contentType)) return "pdf";
         if (normalizedName.endsWith(".docx")) return "docx";
         if (normalizedName.endsWith(".doc")) return "doc";
@@ -544,8 +659,18 @@ public class HomeworkServiceImpl implements HomeworkService {
         return "other";
     }
 
+    private boolean isAllowedContentAttachment(String kind) {
+        return "image".equals(kind)
+                || "text".equals(kind)
+                || "pdf".equals(kind)
+                || "doc".equals(kind)
+                || "docx".equals(kind)
+                || "zip".equals(kind);
+    }
+
     private String previewContentType(HomeworkAttachment attachment) {
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
+        if ("image".equals(kind) || "text".equals(kind)) return downloadContentType(attachment);
         if ("pdf".equals(kind)) return "application/pdf";
         if ("doc".equals(kind)) return "application/msword";
         if ("docx".equals(kind)) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -553,6 +678,19 @@ public class HomeworkServiceImpl implements HomeworkService {
     }
 
     private String downloadContentType(HomeworkAttachment attachment) {
+        return StringUtils.hasText(attachment.getContentType()) ? attachment.getContentType() : "application/octet-stream";
+    }
+
+    private String previewContentType(HomeworkContentAttachment attachment) {
+        String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
+        if ("image".equals(kind) || "text".equals(kind)) return downloadContentType(attachment);
+        if ("pdf".equals(kind)) return "application/pdf";
+        if ("doc".equals(kind)) return "application/msword";
+        if ("docx".equals(kind)) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        return downloadContentType(attachment);
+    }
+
+    private String downloadContentType(HomeworkContentAttachment attachment) {
         return StringUtils.hasText(attachment.getContentType()) ? attachment.getContentType() : "application/octet-stream";
     }
 

@@ -14,6 +14,8 @@ public interface HomeworkService {
 
     HomeworkAttachmentVO uploadAttachment(String authorization, String courseId, String homeworkId, MultipartFile file);
 
+    HomeworkAttachmentVO uploadContentAttachment(String authorization, String courseId, String homeworkId, MultipartFile file);
+
     HomeworkSubmissionVO submit(String authorization, String courseId, String homeworkId, SubmitHomeworkRequest request);
 
     HomeworkSubmissionVO review(String authorization, String courseId, String homeworkId, String submissionId, ReviewHomeworkRequest request);
@@ -21,4 +23,8 @@ public interface HomeworkService {
     HomeworkFileResource downloadAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId);
 
     HomeworkFileResource previewAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId);
+
+    HomeworkFileResource downloadContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId);
+
+    HomeworkFileResource previewContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId);
 }

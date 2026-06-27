@@ -293,7 +293,7 @@ function TeachingContent({
         {activities.length === 0 ? (
           <div className="teacher-course-empty-state">暂无{activeTab}内容</div>
         ) : (
-          activities.map((item) => <ActivityRow key={item.id} activity={item} />)
+          activities.map((item) => <ActivityRow key={item.id} activity={item} courseId={course.id} />)
         )}
       </section>
     );
@@ -323,7 +323,7 @@ function TeachingContent({
             {allActivities.filter((activity) => activity.chapterId === chapter.id).length === 0 ? (
               <p>本章节暂无内容</p>
             ) : (
-              allActivities.filter((activity) => activity.chapterId === chapter.id).map((activity) => <ActivityRow key={activity.id} activity={activity} compact />)
+                allActivities.filter((activity) => activity.chapterId === chapter.id).map((activity) => <ActivityRow key={activity.id} activity={activity} courseId={course.id} compact />)
             )}
           </div>
         </article>
@@ -338,7 +338,7 @@ function TeachingContent({
             </div>
           </header>
           <div className="teacher-course-chapter-activities">
-            {unassignedActivities.map((activity) => <ActivityRow key={activity.id} activity={activity} compact />)}
+            {unassignedActivities.map((activity) => <ActivityRow key={activity.id} activity={activity} courseId={course.id} compact />)}
           </div>
         </article>
       ) : null}
@@ -347,14 +347,43 @@ function TeachingContent({
 }
 
 // 活动内容卡片
-function ActivityRow({ activity, compact = false }: { activity: api.Activity; compact?: boolean }) {
+function ActivityRow({ activity, courseId, compact = false }: { activity: api.Activity; courseId: string; compact?: boolean }) {
+  const homeworkHref = activity.type === "homework" ? buildStudentHomeworkHref(courseId, activity.id) : "";
+  const openHomework = () => {
+    if (homeworkHref) window.location.href = homeworkHref;
+  };
+
   return (
-    <article className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "")}>
+    <article
+      className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "") + (homeworkHref ? " student-homework-link-row" : "")}
+      role={homeworkHref ? "link" : undefined}
+      tabIndex={homeworkHref ? 0 : undefined}
+      onClick={openHomework}
+      onKeyDown={(event) => {
+        if (!homeworkHref) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openHomework();
+        }
+      }}
+    >
       <div className={`teacher-course-card-avatar activity-${activity.type}`}>
         <FileText size={18} />
       </div>
       <div className="teacher-course-card-copy">
-        <div className="teacher-course-activity-title">{activity.title}</div>
+        <div className="teacher-course-activity-title">
+          {homeworkHref ? (
+            <a
+              className="student-homework-title-link"
+              href={homeworkHref}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {activity.title}
+            </a>
+          ) : (
+            activity.title
+          )}
+        </div>
         <div className="teacher-course-activity-meta">
           {getActivityTypeLabel(activity.type)}
           {activity.createdAt ? ` · ${formatDateTime(activity.createdAt)}` : ""}
@@ -363,6 +392,17 @@ function ActivityRow({ activity, compact = false }: { activity: api.Activity; co
       </div>
     </article>
   );
+}
+
+// 构建学生作业详情链接
+function buildStudentHomeworkHref(courseId: string, homeworkId: string) {
+  const params = new URLSearchParams({
+    courseid: courseId,
+    courserole: "0",
+    homeworkId,
+    type: "2",
+  });
+  return `/#/homework?${params.toString()}`;
 }
 
 // 空模块提示

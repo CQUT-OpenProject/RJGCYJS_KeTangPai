@@ -23,7 +23,7 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import CourseAssignmentPanel from "../components/CourseAssignmentPanel";
-import { getCurrentRouteHash } from "../utils/navigation";
+import { getCurrentRouteHash, navigateToHash } from "../utils/navigation";
 
 interface TeacherCourseDetailProps {
   showAiAssistant?: boolean;
@@ -269,7 +269,13 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                     key={action.label}
                     type="button"
                     className="teacher-course-inline-action"
-                    onClick={() => setContentError(`${action.label}功能暂未开放`)}
+                    onClick={() => {
+                      if (action.label === "学生视角") {
+                        navigateToHash(`#/course/${encodeURIComponent(course.id)}`);
+                        return;
+                      }
+                      setContentError(`${action.label}功能暂未开放`);
+                    }}
                   >
                     {action.icon}
                     <span>{action.label}</span>

@@ -186,30 +186,40 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     { label: "录屏", icon: <CirclePlay size={16} /> },
   ];
 
+  // 显示非阻断提示
+  const showContentNotice = (message: string) => {
+    setContentNotice(message);
+  };
+
+  const showActionNotice = (error: unknown, fallback: string) => {
+    const message = getErrorMessage(error, fallback);
+    setContentNotice(message.startsWith("API_NOT_IMPLEMENTED:") ? fallback : message);
+  };
+
   // 处理顶部操作
   const runTopAction = (label: string) => {
     if (label === "打包下载") {
-      api.downloadCoursePackage(course.id).catch((err) => setContentError(getErrorMessage(err, "打包下载失败")));
+      api.downloadCoursePackage(course.id).catch((err) => showActionNotice(err, "打包下载功能暂未开放"));
       return;
     }
     if (label === "成员管理" || label === "课程容量") {
       api.getCourseMembers(course.id)
         .then((res) => setMembers(res.data || []))
-        .catch((err) => setContentError(getErrorMessage(err, "成员加载失败")));
+        .catch((err) => showActionNotice(err, "成员加载失败"));
       return;
     }
     if (label === "课程设置") {
-      api.updateCourse(course.id, {}).catch((err) => setContentError(getErrorMessage(err, "课程设置暂不可用")));
+      api.updateCourse(course.id, {}).catch((err) => showActionNotice(err, "课程设置暂不可用"));
       return;
     }
-    setContentError(`${label}功能暂未开放`);
+    setContentNotice(`${label}功能暂未开放`);
   };
 
   // 处理加章菜单
   const runAddChapterAction = (action: AddChapterAction) => {
     setChapterMenuOpen(false);
     if (action !== "新建章节") {
-      setContentError(`${action}暂未开放`);
+      setContentNotice(`${action}暂未开放`);
       return;
     }
     const title = window.prompt("请输入章节名称", `第${chapters.length + 1}章`);
@@ -228,11 +238,6 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     api.addContent(course.id, chapters[0]?.id || "", normalizedTitle, "courseware", "可在课程内容中继续完善。")
       .then(() => loadCourseContent(course.id))
       .catch((err) => setContentError(getErrorMessage(err, "添加内容失败")));
-  };
-
-  // 显示非阻断提示
-  const showContentNotice = (message: string) => {
-    setContentNotice(message);
   };
 
   return (
@@ -274,7 +279,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                         navigateToHash(`#/course/${encodeURIComponent(course.id)}`);
                         return;
                       }
-                      setContentError(`${action.label}功能暂未开放`);
+                      setContentNotice(`${action.label}功能暂未开放`);
                     }}
                   >
                     {action.icon}
@@ -284,7 +289,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 <button
                   type="button"
                   className="teacher-course-start-btn"
-                  onClick={() => api.startClass(course.id).catch((err) => setContentError(getErrorMessage(err, "开始上课失败")))}
+                  onClick={() => api.startClass(course.id).catch((err) => showActionNotice(err, "开始上课功能暂未开放"))}
                 >
                   <CirclePlay size={16} />
                   <span>开始上课</span>
@@ -313,7 +318,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                     </button>
                   ))}
                 </div>
-                <button className="teacher-course-customize" type="button" onClick={() => setContentError("定制功能暂未开放")}>
+                <button className="teacher-course-customize" type="button" onClick={() => setContentNotice("定制功能暂未开放")}>
                   <PenLine size={14} />
                   <span>定制</span>
                 </button>
@@ -335,11 +340,11 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                   </div>
 
                   <div className="teacher-course-toolbar-right">
-                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
+                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => showActionNotice(err, "教学日历功能暂未开放"))}>
                       <CalendarDays size={15} />
                       <span>教学日历</span>
                     </button>
-                    <button className="teacher-course-toolbar-btn plain" type="button" onClick={() => api.sortCourses([course.id]).catch((err) => setContentError(getErrorMessage(err, "编辑排序失败")))}>
+                    <button className="teacher-course-toolbar-btn plain" type="button" onClick={() => api.sortCourses([course.id]).catch((err) => showActionNotice(err, "编辑排序功能暂未开放"))}>
                       <ListTree size={15} />
                       <span>编辑排序</span>
                     </button>
@@ -400,13 +405,13 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
               key={tool.label}
               type="button"
               onClick={() => {
-                if (tool.label === "考勤") api.takeAttendance(course.id, "qrcode").catch((err) => setContentError(getErrorMessage(err, "考勤启动失败")));
-                else if (tool.label === "提问") api.askQuestion(course.id, "").catch((err) => setContentError(getErrorMessage(err, "提问启动失败")));
-                else if (tool.label === "抢答") api.rushAnswer(course.id, "").catch((err) => setContentError(getErrorMessage(err, "抢答启动失败")));
-                else if (tool.label === "黑板") api.getBlackboard(course.id).catch((err) => setContentError(getErrorMessage(err, "黑板加载失败")));
-                else if (tool.label === "直播") api.startLive(course.id).catch((err) => setContentError(getErrorMessage(err, "直播启动失败")));
-                else if (tool.label === "录屏") api.startRecord(course.id).catch((err) => setContentError(getErrorMessage(err, "录屏启动失败")));
-                else api.getAnalytics(course.id).catch((err) => setContentError(getErrorMessage(err, "表现数据加载失败")));
+                if (tool.label === "考勤") api.takeAttendance(course.id, "qrcode").catch((err) => showActionNotice(err, "考勤功能暂未开放"));
+                else if (tool.label === "提问") api.askQuestion(course.id, "").catch((err) => showActionNotice(err, "提问功能暂未开放"));
+                else if (tool.label === "抢答") api.rushAnswer(course.id, "").catch((err) => showActionNotice(err, "抢答功能暂未开放"));
+                else if (tool.label === "黑板") api.getBlackboard(course.id).catch((err) => showActionNotice(err, "黑板功能暂未开放"));
+                else if (tool.label === "直播") api.startLive(course.id).catch((err) => showActionNotice(err, "直播功能暂未开放"));
+                else if (tool.label === "录屏") api.startRecord(course.id).catch((err) => showActionNotice(err, "录屏功能暂未开放"));
+                else api.getAnalytics(course.id).catch((err) => showActionNotice(err, "表现数据功能暂未开放"));
               }}
             >
               {tool.icon}

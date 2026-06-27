@@ -22,6 +22,7 @@ import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -143,6 +144,26 @@ public class CourseController {
         return courseService.updateCourse(authorization, courseId, request);
     }
 
+    /** 教师停用指定课程的加课码。 */
+    @PutMapping("/{courseId}/join-code/disable")
+    @SaCheckRole("teacher")
+    public CourseVO disableJoinCode(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.disableJoinCode(authorization, courseId);
+    }
+
+    /** 教师重置指定课程的加课码。 */
+    @PutMapping("/{courseId}/join-code/reset")
+    @SaCheckRole("teacher")
+    public CourseVO resetJoinCode(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.resetJoinCode(authorization, courseId);
+    }
+
     /** 设置或取消当前用户对指定课程的置顶。 */
     @PutMapping("/{courseId}/pin")
     @SaCheckLogin
@@ -154,6 +175,16 @@ public class CourseController {
         return courseService.togglePin(authorization, courseId, request);
     }
 
+    /** 教师结课指定课程。 */
+    @PutMapping("/{courseId}/close")
+    @SaCheckRole("teacher")
+    public SuccessVO close(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.closeCourse(authorization, courseId);
+    }
+
     /** 教师归档指定课程。 */
     @PutMapping("/{courseId}/archive")
     @SaCheckRole("teacher")
@@ -162,6 +193,26 @@ public class CourseController {
             @PathVariable String courseId
     ) {
         return courseService.archiveCourse(authorization, courseId);
+    }
+
+    /** 教师删除指定课程。 */
+    @DeleteMapping("/{courseId}")
+    @SaCheckRole("teacher")
+    public SuccessVO delete(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.deleteCourse(authorization, courseId);
+    }
+
+    /** 教师复制指定课程为新课程。 */
+    @PostMapping("/{courseId}/copy")
+    @SaCheckRole("teacher")
+    public CourseVO copy(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId
+    ) {
+        return courseService.copyCourse(authorization, courseId);
     }
 
     /** 查询指定课程的成员列表。 */

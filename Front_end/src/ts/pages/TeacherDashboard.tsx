@@ -39,12 +39,18 @@ type CourseSettingsAction =
   | "打包下载"
   | "复制到教研室"
   | "转让";
+type CourseEditForm = Pick<api.CreateCourseParams, "name" | "classInfo" | "semester">;
 
 const initialCreateCourseForm: api.CreateCourseParams = {
   name: "",
   classInfo: "",
   semester: "2025-2026 第二学期",
   type: "teacher",
+};
+const initialEditCourseForm: CourseEditForm = {
+  name: "",
+  classInfo: "",
+  semester: "",
 };
 const courseCodeActions: { key: CourseCodeAction; label: string }[] = [
   { key: "disable", label: "停用" },
@@ -78,6 +84,11 @@ export default function TeacherDashboard({
   const [createForm, setCreateForm] = React.useState<api.CreateCourseParams>(initialCreateCourseForm);
   const [createLoading, setCreateLoading] = React.useState(false);
   const [createError, setCreateError] = React.useState("");
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editCourse, setEditCourse] = React.useState<api.Course | null>(null);
+  const [editForm, setEditForm] = React.useState<CourseEditForm>(initialEditCourseForm);
+  const [editLoading, setEditLoading] = React.useState(false);
+  const [editError, setEditError] = React.useState("");
   const [joinOpen, setJoinOpen] = React.useState(false);
   const [joinCode, setJoinCode] = React.useState("");
   const [joinLoading, setJoinLoading] = React.useState(false);
@@ -150,6 +161,21 @@ export default function TeacherDashboard({
     };
   }, [activeTab, search, isArchivedView]);
 
+  const updateCourseInList = (updatedCourse: api.Course) => {
+    setTeacherCourses((courses) =>
+      sortCoursesByPinned(courses.map((course) => course.id === updatedCourse.id ? updatedCourse : course)),
+    );
+  };
+
+  const removeCourseFromList = (courseId: string) => {
+    setTeacherCourses((courses) => courses.filter((course) => course.id !== courseId));
+  };
+
+  const addCourseToList = (course: api.Course) => {
+    setTeacherCourses((courses) => sortCoursesByPinned([course, ...courses.filter((item) => item.id !== course.id)]));
+    setSemesters((current) => ({ ...current, [course.semester || "未设置学期"]: true }));
+  };
+
   const updateCoursePinned = async (course: api.Course) => {
     const nextPinned = !course.isPinned;
     await api.togglePin(course.id, nextPinned);
@@ -184,6 +210,27 @@ export default function TeacherDashboard({
     setCreateOpen(false);
     setCreateError("");
   };
+
+  const openEditDialog = (course: api.Course) => {
+    setEditCourse(course);
+    setEditForm({
+      name: course.name,
+      classInfo: course.classInfo || "",
+      semester: course.semester || "",
+    });
+    setEditError("");
+    setOpenMenu(null);
+    setEditOpen(true);
+  };
+
+  const closeEditDialog = () => {
+    if (editLoading) return;
+    setEditOpen(false);
+    setEditCourse(null);
+    setEditForm(initialEditCourseForm);
+    setEditError("");
+  };
+
   const openJoinDialog = () => {
     setJoinCode("");
     setJoinError("");
@@ -200,6 +247,10 @@ export default function TeacherDashboard({
 
   const updateCreateForm = <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => {
     setCreateForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const updateEditForm = <K extends keyof CourseEditForm>(key: K, value: CourseEditForm[K]) => {
+    setEditForm((current) => ({ ...current, [key]: value }));
   };
 
   const handleCreateCourse = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -239,6 +290,39 @@ export default function TeacherDashboard({
       setCreateLoading(false);
     }
   };
+
+  const handleEditCourse = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editCourse) return;
+    const name = editForm.name.trim();
+    const classInfo = editForm.classInfo.trim();
+    const semester = editForm.semester.trim();
+
+    if (!name) {
+      setEditError("请输入课程名称");
+      return;
+    }
+    if (!semester) {
+      setEditError("请输入学期");
+      return;
+    }
+
+    setEditLoading(true);
+    setEditError("");
+    try {
+      const res = await api.updateCourse(editCourse.id, { name, classInfo, semester });
+      updateCourseInList(res.data);
+      setSemesters((current) => ({ ...current, [res.data.semester || "未设置学期"]: true }));
+      setEditOpen(false);
+      setEditCourse(null);
+      setEditForm(initialEditCourseForm);
+    } catch (err) {
+      setEditError(getErrorMessage(err, "编辑课程失败"));
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
   const handleJoinCodeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setJoinCode(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6));
     setJoinError("");
@@ -283,27 +367,69 @@ export default function TeacherDashboard({
   };
   const runCodeAction = (course: api.Course, action: CourseCodeAction) => {
     setOpenMenu(null);
-    if (action === "reset") {
-      api.getCourseDetail(course.id).catch(() => {});
+    if (action === "disable") {
+      if (isJoinCodeDisabled(course.joinCode)) {
+        setCourseError("该课程加课码已停用");
+        return;
+      }
+      const confirmed = window.confirm(`确认停用「${course.name}」的加课码吗？停用后学生将无法通过当前加课码加入课程。`);
+      if (!confirmed) return;
+      api.disableCourseJoinCode(course.id)
+        .then((res) => updateCourseInList(res.data))
+        .catch((err) => setCourseError(getErrorMessage(err, "停用加课码失败")));
       return;
     }
-    api.getCourseDetail(course.id).catch(() => {});
+    const confirmed = window.confirm(`确认重置「${course.name}」的加课码吗？旧加课码将立即失效。`);
+    if (!confirmed) return;
+    api.resetCourseJoinCode(course.id)
+      .then((res) => updateCourseInList(res.data))
+      .catch((err) => setCourseError(getErrorMessage(err, "重置加课码失败")));
   };
+
   const runSettingsAction = (course: api.Course, action: CourseSettingsAction) => {
     setOpenMenu(null);
+    if (action === "结课") {
+      const confirmed = window.confirm(`确认结课「${course.name}」吗？结课后该课程将从当前教学课程中移除。`);
+      if (!confirmed) return;
+      api.closeCourse(course.id)
+        .then(() => removeCourseFromList(course.id))
+        .catch((err) => setCourseError(getErrorMessage(err, "结课失败")));
+      return;
+    }
+    if (action === "删除") {
+      const confirmed = window.confirm(`确认删除「${course.name}」吗？删除后课程将不再显示。`);
+      if (!confirmed) return;
+      api.deleteCourse(course.id)
+        .then(() => removeCourseFromList(course.id))
+        .catch((err) => setCourseError(getErrorMessage(err, "删除课程失败")));
+      return;
+    }
+    if (action === "编辑") {
+      openEditDialog(course);
+      return;
+    }
     if (action === "归档") {
       archiveCourse(course).catch((err) => setCourseError(getErrorMessage(err, "归档课程失败")));
       return;
     }
+    if (action === "复制成新课程") {
+      const confirmed = window.confirm(`确认将「${course.name}」复制成新课程吗？课程内容会复制，成员不会复制。`);
+      if (!confirmed) return;
+      api.copyCourse(course.id)
+        .then((res) => {
+          setCourseView("active");
+          setSearch("");
+          setCourseError("");
+          addCourseToList(res.data);
+        })
+        .catch((err) => setCourseError(getErrorMessage(err, "复制课程失败")));
+      return;
+    }
     if (action === "打包下载") {
-      api.downloadCoursePackage(course.id).catch(() => {});
+      api.downloadCoursePackage(course.id).catch((err) => setCourseError(getErrorMessage(err, "打包下载失败")));
       return;
     }
-    if (action === "编辑") {
-      api.updateCourse(course.id, {}).catch(() => {});
-      return;
-    }
-    api.getCourseDetail(course.id).catch(() => {});
+    setCourseError(`${action}功能暂未开放`);
   };
 
   return (
@@ -516,6 +642,16 @@ export default function TeacherDashboard({
           onSubmit={handleCreateCourse}
         />
       ) : null}
+      {editOpen ? (
+        <EditCourseDialog
+          form={editForm}
+          loading={editLoading}
+          error={editError}
+          onChange={updateEditForm}
+          onClose={closeEditDialog}
+          onSubmit={handleEditCourse}
+        />
+      ) : null}
       {joinOpen ? (
         <JoinCourseDialog
           joinCode={joinCode}
@@ -552,6 +688,7 @@ function TeacherCourseCard({
   const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
   const codeMenuOpen = openMenu?.type === "code" && openMenu.courseId === course.id;
   const settingsMenuOpen = !isArchivedView && openMenu?.type === "settings" && openMenu.courseId === course.id;
+  const joinCodeText = isJoinCodeDisabled(course.joinCode) ? "已停用" : course.joinCode;
 
   return (
     <article className={"td-home-course-card" + (course.isPinned ? " pinned" : "")}>
@@ -568,7 +705,7 @@ function TeacherCourseCard({
             onClick={(event) => onToggleMenu(event, { type: "code", courseId: course.id })}
           >
             <CourseCodeIcon />
-            <span>加课码: {course.joinCode}</span>
+            <span>加课码: {joinCodeText}</span>
             <span className={"td-home-card-code-caret" + (codeMenuOpen ? " open" : "")} />
           </button>
           {codeMenuOpen ? (
@@ -743,6 +880,86 @@ function CreateCourseDialog({
   );
 }
 
+function EditCourseDialog({
+  form,
+  loading,
+  error,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  form: CourseEditForm;
+  loading: boolean;
+  error: string;
+  onChange: <K extends keyof CourseEditForm>(key: K, value: CourseEditForm[K]) => void;
+  onClose: () => void;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <div className="td-join-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        className="td-join-dialog td-create-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="td-edit-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="td-join-head">
+          <h2 id="td-edit-title">编辑课程</h2>
+          <button className="td-join-close" type="button" aria-label="关闭" onClick={onClose} disabled={loading}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <form className="td-join-form" onSubmit={onSubmit}>
+          <label className="td-join-field">
+            <span>课程名称</span>
+            <input
+              value={form.name}
+              onChange={(event) => onChange("name", event.target.value)}
+              placeholder="请输入课程名称"
+              autoFocus
+              maxLength={120}
+              disabled={loading}
+            />
+          </label>
+
+          <label className="td-join-field">
+            <span>班级信息</span>
+            <input
+              value={form.classInfo}
+              onChange={(event) => onChange("classInfo", event.target.value)}
+              placeholder="请输入班级或课程说明"
+              maxLength={160}
+              disabled={loading}
+            />
+          </label>
+
+          <label className="td-join-field">
+            <span>学期</span>
+            <input
+              value={form.semester}
+              onChange={(event) => onChange("semester", event.target.value)}
+              placeholder="例如：2025-2026 第二学期"
+              maxLength={80}
+              disabled={loading}
+            />
+          </label>
+
+          {error ? <div className="td-join-error">{error}</div> : null}
+
+          <div className="td-join-actions">
+            <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
+            <button className="td-join-submit" type="submit" disabled={loading || !form.name.trim() || !form.semester.trim()}>
+              {loading ? "保存中..." : "保存"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
 function JoinCourseDialog({
   joinCode,
   loading,
@@ -807,4 +1024,8 @@ function JoinCourseDialog({
 
 function sortCoursesByPinned(courses: api.Course[]) {
   return [...courses].sort((left, right) => Number(right.isPinned) - Number(left.isPinned));
+}
+
+function isJoinCodeDisabled(joinCode: string) {
+  return joinCode.startsWith("~");
 }

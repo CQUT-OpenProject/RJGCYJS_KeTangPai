@@ -43,7 +43,7 @@ export interface Course {
   instructorId: string;
   semester: string;
   type: "mixed" | "student" | "teacher";
-  status: "active" | "archived";
+  status: "active" | "archived" | "closed";
   members: number;
   isPinned: boolean;
 }
@@ -503,6 +503,18 @@ export async function updateCourse(courseId: string, data: Partial<Course>): Pro
   });
 }
 
+export async function disableCourseJoinCode(courseId: string): Promise<ApiResponse<Course>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/join-code/disable`, {
+    method: "PUT",
+  });
+}
+
+export async function resetCourseJoinCode(courseId: string): Promise<ApiResponse<Course>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/join-code/reset`, {
+    method: "PUT",
+  });
+}
+
 export async function togglePin(courseId: string, pinned: boolean): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/pin`, {
     method: "PUT",
@@ -510,9 +522,27 @@ export async function togglePin(courseId: string, pinned: boolean): Promise<ApiR
   });
 }
 
+export async function closeCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/close`, {
+    method: "PUT",
+  });
+}
+
 export async function archiveCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/archive`, {
     method: "PUT",
+  });
+}
+
+export async function deleteCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function copyCourse(courseId: string): Promise<ApiResponse<Course>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/copy`, {
+    method: "POST",
   });
 }
 

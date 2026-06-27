@@ -42,7 +42,7 @@ CREATE TABLE courses (
   instructor_name VARCHAR(50) NOT NULL COMMENT '授课教师姓名冗余',
   semester VARCHAR(80) NOT NULL COMMENT '学期',
   type VARCHAR(20) NOT NULL DEFAULT 'mixed' COMMENT '课程类型：mixed、student、teacher',
-  status VARCHAR(20) NOT NULL DEFAULT 'active' COMMENT '课程状态：active、archived',
+  status VARCHAR(20) NOT NULL DEFAULT 'active' COMMENT '课程状态：active、closed、archived',
   description TEXT NULL COMMENT '课程描述',
   schedule VARCHAR(255) NULL COMMENT '上课时间安排',
   deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，1已删除',

@@ -39,9 +39,19 @@ public interface CourseService {
 
     CourseVO updateCourse(String authorization, String courseId, UpdateCourseRequest request);
 
+    CourseVO disableJoinCode(String authorization, String courseId);
+
+    CourseVO resetJoinCode(String authorization, String courseId);
+
     SuccessVO togglePin(String authorization, String courseId, PinCourseRequest request);
 
+    SuccessVO closeCourse(String authorization, String courseId);
+
     SuccessVO archiveCourse(String authorization, String courseId);
+
+    SuccessVO deleteCourse(String authorization, String courseId);
+
+    CourseVO copyCourse(String authorization, String courseId);
 
     List<MemberVO> listMembers(String authorization, String courseId);
 

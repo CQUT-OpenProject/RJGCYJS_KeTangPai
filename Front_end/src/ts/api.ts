@@ -289,11 +289,13 @@ type ApiRequestInit = RequestInit & {
   auth?: boolean;
 };
 
+/** API请求异常 */
 export class ApiRequestError extends Error {
   code: number;
   status: number;
   data: unknown;
 
+  /** 组装错误信息 */
   constructor(message: string, code: number, status: number, data: unknown = null) {
     super(message);
     this.name = "ApiRequestError";

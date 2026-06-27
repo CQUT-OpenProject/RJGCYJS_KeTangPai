@@ -68,6 +68,7 @@ const courseSettingsActions: CourseSettingsAction[] = [
   "转让",
 ];
 
+/** 教师首页 */
 export default function TeacherDashboard({
   showAiAssistant = true,
   showAiNavigation = true,
@@ -161,21 +162,25 @@ export default function TeacherDashboard({
     };
   }, [activeTab, search, isArchivedView]);
 
+  /** 更新课程列表 */
   const updateCourseInList = (updatedCourse: api.Course) => {
     setTeacherCourses((courses) =>
       sortCoursesByPinned(courses.map((course) => course.id === updatedCourse.id ? updatedCourse : course)),
     );
   };
 
+  /** 移除课程 */
   const removeCourseFromList = (courseId: string) => {
     setTeacherCourses((courses) => courses.filter((course) => course.id !== courseId));
   };
 
+  /** 新增课程 */
   const addCourseToList = (course: api.Course) => {
     setTeacherCourses((courses) => sortCoursesByPinned([course, ...courses.filter((item) => item.id !== course.id)]));
     setSemesters((current) => ({ ...current, [course.semester || "未设置学期"]: true }));
   };
 
+  /** 切换课程置顶 */
   const updateCoursePinned = async (course: api.Course) => {
     const nextPinned = !course.isPinned;
     await api.togglePin(course.id, nextPinned);
@@ -185,6 +190,7 @@ export default function TeacherDashboard({
     setOpenMenu(null);
   };
 
+  /** 归档课程 */
   const archiveCourse = async (course: api.Course) => {
     const confirmed = window.confirm(`确认归档「${course.name}」吗？归档后可在归档管理中查看和恢复。`);
     if (!confirmed) return;
@@ -193,11 +199,13 @@ export default function TeacherDashboard({
     setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
   };
 
+  /** 恢复课程 */
   const restoreCourse = async (course: api.Course) => {
     await api.updateCourse(course.id, { status: "active" });
     setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
   };
 
+  /** 打开创建弹窗 */
   const openCreateDialog = () => {
     setCreateForm(initialCreateCourseForm);
     setCreateError("");
@@ -205,12 +213,14 @@ export default function TeacherDashboard({
     setCreateOpen(true);
   };
 
+  /** 关闭创建弹窗 */
   const closeCreateDialog = () => {
     if (createLoading) return;
     setCreateOpen(false);
     setCreateError("");
   };
 
+  /** 打开编辑弹窗 */
   const openEditDialog = (course: api.Course) => {
     setEditCourse(course);
     setEditForm({
@@ -223,6 +233,7 @@ export default function TeacherDashboard({
     setEditOpen(true);
   };
 
+  /** 关闭编辑弹窗 */
   const closeEditDialog = () => {
     if (editLoading) return;
     setEditOpen(false);
@@ -231,6 +242,7 @@ export default function TeacherDashboard({
     setEditError("");
   };
 
+  /** 打开加入弹窗 */
   const openJoinDialog = () => {
     setJoinCode("");
     setJoinError("");
@@ -238,6 +250,7 @@ export default function TeacherDashboard({
     setJoinOpen(true);
   };
 
+  /** 关闭加入弹窗 */
   const closeJoinDialog = () => {
     if (joinLoading) return;
     setJoinOpen(false);
@@ -245,14 +258,17 @@ export default function TeacherDashboard({
     setJoinError("");
   };
 
+  /** 更新创建表单 */
   const updateCreateForm = <K extends keyof api.CreateCourseParams>(key: K, value: api.CreateCourseParams[K]) => {
     setCreateForm((current) => ({ ...current, [key]: value }));
   };
 
+  /** 更新编辑表单 */
   const updateEditForm = <K extends keyof CourseEditForm>(key: K, value: CourseEditForm[K]) => {
     setEditForm((current) => ({ ...current, [key]: value }));
   };
 
+  /** 提交创建课程 */
   const handleCreateCourse = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = createForm.name.trim();
@@ -291,6 +307,7 @@ export default function TeacherDashboard({
     }
   };
 
+  /** 提交编辑课程 */
   const handleEditCourse = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editCourse) return;
@@ -323,11 +340,13 @@ export default function TeacherDashboard({
     }
   };
 
+  /** 更新加课码 */
   const handleJoinCodeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setJoinCode(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6));
     setJoinError("");
   };
 
+  /** 提交加入课程 */
   const handleJoinSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedCode = joinCode.trim().toUpperCase();
@@ -353,9 +372,11 @@ export default function TeacherDashboard({
       setJoinLoading(false);
     }
   };
+  /** 切换创建菜单 */
   const toggleCreateMenu = () => {
     setOpenMenu((current) => current?.type === "create" ? null : { type: "create" });
   };
+  /** 切换课程菜单 */
   const toggleCourseMenu = (event: React.MouseEvent, nextMenu: Exclude<TeacherMenuState, null>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -365,6 +386,7 @@ export default function TeacherDashboard({
         : nextMenu
     ));
   };
+  /** 执行邀请码操作 */
   const runCodeAction = (course: api.Course, action: CourseCodeAction) => {
     setOpenMenu(null);
     if (action === "disable") {
@@ -386,6 +408,7 @@ export default function TeacherDashboard({
       .catch((err) => setCourseError(getErrorMessage(err, "重置加课码失败")));
   };
 
+  /** 执行课程动作 */
   const runSettingsAction = (course: api.Course, action: CourseSettingsAction) => {
     setOpenMenu(null);
     if (action === "结课") {
@@ -666,6 +689,7 @@ export default function TeacherDashboard({
   );
 }
 
+/** 课程卡片 */
 function TeacherCourseCard({
   course,
   isArchivedView,
@@ -763,6 +787,7 @@ function TeacherCourseCard({
   );
 }
 
+/** 加课码图标 */
 function CourseCodeIcon() {
   return (
     <span className="td-home-code-icon" aria-hidden="true">
@@ -774,6 +799,7 @@ function CourseCodeIcon() {
   );
 }
 
+/** 下拉菜单 */
 function DropdownMenu({
   children,
   className,
@@ -790,6 +816,7 @@ function DropdownMenu({
   );
 }
 
+/** 下拉项 */
 function DropdownItem({ label, onSelect }: { label: string; onSelect: () => void }) {
   return (
     <li role="none">
@@ -800,6 +827,7 @@ function DropdownItem({ label, onSelect }: { label: string; onSelect: () => void
   );
 }
 
+/** 创建课程弹窗 */
 function CreateCourseDialog({
   form,
   loading,
@@ -880,6 +908,7 @@ function CreateCourseDialog({
   );
 }
 
+/** 编辑课程弹窗 */
 function EditCourseDialog({
   form,
   loading,
@@ -960,6 +989,7 @@ function EditCourseDialog({
   );
 }
 
+/** 加入课程弹窗 */
 function JoinCourseDialog({
   joinCode,
   loading,
@@ -1022,10 +1052,12 @@ function JoinCourseDialog({
   );
 }
 
+/** 课程置顶排序 */
 function sortCoursesByPinned(courses: api.Course[]) {
   return [...courses].sort((left, right) => Number(right.isPinned) - Number(left.isPinned));
 }
 
+/** 判断加课码停用 */
 function isJoinCodeDisabled(joinCode: string) {
   return joinCode.startsWith("~");
 }

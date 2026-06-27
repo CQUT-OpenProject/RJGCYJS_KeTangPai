@@ -3,6 +3,7 @@ import { Bell, BookOpen, Menu } from "lucide-react";
 import * as api from "../api";
 import UserMenu from "../components/UserMenu";
 import { getErrorMessage } from "../utils/authForms";
+import { navigateToHash } from "../utils/navigation";
 
 type SettingTab = "account" | "notice";
 type DialogType = "phone" | "unbindPhone" | "password" | "profile" | null;
@@ -593,5 +594,5 @@ function isPhone(value: string) {
 }
 
 function goDashboard(role?: api.User["role"]) {
-  window.location.hash = role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
+  navigateToHash(role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard");
 }

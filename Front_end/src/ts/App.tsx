@@ -10,17 +10,23 @@ import TeacherDashboard from "./pages/TeacherDashboard";
 import UserSettingPage from "./pages/UserSettingPage";
 import * as api from "./api";
 import { getUiFeatureConfig, loadUiFeatureConfig, type FeatureConfig } from "./config/uiFeatureConfig";
+import { canonicalizeRouteUrl, getCurrentRouteHash, navigateToHash } from "./utils/navigation";
+
+const readLocation = () => ({
+  path: window.location.pathname,
+  hash: window.location.hash,
+});
 
 export default function App() {
-  const path = window.location.pathname;
-  const getHash = () => window.location.hash;
-  const [hash, setHash] = React.useState(getHash);
+  const [location, setLocation] = React.useState(readLocation);
   const [config, setConfig] = React.useState<FeatureConfig>(getUiFeatureConfig());
+  const { path, hash } = location;
+  const routeHash = getCurrentRouteHash(path, hash);
   const authRole = api.getAuthUser()?.role;
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
-  const hashTeacherDashboard = hash === "#/teacher-dashboard" || path === "/teacher-dashboard";
-  const hashStudentDashboard = hash === "#/student-dashboard" || path === "/student-dashboard";
-  const hashUserSetting = hash === "#/main/UserSetting" || path === "/main/UserSetting";
+  const hashTeacherDashboard = routeHash === "#/teacher-dashboard";
+  const hashStudentDashboard = routeHash === "#/student-dashboard";
+  const hashUserSetting = routeHash === "#/main/UserSetting";
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -29,26 +35,32 @@ export default function App() {
   const resolvedDashboardRole: "teacher" | "student" = (isAuthenticatedRole ? authRole : requestedDashboard) || "teacher";
 
   React.useEffect(() => {
-    const onHashChange = () => {
-      setHash(getHash());
+    const syncLocation = () => {
+      setLocation(readLocation());
     };
-    window.addEventListener("hashchange", onHashChange);
-    window.addEventListener("popstate", onHashChange);
+    window.addEventListener("hashchange", syncLocation);
+    window.addEventListener("popstate", syncLocation);
     return () => {
-      window.removeEventListener("hashchange", onHashChange);
-      window.removeEventListener("popstate", onHashChange);
+      window.removeEventListener("hashchange", syncLocation);
+      window.removeEventListener("popstate", syncLocation);
     };
   }, []);
+
+  React.useEffect(() => {
+    if (canonicalizeRouteUrl(path, hash)) {
+      setLocation(readLocation());
+    }
+  }, [path, hash]);
 
   React.useEffect(() => {
     if (!requestedDashboard) return;
     if (!isAuthenticatedRole) return;
 
     const targetHash = authRole === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
-    if (hash !== targetHash) {
-      window.location.hash = targetHash;
+    if (routeHash !== targetHash) {
+      navigateToHash(targetHash, { replace: true });
     }
-  }, [hash, requestedDashboard, authRole, isAuthenticatedRole]);
+  }, [routeHash, requestedDashboard, authRole, isAuthenticatedRole]);
 
   React.useEffect(() => {
     loadUiFeatureConfig().then(setConfig);
@@ -70,11 +82,11 @@ export default function App() {
 
   let page: React.ReactNode;
 
-  if (path === "/regist" || hash === "#/regist") {
+  if (routeHash === "#/regist") {
     page = <RegisterPage />;
-  } else if (hash && hash.startsWith("#/teacher-course/")) {
+  } else if (routeHash.startsWith("#/teacher-course/")) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
-  } else if (hash && hash.startsWith("#/course/")) {
+  } else if (routeHash.startsWith("#/course/")) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashUserSetting) {
     page = <UserSettingPage />;
@@ -88,7 +100,7 @@ export default function App() {
       ) : (
         <StudentDashboard showAiAssistant={shouldShowStudentDashboardAssistant} />
       );
-  } else if (path === "/login" || hash === "#/login") {
+  } else if (routeHash === "#/login") {
     page = <LoginPage />;
   } else {
     page = <HomePage showAiFeatureCards={shouldShowHomeFeatureCards} />;

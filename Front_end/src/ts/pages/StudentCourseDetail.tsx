@@ -113,6 +113,7 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
 
   const memberCount = members.length || course.members || 0;
   const visibleActivities = getVisibleActivities(activities, teachingTab);
+  const catalogActivities = getCatalogActivities(activities);
   const topActions = [
     { label: "课程容量", icon: <UsersRound size={15} /> },
     { label: "打包下载", icon: <Download size={15} /> },
@@ -185,7 +186,7 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
               <div className="teacher-course-toolbar">
                 <div className="teacher-course-toolbar-left">
                   <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
-                  <span className="teacher-course-activity-count">{activities.length}个活动</span>
+                  <span className="teacher-course-activity-count">{visibleActivities.length}个活动</span>
                 </div>
 
                 <div className="teacher-course-toolbar-center">
@@ -210,7 +211,7 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
                 course={course}
                 chapters={chapters}
                 activities={visibleActivities}
-                allActivities={activities}
+                allActivities={catalogActivities}
                 loading={contentLoading}
                 error={contentError}
               />
@@ -375,6 +376,8 @@ function ModulePlaceholder({ title }: { title: string }) {
 
 // 按标签筛活动
 function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
+  if (tab === "目录") return getCatalogActivities(activities);
+
   const typeMap: Partial<Record<TeachingTab, api.Activity["type"]>> = {
     "互动课件": "courseware",
     "作业": "homework",
@@ -382,8 +385,13 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
     "互动答题": "interaction",
   };
   const type = typeMap[tab];
-  if (!type || tab === "目录") return activities;
+  if (!type) return [];
   return activities.filter((activity) => activity.type === type);
+}
+
+// 目录不展示作业，作业只在作业菜单中出现
+function getCatalogActivities(activities: api.Activity[]) {
+  return activities.filter((activity) => activity.type !== "homework");
 }
 
 // 活动类型标签

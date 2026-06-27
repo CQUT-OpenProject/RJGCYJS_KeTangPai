@@ -41,7 +41,9 @@ const templateCards = [
   { title: "通用课时模板", source: "系统模板", items: ["第一周", "第1课时", "第2课时", "第3课时", "第二周", "第1课时", "第2课时", "第3课时", "第三周", "第1课时", "第2课时", "第3课时"], count: 1619 },
 ];
 
+// 课程详情入口
 export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherCourseDetailProps) {
+  // 课程路由参数
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseKey = decodeURIComponent(hash.replace("#/teacher-course/", ""));
   const [activeTab, setActiveTab] = React.useState("课程教学");
@@ -57,6 +59,8 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const [contentError, setContentError] = React.useState("");
   const [chapterMenuOpen, setChapterMenuOpen] = React.useState(false);
 
+  // 加载课程章节活动
+  // 加载课程内容
   const loadCourseContent = React.useCallback((nextCourseKey: string) => {
     setContentLoading(true);
     setContentError("");
@@ -170,6 +174,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     { label: "录屏", icon: <CirclePlay size={16} /> },
   ];
 
+  // 处理顶部操作
   const runTopAction = (label: string) => {
     if (label === "打包下载") {
       api.downloadCoursePackage(course.id).catch((err) => setContentError(getErrorMessage(err, "打包下载失败")));
@@ -188,6 +193,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     setContentError(`${label}功能暂未开放`);
   };
 
+  // 处理加章菜单
   const runAddChapterAction = (action: AddChapterAction) => {
     setChapterMenuOpen(false);
     if (action !== "新建章节") {
@@ -202,6 +208,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
       .catch((err) => setContentError(getErrorMessage(err, "添加章节失败")));
   };
 
+  // 新增课程内容
   const addContent = () => {
     const title = window.prompt("请输入内容标题", "课程内容");
     const normalizedTitle = title?.trim();
@@ -399,6 +406,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   );
 }
 
+// 课程加载状态展示
 function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   return (
     <div className="teacher-course-detail-page">
@@ -412,6 +420,7 @@ function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   );
 }
 
+// 渲染教学主内容
 function TeachingContent({
   role,
   contentMode,
@@ -540,6 +549,7 @@ function TeachingContent({
   );
 }
 
+// 活动项卡片
 function ActivityRow({ activity, compact = false }: { activity: api.Activity; compact?: boolean }) {
   return (
     <article className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "")}>
@@ -558,6 +568,7 @@ function ActivityRow({ activity, compact = false }: { activity: api.Activity; co
   );
 }
 
+// 模块占位内容
 function ModulePlaceholder({ title }: { title: string }) {
   return (
     <section className="teacher-course-list">
@@ -566,6 +577,7 @@ function ModulePlaceholder({ title }: { title: string }) {
   );
 }
 
+// 按标签过滤活动
 function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   if (tab === "目录") return getCatalogActivities(activities);
 
@@ -580,10 +592,12 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   return activities.filter((activity) => activity.type === type);
 }
 
+// 课程目录活动
 function getCatalogActivities(activities: api.Activity[]) {
   return activities.filter((activity) => activity.type !== "homework");
 }
 
+// 映射活动标签
 function getActivityTypeLabel(type: api.Activity["type"]) {
   const labels: Record<api.Activity["type"], string> = {
     courseware: "互动课件",
@@ -594,6 +608,7 @@ function getActivityTypeLabel(type: api.Activity["type"]) {
   return labels[type] || type;
 }
 
+// 格式化时间
 function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -602,10 +617,12 @@ function formatDateTime(value: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// 标准化加课码
 function formatJoinCode(joinCode: string) {
   return joinCode?.startsWith("~") ? "已停用" : joinCode;
 }
 
+// 统一错误提示
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

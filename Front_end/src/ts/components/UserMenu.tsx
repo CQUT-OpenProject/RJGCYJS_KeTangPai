@@ -8,6 +8,7 @@ type UserMenuProps = {
   avatarSrc: string;
 };
 
+/** 用户菜单 */
 export default function UserMenu({ avatarAlt, avatarSrc }: UserMenuProps) {
   const [open, setOpen] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -15,11 +16,13 @@ export default function UserMenu({ avatarAlt, avatarSrc }: UserMenuProps) {
   React.useEffect(() => {
     if (!open) return;
 
+    /** 点击外部关闭 */
     const handlePointerDown = (event: MouseEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     };
+    /** 按键关闭菜单 */
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
@@ -32,13 +35,16 @@ export default function UserMenu({ avatarAlt, avatarSrc }: UserMenuProps) {
     };
   }, [open]);
 
+  /** 关闭下拉菜单 */
   const closeMenu = () => setOpen(false);
 
+  /** 打开个人设置 */
   const handleProfile = () => {
     closeMenu();
     navigateToHash("#/main/UserSetting");
   };
 
+  /** 触发退出登录 */
   const handleLogout = () => {
     closeMenu();
     api.logout()

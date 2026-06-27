@@ -12,6 +12,7 @@ const QUICK_COMMANDS = [
 
 type QuickCommand = (typeof QUICK_COMMANDS)[number];
 
+/** AI助手 */
 export default function AiAssistant({
   pageType,
   pageData,
@@ -29,10 +30,12 @@ export default function AiAssistant({
   const [currentCmd, setCurrentCmd] = React.useState("");
   const pointerDownRef = React.useRef<{ x: number; y: number } | null>(null);
 
+  /** 记录指针按下点 */
   const handlePointerDown = (event: React.PointerEvent) => {
     pointerDownRef.current = { x: event.clientX, y: event.clientY };
   };
 
+  /** 点击抬起后触发翻转 */
   const handlePointerUp = (event: React.PointerEvent) => {
     if (!pointerDownRef.current) return;
     const dx = event.clientX - pointerDownRef.current.x;
@@ -41,6 +44,7 @@ export default function AiAssistant({
     pointerDownRef.current = null;
   };
 
+  /** 发送聊天内容 */
   const handleSend = async (text: string, historyOverride?: api.AiMessage[]) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
@@ -78,6 +82,7 @@ export default function AiAssistant({
     }
   };
 
+  /** 处理Enter键发送 */
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -85,6 +90,7 @@ export default function AiAssistant({
     }
   };
 
+  /** 触发快捷指令 */
   const handleQuickCmd = (cmd: QuickCommand) => {
     setCurrentCmd(cmd.label);
     setViewState("chat");
@@ -93,6 +99,7 @@ export default function AiAssistant({
     handleSend(cmd.prompt, []);
   };
 
+  /** 关闭/返回上层 */
   const handleBack = () => {
     if (viewState === "chat") {
       setViewState("idle");

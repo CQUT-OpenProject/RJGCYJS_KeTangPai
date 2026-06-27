@@ -1,0 +1,40 @@
+.ktp-course-empty {
+  width: 100%;
+  min-height: 332px;
+  padding: 100px 0 12px;
+  color: rgb(116, 120, 124);
+  font-family: Roboto, Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  text-align: center;
+  background: transparent;
+}
+
+.ktp-course-empty__image {
+  display: block;
+  width: 431px;
+  max-width: min(62vw, 431px);
+  height: auto;
+  margin: 0 auto;
+  opacity: 1;
+}
+
+.ktp-course-empty__text {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+@media (max-width: 720px) {
+  .ktp-course-empty {
+    min-height: 260px;
+    padding-top: 72px;
+  }
+
+  .ktp-course-empty__image {
+    width: min(82vw, 384px);
+    max-width: min(82vw, 384px);
+  }
+}

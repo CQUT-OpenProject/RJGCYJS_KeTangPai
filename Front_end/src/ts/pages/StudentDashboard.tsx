@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import CourseEmptyState from "../components/CourseEmptyState";
 
 type StudentCourseTab = "learn" | "assist";
 type StudentCourseView = "active" | "archived";
@@ -96,7 +97,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   }
   const semesterNames = Object.keys(semesterGroups);
   const searchPlaceholder = isArchivedView ? "搜索归档课程" : activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
-  const emptyCourseText = isArchivedView ? "暂无归档课程" : "暂无课程";
 
   /** 打开加入弹窗 */
   const openJoinDialog = () => {
@@ -304,10 +304,11 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
           )}
 
           {!loading && !error && semesterNames.length === 0 && (
-            <div className="td-home-empty-state td-home-load-state">
-              <img src="/assets/course-empty.png" alt="" />
-              <p>{searchValue ? "没有找到匹配的课程" : emptyCourseText}</p>
-            </div>
+            searchValue ? (
+              <div className="td-home-empty-search">没有找到匹配的课程</div>
+            ) : (
+              <CourseEmptyState />
+            )
           )}
 
           {!loading && !error && semesterNames.map((semester) => {

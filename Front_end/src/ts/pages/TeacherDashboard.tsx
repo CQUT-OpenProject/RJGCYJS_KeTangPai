@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import CourseEmptyState from "../components/CourseEmptyState";
 import { getErrorMessage } from "../utils/authForms";
 
 interface TeacherDashboardProps {
@@ -101,7 +102,6 @@ export default function TeacherDashboard({
     { icon: <Boxes size={18} />, label: "公众号" },
     { icon: <PenLine size={18} />, label: "反馈" },
   ];
-  const emptyTabText = activeTab === "assist" ? "暂无协助课程" : "暂无学习课程";
   const isArchivedView = courseView === "archived";
   const pinnedCourses = React.useMemo(
     () => isArchivedView ? [] : teacherCourses.filter((course) => course.isPinned),
@@ -117,7 +117,6 @@ export default function TeacherDashboard({
   }, [teacherCourses]);
   const hasTeacherCourses = teacherCourses.length > 0;
   const searchPlaceholder = isArchivedView ? "搜索已归档课程" : "搜索我教的课程";
-  const emptyTeachText = isArchivedView ? "暂无归档课程" : "暂无我教的课程";
 
   React.useEffect(() => {
     if (activeTab !== "teach") return;
@@ -524,15 +523,19 @@ export default function TeacherDashboard({
           </div>
 
           {activeTab === "teach" && (
-            <section className="td-home-semester-board">
+            <>
               {loadingCourses && !hasTeacherCourses ? (
                 <div className="td-home-empty-search">课程加载中...</div>
               ) : courseError ? (
                 <div className="td-home-empty-search">{courseError}</div>
               ) : !hasTeacherCourses ? (
-                <div className="td-home-empty-search">{search.trim() ? "没有找到匹配的课程" : emptyTeachText}</div>
+                search.trim() ? (
+                  <div className="td-home-empty-search">没有找到匹配的课程</div>
+                ) : (
+                  <CourseEmptyState />
+                )
               ) : (
-                <>
+                <section className="td-home-semester-board">
                   {Object.entries(semesterGroups).map(([semester, courses]) => {
                     const expanded = semesters[semester] !== false;
                     return (
@@ -581,24 +584,13 @@ export default function TeacherDashboard({
                       </div>
                     );
                   })}
-                </>
+                </section>
               )}
-            </section>
+            </>
           )}
 
           {activeTab !== "teach" && (
-            <div className="td-home-mobile-grid">
-              {Array.from({ length: 8 }, (_, index) => (
-                <div key={index} className="td-home-mobile-placeholder">
-                  <div className="td-home-mobile-placeholder-top" />
-                  <div className="td-home-mobile-placeholder-bottom" />
-                </div>
-              ))}
-              <div className="td-home-empty-state">
-                <img src="/assets/task.png" alt="" />
-                <p>{emptyTabText}</p>
-              </div>
-            </div>
+            <CourseEmptyState />
           )}
         </main>
 

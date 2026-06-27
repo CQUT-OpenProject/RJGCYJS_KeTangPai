@@ -23,6 +23,7 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import CourseAssignmentPanel from "../components/CourseAssignmentPanel";
+import CourseMaterialPanel from "../components/CourseMaterialPanel";
 import { getCurrentRouteHash, navigateToHash } from "../utils/navigation";
 
 interface TeacherCourseDetailProps {
@@ -47,7 +48,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseKey = getTeacherCourseKey(hash);
   const [activeTab, setActiveTab] = React.useState("课程教学");
-  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>("目录");
+  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>(() => getInitialTeachingTab(hash));
   const [contentMode, setContentMode] = React.useState<ContentMode>("目录");
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
   const [members, setMembers] = React.useState<api.Member[]>([]);
@@ -86,6 +87,10 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
 
     return () => window.clearTimeout(timer);
   }, [contentNotice]);
+
+  React.useEffect(() => {
+    setTeachingTab(getInitialTeachingTab(hash));
+  }, [hash]);
 
   React.useEffect(() => {
     let active = true;
@@ -324,7 +329,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 </button>
               </div>
 
-              {teachingTab !== "作业" ? (
+              {teachingTab !== "作业" && teachingTab !== "资料" ? (
                 <div className="teacher-course-toolbar">
                   <div className="teacher-course-toolbar-left">
                     <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
@@ -512,6 +517,18 @@ function TeachingContent({
       />
     );
   }
+  if (activeTab === "资料") {
+    return (
+      <CourseMaterialPanel
+        role="teacher"
+        courseId={course.id}
+        chapters={chapters}
+        activities={activities}
+        onNotice={onNotice}
+        onContentChanged={onContentChanged}
+      />
+    );
+  }
   if (contentMode === "教学计划") {
     return (
       <section className="teacher-course-plan">
@@ -685,6 +702,15 @@ function getTeacherCourseKey(routeHash: string) {
   }
 
   return "";
+}
+
+function getInitialTeachingTab(routeHash: string): TeachingTab {
+  if (!routeHash.startsWith("#/main/classDetail")) return "目录";
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "目录";
+
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("submodulename") === "2,8" ? "资料" : "目录";
 }
 
 // 成员页官方风格地址

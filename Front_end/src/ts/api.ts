@@ -74,6 +74,22 @@ export interface Activity {
   unsubmittedCount?: number;
 }
 
+export interface MaterialContent {
+  source?: "file" | "link" | "folder" | string;
+  category?: "learning" | "mooc" | "screen" | "live" | string;
+  url?: string;
+  fileName?: string;
+  storedName?: string;
+  contentType?: string;
+  sizeBytes?: number;
+  fileKind?: string;
+  downloadUrl?: string;
+  previewUrl?: string;
+  stage?: string;
+  materialType?: string;
+  copyright?: string;
+}
+
 export type HomeworkSubmissionStatus = "submitted" | "reviewed" | "unreviewed" | "unsubmitted" | "returned" | "late";
 
 export interface HomeworkAttachment {
@@ -312,6 +328,28 @@ export interface AddHomeworkContentParams {
   assignmentType?: string;
   totalScore?: number;
   status?: string;
+}
+
+export interface AddMaterialLinkParams {
+  chapterId?: string;
+  title: string;
+  url: string;
+  stage?: string;
+  materialType?: string;
+  copyright?: string;
+  category?: string;
+  publish?: boolean;
+}
+
+export interface UploadMaterialParams {
+  file: File;
+  title?: string;
+  chapterId?: string;
+  stage?: string;
+  materialType?: string;
+  copyright?: string;
+  category?: string;
+  publish?: boolean;
 }
 
 export interface SubmitHomeworkParams {
@@ -904,6 +942,45 @@ export async function addContent(
     method: "POST",
     body: createJsonBody(payload),
   });
+}
+
+export async function addMaterialLink(courseId: string, params: AddMaterialLinkParams): Promise<ApiResponse<{ id: string }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/link`, {
+    method: "POST",
+    body: createJsonBody(params),
+  });
+}
+
+export async function uploadMaterial(courseId: string, params: UploadMaterialParams): Promise<ApiResponse<{ id: string }>> {
+  const formData = new FormData();
+  formData.set("file", params.file);
+  if (params.title) formData.set("title", params.title);
+  if (params.chapterId) formData.set("chapterId", params.chapterId);
+  if (params.stage) formData.set("stage", params.stage);
+  if (params.materialType) formData.set("materialType", params.materialType);
+  if (params.copyright) formData.set("copyright", params.copyright);
+  if (params.category) formData.set("category", params.category);
+  if (params.publish !== undefined) formData.set("publish", String(params.publish));
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/upload`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function setMaterialPublished(courseId: string, activityId: string, published: boolean): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}/publish?published=${String(published)}`, {
+    method: "PUT",
+  });
+}
+
+export async function deleteMaterial(courseId: string, activityId: string): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getMaterialFileBlob(courseId: string, activityId: string, inline = false): Promise<Blob> {
+  return requestBlob(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}/file?inline=${String(inline)}`);
 }
 
 // 获取课程日历

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import CourseMaterialPanel from "../components/CourseMaterialPanel";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 interface StudentCourseDetailProps {
@@ -25,9 +26,9 @@ const teachingTabs: TeachingTab[] = ["目录", "互动课件", "作业", "测试
 export default function StudentCourseDetail({ showAiAssistant = true }: StudentCourseDetailProps) {
   // 课程路由参数
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
-  const courseKey = decodeURIComponent(hash.replace("#/course/", ""));
+  const courseKey = getStudentCourseKey(hash);
   const [activeTab, setActiveTab] = React.useState("课程学习");
-  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>("目录");
+  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>(() => getInitialTeachingTab(hash));
   const [contentMode, setContentMode] = React.useState<ContentMode>("目录");
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
   const [members, setMembers] = React.useState<api.Member[]>([]);
@@ -102,6 +103,10 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
       active = false;
     };
   }, [courseKey]);
+
+  React.useEffect(() => {
+    setTeachingTab(getInitialTeachingTab(hash));
+  }, [hash]);
 
   if (loading) {
     return <CourseState text="课程加载中..." />;
@@ -183,27 +188,29 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
                 </button>
               </div>
 
-              <div className="teacher-course-toolbar">
-                <div className="teacher-course-toolbar-left">
-                  <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
-                  <span className="teacher-course-activity-count">{visibleActivities.length}个活动</span>
-                </div>
+              {teachingTab !== "资料" ? (
+                <div className="teacher-course-toolbar">
+                  <div className="teacher-course-toolbar-left">
+                    <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
+                    <span className="teacher-course-activity-count">{visibleActivities.length}个活动</span>
+                  </div>
 
-                <div className="teacher-course-toolbar-center">
-                  {(["目录", "学习计划"] as ContentMode[]).map((mode) => (
-                    <button key={mode} type="button" className={mode === contentMode ? "active" : ""} onClick={() => setContentMode(mode)}>
-                      {mode}
+                  <div className="teacher-course-toolbar-center">
+                    {(["目录", "学习计划"] as ContentMode[]).map((mode) => (
+                      <button key={mode} type="button" className={mode === contentMode ? "active" : ""} onClick={() => setContentMode(mode)}>
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="teacher-course-toolbar-right">
+                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
+                      <CalendarDays size={15} />
+                      <span>教学日历</span>
                     </button>
-                  ))}
+                  </div>
                 </div>
-
-                <div className="teacher-course-toolbar-right">
-                  <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
-                    <CalendarDays size={15} />
-                    <span>教学日历</span>
-                  </button>
-                </div>
-              </div>
+              ) : null}
 
               <TeachingContent
                 contentMode={contentMode}
@@ -278,6 +285,17 @@ function TeachingContent({
 }) {
   if (loading) return <section className="teacher-course-list"><div className="teacher-course-empty-state">课程内容加载中...</div></section>;
   if (error) return <section className="teacher-course-list"><div className="teacher-course-empty-state">{error}</div></section>;
+  if (activeTab === "资料") {
+    return (
+      <CourseMaterialPanel
+        role="student"
+        courseId={course.id}
+        chapters={chapters}
+        activities={activities}
+        onNotice={() => undefined}
+      />
+    );
+  }
   if (contentMode === "学习计划") {
     return (
       <section className="teacher-course-plan">
@@ -457,6 +475,32 @@ function formatDateTime(value: string) {
 // 标准化加课码
 function formatJoinCode(joinCode: string) {
   return joinCode?.startsWith("~") ? "已停用" : joinCode;
+}
+
+// 兼容本地路由和课堂派官方风格学生课程路由
+function getStudentCourseKey(routeHash: string) {
+  if (routeHash.startsWith("#/course/")) {
+    return decodeURIComponent(routeHash.replace("#/course/", "").split("?")[0]);
+  }
+
+  if (routeHash.startsWith("#/main/classDetail")) {
+    const queryIndex = routeHash.indexOf("?");
+    if (queryIndex < 0) return "";
+
+    const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+    return params.get("courseid") || params.get("courseId") || "";
+  }
+
+  return "";
+}
+
+function getInitialTeachingTab(routeHash: string): TeachingTab {
+  if (!routeHash.startsWith("#/main/classDetail")) return "目录";
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "目录";
+
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("submodulename") === "2,8" ? "资料" : "目录";
 }
 
 // 统一错误文本

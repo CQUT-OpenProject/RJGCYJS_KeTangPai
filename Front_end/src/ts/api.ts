@@ -62,6 +62,14 @@ export interface Activity {
   content: string;
   order: number;
   createdAt: string;
+  deadline?: string;
+  dueAt?: string;
+  endTime?: string;
+  status?: string;
+  assignmentType?: string;
+  gradedCount?: number;
+  ungradedCount?: number;
+  unsubmittedCount?: number;
 }
 
 export interface Chapter {

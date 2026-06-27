@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import CourseAssignmentPanel from "../components/CourseAssignmentPanel";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 interface TeacherCourseDetailProps {
@@ -287,51 +288,53 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 </button>
               </div>
 
-              <div className="teacher-course-toolbar">
-                <div className="teacher-course-toolbar-left">
-                  <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
-                  <span className="teacher-course-activity-count">{activities.length}个活动</span>
-                </div>
-
-                <div className="teacher-course-toolbar-center">
-                  {(["目录", "教学计划"] as ContentMode[]).map((mode) => (
-                    <button key={mode} type="button" className={mode === contentMode ? "active" : ""} onClick={() => setContentMode(mode)}>
-                      {mode}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="teacher-course-toolbar-right">
-                  <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
-                    <CalendarDays size={15} />
-                    <span>教学日历</span>
-                  </button>
-                  <button className="teacher-course-toolbar-btn plain" type="button" onClick={() => api.sortCourses([course.id]).catch((err) => setContentError(getErrorMessage(err, "编辑排序失败")))}>
-                    <ListTree size={15} />
-                    <span>编辑排序</span>
-                  </button>
-                  <div className="teacher-course-add-menu-wrap" onMouseDown={(event) => event.stopPropagation()}>
-                    <button className="teacher-course-toolbar-btn primary" type="button" aria-haspopup="menu" aria-expanded={chapterMenuOpen} onClick={() => setChapterMenuOpen((open) => !open)}>
-                      <Plus size={15} />
-                      <span>添加章节</span>
-                      <ChevronDown size={14} />
-                    </button>
-                    {chapterMenuOpen ? (
-                      <div className="teacher-course-add-menu" role="menu">
-                        {addChapterActions.map((action) => (
-                          <button key={action} type="button" role="menuitem" onClick={() => runAddChapterAction(action)}>
-                            {action}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
+              {teachingTab !== "作业" ? (
+                <div className="teacher-course-toolbar">
+                  <div className="teacher-course-toolbar-left">
+                    <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
+                    <span className="teacher-course-activity-count">{activities.length}个活动</span>
                   </div>
-                  <button className="teacher-course-toolbar-btn success" type="button" onClick={addContent}>
-                    <Plus size={15} />
-                    <span>添加内容</span>
-                  </button>
+
+                  <div className="teacher-course-toolbar-center">
+                    {(["目录", "教学计划"] as ContentMode[]).map((mode) => (
+                      <button key={mode} type="button" className={mode === contentMode ? "active" : ""} onClick={() => setContentMode(mode)}>
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="teacher-course-toolbar-right">
+                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
+                      <CalendarDays size={15} />
+                      <span>教学日历</span>
+                    </button>
+                    <button className="teacher-course-toolbar-btn plain" type="button" onClick={() => api.sortCourses([course.id]).catch((err) => setContentError(getErrorMessage(err, "编辑排序失败")))}>
+                      <ListTree size={15} />
+                      <span>编辑排序</span>
+                    </button>
+                    <div className="teacher-course-add-menu-wrap" onMouseDown={(event) => event.stopPropagation()}>
+                      <button className="teacher-course-toolbar-btn primary" type="button" aria-haspopup="menu" aria-expanded={chapterMenuOpen} onClick={() => setChapterMenuOpen((open) => !open)}>
+                        <Plus size={15} />
+                        <span>添加章节</span>
+                        <ChevronDown size={14} />
+                      </button>
+                      {chapterMenuOpen ? (
+                        <div className="teacher-course-add-menu" role="menu">
+                          {addChapterActions.map((action) => (
+                            <button key={action} type="button" role="menuitem" onClick={() => runAddChapterAction(action)}>
+                              {action}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                    <button className="teacher-course-toolbar-btn success" type="button" onClick={addContent}>
+                      <Plus size={15} />
+                      <span>添加内容</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
               <TeachingContent
                 role="teacher"
@@ -341,8 +344,11 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 chapters={chapters}
                 activities={visibleActivities}
                 allActivities={activities}
+                memberCount={memberCount}
                 loading={contentLoading}
                 error={contentError}
+                onNotice={setContentError}
+                onContentChanged={() => loadCourseContent(course.id)}
               />
             </>
           ) : (
@@ -413,8 +419,11 @@ function TeachingContent({
   chapters,
   activities,
   allActivities,
+  memberCount,
   loading,
   error,
+  onNotice,
+  onContentChanged,
 }: {
   role: "teacher" | "student";
   contentMode: string;
@@ -423,11 +432,27 @@ function TeachingContent({
   chapters: api.Chapter[];
   activities: api.Activity[];
   allActivities: api.Activity[];
+  memberCount: number;
   loading: boolean;
   error: string;
+  onNotice: (message: string) => void;
+  onContentChanged: () => void;
 }) {
   if (loading) return <section className="teacher-course-list"><div className="teacher-course-empty-state">课程内容加载中...</div></section>;
   if (error) return <section className="teacher-course-list"><div className="teacher-course-empty-state">{error}</div></section>;
+  if (activeTab === "作业") {
+    return (
+      <CourseAssignmentPanel
+        activities={activities}
+        memberCount={memberCount}
+        onNotice={onNotice}
+        onCreateAssignment={async ({ title, content }) => {
+          await api.addContent(course.id, chapters[0]?.id || "", title, "homework", content);
+          onContentChanged();
+        }}
+      />
+    );
+  }
   if (contentMode === "教学计划") {
     return (
       <section className="teacher-course-plan">

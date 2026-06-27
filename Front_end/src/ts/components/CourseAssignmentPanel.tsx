@@ -1,0 +1,413 @@
+import React from "react";
+import { ChevronDown, Download, FileText, ListTree, Plus, X } from "lucide-react";
+import type { Activity } from "../api";
+
+type AssignmentActivity = Activity & {
+  deadline?: string;
+  dueAt?: string;
+  endTime?: string;
+  status?: string;
+  assignmentType?: string;
+  gradedCount?: number;
+  ungradedCount?: number;
+  unsubmittedCount?: number;
+};
+
+interface CourseAssignmentPanelProps {
+  activities: Activity[];
+  memberCount: number;
+  onNotice?: (message: string) => void;
+  onCreateAssignment?: (payload: { title: string; content: string }) => Promise<void>;
+}
+
+type DropdownName = "sort" | "download" | null;
+
+interface AssignmentView {
+  id: string;
+  title: string;
+  status: string;
+  deadline: string;
+  assignmentType: string;
+  gradedCount: number;
+  ungradedCount: number;
+  unsubmittedCount: number;
+  content: string;
+}
+
+const sortOptions = ["按添加时间升序", "按添加时间降序", "按名称升序", "按名称降序"];
+const rowMenuOptions = ["编辑", "移动到章节", "保存到备课区", "删除"];
+const assignmentTypes = [
+  { label: "个人作业" },
+  { label: "小组作业" },
+  { label: "评审型作业", vip: true },
+  { label: "AI编程作业" },
+  { label: "AI写作作业" },
+  { label: "高级问题作业" },
+];
+
+export default function CourseAssignmentPanel({ activities, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
+  const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
+  const [openRowMenu, setOpenRowMenu] = React.useState<string | null>(null);
+  const [batchMode, setBatchMode] = React.useState(false);
+  const [modalOpen, setModalOpen] = React.useState(false);
+
+  const assignments = React.useMemo(
+    () => buildAssignments(activities, memberCount),
+    [activities, memberCount],
+  );
+
+  const closeMenus = () => {
+    setOpenDropdown(null);
+    setOpenRowMenu(null);
+  };
+
+  const showNotice = (message: string) => {
+    onNotice?.(message);
+    closeMenus();
+  };
+
+  return (
+    <section className="ktp-assignment-panel" onMouseDown={closeMenus}>
+      <header className="ktp-assignment-head">
+        <h3>共{assignments.length}个活动</h3>
+        <div className="ktp-assignment-actions" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="ktp-assignment-dropdown">
+            <button
+              type="button"
+              className="ktp-assignment-text-btn"
+              aria-haspopup="menu"
+              aria-expanded={openDropdown === "sort"}
+              onClick={() => setOpenDropdown((current) => current === "sort" ? null : "sort")}
+            >
+              <ListTree size={15} />
+              <span>排序</span>
+            </button>
+            {openDropdown === "sort" ? (
+              <div className="ktp-assignment-menu sort-menu" role="menu">
+                {sortOptions.map((option) => (
+                  <button key={option} type="button" role="menuitem" onClick={() => showNotice(`${option}已应用`)}>
+                    {option}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <button type="button" className={"ktp-assignment-batch-btn" + (batchMode ? " active" : "")} onClick={() => setBatchMode((enabled) => !enabled)}>
+            <span className="ktp-assignment-check-mark">✓</span>
+            <span>批量操作</span>
+          </button>
+
+          <div className="ktp-assignment-dropdown">
+            <button
+              type="button"
+              className="ktp-assignment-download-btn"
+              aria-haspopup="menu"
+              aria-expanded={openDropdown === "download"}
+              onClick={() => setOpenDropdown((current) => current === "download" ? null : "download")}
+            >
+              <Download size={15} />
+              <span>下载所有作业</span>
+              <ChevronDown size={14} />
+            </button>
+            {openDropdown === "download" ? (
+              <div className="ktp-assignment-menu download-menu" role="menu">
+                <button type="button" role="menuitem" onClick={() => showNotice("下载所有作业内容需要开通VIP")}>
+                  下载所有作业内容<span>VIP</span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => showNotice("下载所有作业内容（含批注）需要开通VIP")}>
+                  下载所有作业内容（含批注）<span>VIP</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <button type="button" className="ktp-assignment-add-btn" onClick={() => setModalOpen(true)}>
+            <Plus size={16} />
+            <span>添加作业</span>
+          </button>
+          <button type="button" className="ktp-assignment-thaw-btn" onClick={() => showNotice("解冻所有作业功能暂未开放")}>
+            解冻所有作业
+          </button>
+        </div>
+      </header>
+
+      {batchMode ? (
+        <div className="ktp-assignment-batch-bar">
+          <span>已进入批量操作模式</span>
+          <button type="button" onClick={() => showNotice("批量发布作业功能暂未开放")}>批量发布作业</button>
+          <button type="button" onClick={() => setBatchMode(false)}>取消</button>
+        </div>
+      ) : null}
+
+      {assignments.length === 0 ? (
+        <div className="ktp-assignment-empty">暂无作业内容</div>
+      ) : (
+        <ul className="ktp-assignment-list">
+          {assignments.map((assignment) => (
+            <li key={assignment.id} className="ktp-assignment-item">
+            {batchMode ? <label className="ktp-assignment-checkbox"><input type="checkbox" aria-label={`选择${assignment.title}`} /></label> : null}
+            <div className="ktp-assignment-kind">
+              <div className="ktp-assignment-kind-icon">
+                <FileText size={24} />
+              </div>
+              <span>作业</span>
+            </div>
+
+            <div className="ktp-assignment-info">
+              <h4>{assignment.title}</h4>
+              <div className="ktp-assignment-meta">
+                <span>{assignment.status}</span>
+                <i />
+                <span>提交截止时间：{assignment.deadline}</span>
+                <i />
+                <span>{assignment.assignmentType}</span>
+              </div>
+              {assignment.content ? <p>{assignment.content}</p> : null}
+            </div>
+
+            <div className="ktp-assignment-stats">
+              <button type="button" onClick={() => showNotice("已批完名单暂未开放")}>
+                <strong>{assignment.gradedCount}</strong>
+                <span>已批完</span>
+              </button>
+              <button type="button" onClick={() => showNotice("未批完名单暂未开放")}>
+                <strong>{assignment.ungradedCount}</strong>
+                <span>未批完</span>
+              </button>
+              <button type="button" onClick={() => showNotice("未交名单暂未开放")}>
+                <strong>{assignment.unsubmittedCount}</strong>
+                <span>未交</span>
+              </button>
+            </div>
+
+            <div className="ktp-assignment-row-more" onMouseDown={(event) => event.stopPropagation()}>
+              <button type="button" onClick={() => setOpenRowMenu((current) => current === assignment.id ? null : assignment.id)}>
+                更多
+              </button>
+              {openRowMenu === assignment.id ? (
+                <div className="ktp-assignment-menu row-menu" role="menu">
+                  {rowMenuOptions.map((option) => (
+                    <button key={option} type="button" role="menuitem" onClick={() => showNotice(`${option}作业功能暂未开放`)}>
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {modalOpen ? (
+        <AssignmentEditModal
+          onClose={() => setModalOpen(false)}
+          onNotice={onNotice}
+          onCreateAssignment={onCreateAssignment}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function AssignmentEditModal({
+  onClose,
+  onNotice,
+  onCreateAssignment,
+}: {
+  onClose: () => void;
+  onNotice?: (message: string) => void;
+  onCreateAssignment?: (payload: { title: string; content: string }) => Promise<void>;
+}) {
+  const [selectedType, setSelectedType] = React.useState("个人作业");
+  const [title, setTitle] = React.useState("");
+  const [content, setContent] = React.useState("");
+  const [referenceOpen, setReferenceOpen] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const confirm = async () => {
+    const normalizedTitle = title.trim();
+    if (!normalizedTitle) {
+      onNotice?.("请输入作业标题");
+      return;
+    }
+    if (!onCreateAssignment) {
+      onNotice?.("添加作业接口暂未接入");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onCreateAssignment({ title: normalizedTitle, content: content.trim() });
+      onNotice?.("作业已添加");
+      onClose();
+    } catch (error) {
+      onNotice?.(error instanceof Error ? error.message : "添加作业失败");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="ktp-assignment-modal-overlay" role="dialog" aria-modal="true" aria-label="添加作业">
+      <div className="ktp-assignment-modal">
+        <header className="ktp-assignment-modal-header">
+          <h3>添加作业</h3>
+          <button type="button" aria-label="关闭" onClick={onClose}><X size={20} /></button>
+        </header>
+
+        <div className="ktp-assignment-modal-body">
+          <button type="button" className="ktp-assignment-import-btn" onClick={() => onNotice?.("导入作业功能暂未开放")}>
+            导入作业
+          </button>
+
+          <section className="ktp-assignment-modal-section">
+            <h4><span>1</span>基本信息</h4>
+            <label className="ktp-assignment-field-label">*作业类型</label>
+            <div className="ktp-assignment-type-chips">
+              {assignmentTypes.map((type) => (
+                <button
+                  key={type.label}
+                  type="button"
+                  className={selectedType === type.label ? "active" : ""}
+                  onClick={() => setSelectedType(type.label)}
+                >
+                  {type.label}{type.vip ? <em>VIP</em> : null}
+                </button>
+              ))}
+            </div>
+            <p className="ktp-assignment-type-help">{selectedType === "个人作业" ? "学生个人独立完成并提交" : `${selectedType}将在后续接口开放后支持`}</p>
+
+            <label className="ktp-assignment-field-label">*作业标题</label>
+            <div className="ktp-assignment-title-input">
+              <input type="text" placeholder="作业标题" maxLength={70} value={title} onChange={(event) => setTitle(event.target.value)} />
+              <span>{title.length}/70</span>
+            </div>
+          </section>
+
+          <section className="ktp-assignment-modal-section content-section">
+            <h4><span>2</span>作业内容</h4>
+            <p>支持富文本、图片、公式与附件</p>
+            <div className="ktp-assignment-editor">
+              <div className="ktp-assignment-editor-toolbar">
+                {["A", "画笔", "B", "I", "U", "{}", "全屏", "列表", "H2", "H3", "引用", "表格", "图片", "链接", "附件", "公式"].map((item) => (
+                  <button key={item} type="button">{item}</button>
+                ))}
+              </div>
+              <div
+                className="ktp-assignment-editor-canvas"
+                contentEditable
+                suppressContentEditableWarning
+                aria-label="作业内容编辑器"
+                onInput={(event) => setContent(event.currentTarget.innerText)}
+              />
+            </div>
+          </section>
+
+          <button type="button" className="ktp-assignment-collapse-row" onClick={() => setReferenceOpen((open) => !open)}>
+            <span>参考答案设置</span>
+            <ChevronDown size={16} />
+          </button>
+          {referenceOpen ? (
+            <section className="ktp-assignment-modal-section content-section">
+              <h4><span>答</span>参考答案</h4>
+              <p>支持富文本、图片、公式与附件</p>
+              <div className="ktp-assignment-editor small-editor">
+                <div className="ktp-assignment-editor-toolbar">
+                  {["A", "B", "I", "U", "H2", "H3", "公式", "附件"].map((item) => (
+                    <button key={item} type="button">{item}</button>
+                  ))}
+                </div>
+                <div className="ktp-assignment-editor-canvas" contentEditable suppressContentEditableWarning aria-label="参考答案编辑器" />
+              </div>
+            </section>
+          ) : null}
+
+          <section className="ktp-assignment-modal-section compact-section">
+            <h4><span>3</span>标签与版权</h4>
+            <div className="ktp-assignment-form-grid">
+              <label>
+                <span>活动类型标签</span>
+                <input type="text" value="作业" readOnly />
+              </label>
+              <label>
+                <span>知识共享协议</span>
+                <select defaultValue="none">
+                  <option value="none">不使用</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section className="ktp-assignment-modal-section compact-section">
+            <h4><span>4</span>提交与发布</h4>
+            <div className="ktp-assignment-form-grid">
+              <label>
+                <span>提交截止时间</span>
+                <input type="datetime-local" />
+              </label>
+              <label>
+                <span>迟交设置</span>
+                <select defaultValue="allow">
+                  <option value="allow">允许迟交</option>
+                  <option value="deny">截止后不可提交</option>
+                </select>
+              </label>
+              <label>
+                <span>成绩公布</span>
+                <select defaultValue="manual">
+                  <option value="manual">批改后公布</option>
+                  <option value="auto">提交后公布</option>
+                </select>
+              </label>
+              <label>
+                <span>发布方式</span>
+                <select defaultValue="now">
+                  <option value="now">立即发布</option>
+                  <option value="draft">保存为草稿</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <footer className="ktp-assignment-modal-footer">
+          <button type="button" onClick={onClose} disabled={submitting}>取消</button>
+          <button type="button" className="primary" onClick={confirm} disabled={submitting}>{submitting ? "发布中..." : "确认"}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function buildAssignments(activities: Activity[], memberCount: number): AssignmentView[] {
+  const homeworkActivities = activities.filter((activity) => activity.type === "homework");
+
+  return homeworkActivities.map((activity, index) => {
+    const assignment = activity as AssignmentActivity;
+    const total = memberCount > 0 ? memberCount : 20;
+    const defaultGraded = 0;
+    const defaultUngraded = 0;
+    const defaultUnsubmitted = total;
+
+    return {
+      id: activity.id,
+      title: activity.title || `作业${index + 1}`,
+      status: assignment.status || "进行中",
+      deadline: assignment.deadline || assignment.dueAt || assignment.endTime || formatOfficialDateTime(activity.createdAt),
+      assignmentType: assignment.assignmentType || "个人作业",
+      gradedCount: assignment.gradedCount ?? defaultGraded,
+      ungradedCount: assignment.ungradedCount ?? defaultUngraded,
+      unsubmittedCount: assignment.unsubmittedCount ?? defaultUnsubmitted,
+      content: activity.content || "",
+    };
+  });
+}
+
+function formatOfficialDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || "未设置";
+
+  const pad = (num: number) => String(num).padStart(2, "0");
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

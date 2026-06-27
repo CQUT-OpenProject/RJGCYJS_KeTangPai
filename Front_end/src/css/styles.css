@@ -1302,6 +1302,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .ktp-create-input-wrap input,
 .ktp-location-field input,
+.ktp-edit-short-field input,
 .ktp-hours-field input,
 .ktp-question-row input {
   width: 100%;
@@ -1321,6 +1322,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .ktp-create-input-wrap input:focus,
 .ktp-location-field input:focus,
+.ktp-edit-short-field input:focus,
 .ktp-hours-field input:focus,
 .ktp-question-row input:focus,
 .ktp-create-select > button[aria-expanded="true"] {
@@ -1496,7 +1498,8 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   height: 32px;
   line-height: 32px;
 }
-.ktp-rich-editor h3 {
+.ktp-rich-editor h3,
+.ktp-course-rich-editor h3 {
   margin: 0 0 8px;
   color: #606266;
   font-size: 14px;
@@ -1643,10 +1646,38 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .ktp-checkbox-fake {
   width: 14px;
   height: 14px;
+  position: relative;
   display: inline-block;
   border: 1px solid #dcdfe6;
   border-radius: 2px;
   background: #fff;
+}
+.ktp-field-checkbox {
+  min-width: 96px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.ktp-field-checkbox input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ktp-field-checkbox input:checked + .ktp-checkbox-fake {
+  border-color: #4285f4;
+  background: #4285f4;
+}
+.ktp-field-checkbox input:checked + .ktp-checkbox-fake::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
 }
 .ktp-checkbox-fake.disabled {
   background: #f5f7fa;
@@ -1710,6 +1741,34 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .td-create-actions {
   margin-top: 14px;
+}
+.ktp-edit-course-dialog .ktp-edit-section-title {
+  margin: 0;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 500;
+}
+.ktp-edit-course-dialog .ktp-create-field {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+.ktp-edit-course-dialog .ktp-create-select {
+  width: 249px;
+}
+.ktp-edit-course-dialog .ktp-edit-short-field input {
+  width: 240px;
+}
+.ktp-edit-course-dialog .ktp-registration-collection {
+  align-items: start;
+}
+.ktp-edit-course-dialog .ktp-collection-list {
+  display: grid;
+  gap: 18px;
+}
+.ktp-edit-course-dialog .ktp-collection-item {
+  width: min(100%, 720px);
+}
+.ktp-edit-course-dialog .ktp-collection-item button {
+  margin-left: 12px;
 }
 .ktp-create-dialog button:disabled,
 .ktp-create-dialog input:disabled,

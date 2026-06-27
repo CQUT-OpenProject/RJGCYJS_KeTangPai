@@ -38,7 +38,11 @@ type CourseCodeAction = "disable" | "reset";
 type AcademicTerm = "全年" | "第一学期" | "第二学期";
 type CourseTeachingMode = "online" | "offline" | "hybrid";
 type CourseAuditMode = "auto" | "manual";
-type CreateCourseForm = api.CreateCourseParams & {
+type CourseRegistrationField = {
+  label: string;
+  checked: boolean;
+};
+type CourseEditableForm = Pick<api.CreateCourseParams, "name" | "classInfo" | "semester"> & {
   academicYear: string;
   term: AcademicTerm;
   teachingMode: CourseTeachingMode;
@@ -49,9 +53,12 @@ type CreateCourseForm = api.CreateCourseParams & {
   auditMode: CourseAuditMode;
   autoTag: string;
   verifiedOnly: boolean;
-  registrationFields: string[];
+  registrationFields: CourseRegistrationField[];
   customQuestions: string[];
   draftQuestion: string;
+};
+type CreateCourseForm = CourseEditableForm & {
+  type: api.CreateCourseParams["type"];
 };
 type CourseSettingsAction =
   | "结课"
@@ -63,13 +70,7 @@ type CourseSettingsAction =
   | "打包下载"
   | "复制到教研室"
   | "转让";
-type CourseEditForm = Pick<api.CreateCourseParams, "name" | "classInfo" | "semester">;
-
-const initialEditCourseForm: CourseEditForm = {
-  name: "",
-  classInfo: "",
-  semester: "",
-};
+type CourseEditForm = CourseEditableForm;
 const academicTermOptions: AcademicTerm[] = ["全年", "第一学期", "第二学期"];
 const teachingModeOptions: { value: CourseTeachingMode; label: string }[] = [
   { value: "online", label: "线上" },
@@ -81,6 +82,7 @@ const auditModeOptions: { value: CourseAuditMode; label: string }[] = [
   { value: "manual", label: "手动审核" },
 ];
 const registrationFieldDefaults = ["姓名", "手机", "学号", "工号", "学校", "公司"];
+const courseTagOptions = [{ value: "-1", label: "默认标签" }];
 const courseCodeActions: { key: CourseCodeAction; label: string }[] = [
   { key: "disable", label: "停用" },
   { key: "reset", label: "重置" },
@@ -129,6 +131,10 @@ function composeSemester(academicYear: string, term: AcademicTerm | "") {
   return `${academicYear} ${term}`;
 }
 
+function createRegistrationFields(checked = true): CourseRegistrationField[] {
+  return registrationFieldDefaults.map((label) => ({ label, checked }));
+}
+
 function createInitialCourseForm(reference = new Date()): CreateCourseForm {
   const academicYear = getAcademicYearOptions(reference)[0];
   const term = getDefaultAcademicTerm(reference);
@@ -148,11 +154,45 @@ function createInitialCourseForm(reference = new Date()): CreateCourseForm {
     auditMode: "auto",
     autoTag: "-1",
     verifiedOnly: false,
-    registrationFields: registrationFieldDefaults,
+    registrationFields: createRegistrationFields(true),
     customQuestions: [],
     draftQuestion: "",
   };
 }
+
+function splitSemester(semester: string | undefined, reference = new Date()) {
+  const normalized = semester?.trim() || "";
+  const fallbackYear = getAcademicYearOptions(reference)[0];
+  const matchedTerm = academicTermOptions.find((term) => normalized.endsWith(term));
+  return {
+    academicYear: matchedTerm ? normalized.slice(0, -matchedTerm.length).trim() || fallbackYear : fallbackYear,
+    term: matchedTerm || getDefaultAcademicTerm(reference),
+  };
+}
+
+function createEditCourseForm(course?: Partial<api.CourseDetail>): CourseEditForm {
+  const { academicYear, term } = splitSemester(course?.semester);
+  return {
+    name: course?.name || "",
+    classInfo: course?.classInfo || "",
+    semester: composeSemester(academicYear, term),
+    academicYear,
+    term,
+    teachingMode: "online",
+    hours: "",
+    introduction: course?.description || "",
+    location: "",
+    registrationEnabled: false,
+    auditMode: "auto",
+    autoTag: "-1",
+    verifiedOnly: false,
+    registrationFields: createRegistrationFields(false),
+    customQuestions: [],
+    draftQuestion: "",
+  };
+}
+
+const initialEditCourseForm = createEditCourseForm();
 
 /** 教师首页 */
 export default function TeacherDashboard({
@@ -292,14 +332,16 @@ export default function TeacherDashboard({
   /** 打开编辑弹窗 */
   const openEditDialog = (course: api.Course) => {
     setEditCourse(course);
-    setEditForm({
-      name: course.name,
-      classInfo: course.classInfo || "",
-      semester: course.semester || "",
-    });
+    setEditForm(createEditCourseForm(course));
     setEditError("");
     setOpenMenu(null);
     setEditOpen(true);
+    api.getCourseDetail(course.id)
+      .then((res) => {
+        setEditCourse(res.data);
+        setEditForm(createEditCourseForm(res.data));
+      })
+      .catch(() => {});
   };
 
   /** 关闭编辑弹窗 */
@@ -340,7 +382,13 @@ export default function TeacherDashboard({
 
   /** 更新编辑表单 */
   const updateEditForm = <K extends keyof CourseEditForm>(key: K, value: CourseEditForm[K]) => {
-    setEditForm((current) => ({ ...current, [key]: value }));
+    setEditForm((current) => {
+      const next = { ...current, [key]: value };
+      if (key === "academicYear" || key === "term") {
+        next.semester = composeSemester(next.academicYear, next.term);
+      }
+      return next;
+    });
   };
 
   /** 提交创建课程 */
@@ -394,21 +442,28 @@ export default function TeacherDashboard({
     if (!editCourse) return;
     const name = editForm.name.trim();
     const classInfo = editForm.classInfo.trim();
-    const semester = editForm.semester.trim();
+    const semester = composeSemester(editForm.academicYear, editForm.term).trim();
 
     if (!name) {
       setEditError("请输入课程名称");
       return;
     }
+    if (!classInfo) {
+      setEditError("请输入教学班级");
+      return;
+    }
     if (!semester) {
-      setEditError("请输入学期");
+      setEditError("请选择学年和学期");
       return;
     }
 
     setEditLoading(true);
     setEditError("");
     try {
-      const res = await api.updateCourse(editCourse.id, { name, classInfo, semester });
+      const description = normalizeRichEditorContent(editForm.introduction).trim();
+      const payload: api.UpdateCourseParams = { name, classInfo, semester };
+      if (description || editForm.introduction) payload.description = description;
+      const res = await api.updateCourse(editCourse.id, payload);
       updateCourseInList(res.data);
       setSemesters((current) => ({ ...current, [res.data.semester || "未设置学期"]: true }));
       setEditOpen(false);
@@ -935,8 +990,14 @@ function CreateCourseDialog({
     setAddingQuestion(false);
   };
 
-  const removeRegistrationField = (field: string) => {
-    onChange("registrationFields", form.registrationFields.filter((item) => item !== field));
+  const toggleRegistrationField = (fieldLabel: string) => {
+    onChange("registrationFields", form.registrationFields.map((field) => (
+      field.label === fieldLabel ? { ...field, checked: !field.checked } : field
+    )));
+  };
+
+  const removeRegistrationField = (fieldLabel: string) => {
+    onChange("registrationFields", form.registrationFields.filter((field) => field.label !== fieldLabel));
   };
 
   const removeCustomQuestion = (question: string) => {
@@ -1166,10 +1227,18 @@ function CreateCourseDialog({
                     <span>报名信息收集</span>
                     <div className="ktp-collection-list">
                       {form.registrationFields.map((field) => (
-                        <div className="ktp-collection-item" key={field}>
-                          <span className="ktp-checkbox-fake" aria-hidden="true" />
-                          <span>{field}</span>
-                          <button type="button" onClick={() => removeRegistrationField(field)} disabled={loading}>
+                        <div className="ktp-collection-item" key={field.label}>
+                          <label className="ktp-field-checkbox">
+                            <input
+                              type="checkbox"
+                              checked={field.checked}
+                              onChange={() => toggleRegistrationField(field.label)}
+                              disabled={loading}
+                            />
+                            <span className="ktp-checkbox-fake" aria-hidden="true" />
+                            <span>{field.label}</span>
+                          </label>
+                          <button type="button" onClick={() => removeRegistrationField(field.label)} disabled={loading}>
                             <Trash2 size={13} />
                             <span>删除</span>
                           </button>
@@ -1333,10 +1402,48 @@ function EditCourseDialog({
   onClose: () => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
+  const [activeTab, setActiveTab] = React.useState<"basic" | "registration">("basic");
+  const [openSelect, setOpenSelect] = React.useState<string | null>(null);
+  const [addingQuestion, setAddingQuestion] = React.useState(false);
+  const academicYearOptions = React.useMemo(() => getAcademicYearOptions(), []);
+  const canSubmit = Boolean(form.name.trim() && form.classInfo.trim() && form.academicYear && form.term);
+
+  const updateTextField = <K extends keyof CourseEditForm>(key: K) => {
+    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      onChange(key, event.target.value as CourseEditForm[K]);
+    };
+  };
+
+  const toggleRegistrationField = (fieldLabel: string) => {
+    onChange("registrationFields", form.registrationFields.map((field) => (
+      field.label === fieldLabel ? { ...field, checked: !field.checked } : field
+    )));
+  };
+
+  const removeRegistrationField = (fieldLabel: string) => {
+    onChange("registrationFields", form.registrationFields.filter((field) => field.label !== fieldLabel));
+  };
+
+  const confirmQuestion = () => {
+    const question = form.draftQuestion.trim();
+    if (question) onChange("customQuestions", [...form.customQuestions, question]);
+    onChange("draftQuestion", "");
+    setAddingQuestion(false);
+  };
+
+  const cancelQuestion = () => {
+    onChange("draftQuestion", "");
+    setAddingQuestion(false);
+  };
+
+  const removeCustomQuestion = (question: string) => {
+    onChange("customQuestions", form.customQuestions.filter((item) => item !== question));
+  };
+
   return (
-    <div className="td-join-backdrop" role="presentation" onMouseDown={(event) => event.stopPropagation()}>
+    <div className="td-join-backdrop ktp-create-backdrop" role="presentation" onMouseDown={(event) => event.stopPropagation()}>
       <section
-        className="td-join-dialog td-create-dialog"
+        className="td-join-dialog td-create-dialog ktp-create-dialog ktp-edit-course-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="td-edit-title"
@@ -1349,46 +1456,267 @@ function EditCourseDialog({
           </button>
         </div>
 
-        <form className="td-join-form" onSubmit={onSubmit}>
-          <label className="td-join-field">
-            <span>课程名称</span>
-            <input
-              value={form.name}
-              onChange={(event) => onChange("name", event.target.value)}
-              placeholder="请输入课程名称"
-              autoFocus
-              maxLength={120}
-              disabled={loading}
-            />
-          </label>
+        <form className="td-create-form ktp-edit-form" onSubmit={onSubmit}>
+          <div className="ktp-create-tabs" role="tablist" aria-label="编辑课程设置">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "basic"}
+              className={activeTab === "basic" ? "active" : ""}
+              onClick={() => setActiveTab("basic")}
+            >
+              基本信息（必填）
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "registration"}
+              className={activeTab === "registration" ? "active" : ""}
+              onClick={() => setActiveTab("registration")}
+            >
+              报名设置
+            </button>
+          </div>
 
-          <label className="td-join-field">
-            <span>班级信息</span>
-            <input
-              value={form.classInfo}
-              onChange={(event) => onChange("classInfo", event.target.value)}
-              placeholder="请输入班级或课程说明"
-              maxLength={160}
-              disabled={loading}
-            />
-          </label>
+          {activeTab === "basic" ? (
+            <div className="ktp-create-panel ktp-edit-basic-panel" role="tabpanel" aria-label="基本信息（必填）">
+              <h3 className="ktp-edit-section-title">基本信息</h3>
+              <label className="ktp-create-field">
+                <span><b>*</b>课程名称</span>
+                <div className="ktp-create-input-wrap">
+                  <input
+                    value={form.name}
+                    onChange={updateTextField("name")}
+                    placeholder="请输入课程名称"
+                    autoFocus
+                    maxLength={50}
+                    disabled={loading}
+                  />
+                  <em>{form.name.length}/50</em>
+                </div>
+              </label>
 
-          <label className="td-join-field">
-            <span>学期</span>
-            <input
-              value={form.semester}
-              onChange={(event) => onChange("semester", event.target.value)}
-              placeholder="例如：2025-2026 第二学期"
-              maxLength={80}
-              disabled={loading}
-            />
-          </label>
+              <label className="ktp-create-field">
+                <span><b>*</b>教学班级</span>
+                <div className="ktp-create-input-wrap">
+                  <input
+                    value={form.classInfo}
+                    onChange={updateTextField("classInfo")}
+                    placeholder="请输入教学班级"
+                    maxLength={30}
+                    disabled={loading}
+                  />
+                  <em>{form.classInfo.length}/30</em>
+                </div>
+              </label>
+
+              <div className="ktp-create-field">
+                <span><b>*</b>学年-学期</span>
+                <div className="ktp-semester-row">
+                  <KtpCreateSelect
+                    value={form.academicYear}
+                    placeholder="请选择学年"
+                    options={academicYearOptions.map((year) => ({ value: year, label: year }))}
+                    open={openSelect === "academicYear"}
+                    disabled={loading}
+                    onToggle={() => setOpenSelect(openSelect === "academicYear" ? null : "academicYear")}
+                    onSelect={(value) => {
+                      onChange("academicYear", value);
+                      setOpenSelect(null);
+                    }}
+                  />
+                  <KtpCreateSelect
+                    value={form.term}
+                    placeholder="请选择学期"
+                    options={academicTermOptions.map((term) => ({ value: term, label: term }))}
+                    open={openSelect === "term"}
+                    disabled={loading}
+                    onToggle={() => setOpenSelect(openSelect === "term" ? null : "term")}
+                    onSelect={(value) => {
+                      onChange("term", value);
+                      setOpenSelect(null);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="ktp-create-field">
+                <span>授课模式</span>
+                <KtpCreateSelect
+                  value={form.teachingMode}
+                  placeholder="请选择授课模式"
+                  options={teachingModeOptions}
+                  open={openSelect === "teachingMode"}
+                  disabled={loading}
+                  onToggle={() => setOpenSelect(openSelect === "teachingMode" ? null : "teachingMode")}
+                  onSelect={(value) => {
+                    onChange("teachingMode", value);
+                    setOpenSelect(null);
+                  }}
+                />
+              </div>
+
+              <label className="ktp-create-field ktp-edit-short-field">
+                <span>学时数</span>
+                <input
+                  value={form.hours}
+                  onChange={updateTextField("hours")}
+                  placeholder="请输入学时数"
+                  inputMode="numeric"
+                  disabled={loading}
+                />
+              </label>
+
+              <label className="ktp-create-field ktp-edit-short-field">
+                <span>授课地点</span>
+                <input
+                  value={form.location}
+                  onChange={updateTextField("location")}
+                  placeholder="请输入授课地点"
+                  disabled={loading}
+                />
+              </label>
+
+              <div className="ktp-course-rich-editor ktp-edit-rich-editor" aria-label="课程介绍编辑器">
+                <h3>课程介绍</h3>
+                <RichAssignmentEditor
+                  value={form.introduction}
+                  onChange={(value) => onChange("introduction", value)}
+                  ariaLabel="课程介绍"
+                  placeholder="请输入课程介绍"
+                  compact
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="ktp-create-panel ktp-registration-panel ktp-edit-registration-panel" role="tabpanel" aria-label="报名设置">
+              <h3 className="ktp-edit-section-title">报名设置</h3>
+              <div className="ktp-registration-head">
+                <span>报名设置</span>
+                <KtpSwitch
+                  checked={form.registrationEnabled}
+                  disabled={loading}
+                  onChange={(checked) => onChange("registrationEnabled", checked)}
+                />
+              </div>
+
+              {form.registrationEnabled ? (
+                <div className="ktp-registration-body">
+                  <div className="ktp-registration-row">
+                    <span>审核方式</span>
+                    <div className="ktp-radio-group">
+                      {auditModeOptions.map((option) => (
+                        <label className="ktp-radio" key={option.value}>
+                          <input
+                            type="radio"
+                            checked={form.auditMode === option.value}
+                            onChange={() => onChange("auditMode", option.value)}
+                            disabled={loading}
+                          />
+                          <i />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {form.auditMode === "auto" ? (
+                    <div className="ktp-registration-row">
+                      <span>审核后自动加入标签</span>
+                      <KtpCreateSelect
+                        value={form.autoTag}
+                        placeholder="请选择"
+                        options={courseTagOptions}
+                        open={openSelect === "autoTag"}
+                        disabled={loading}
+                        onToggle={() => setOpenSelect(openSelect === "autoTag" ? null : "autoTag")}
+                        onSelect={(value) => {
+                          onChange("autoTag", value);
+                          setOpenSelect(null);
+                        }}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="ktp-registration-row">
+                    <span>仅允许机构后台已认证账号加入</span>
+                    <KtpSwitch
+                      checked={form.verifiedOnly}
+                      disabled={loading}
+                      onChange={(checked) => onChange("verifiedOnly", checked)}
+                    />
+                  </div>
+
+                  <div className="ktp-registration-collection">
+                    <span>报名信息收集</span>
+                    <div className="ktp-collection-list">
+                      {form.registrationFields.map((field) => (
+                        <div className="ktp-collection-item" key={field.label}>
+                          <label className="ktp-field-checkbox">
+                            <input
+                              type="checkbox"
+                              checked={field.checked}
+                              onChange={() => toggleRegistrationField(field.label)}
+                              disabled={loading}
+                            />
+                            <span className="ktp-checkbox-fake" aria-hidden="true" />
+                            <span>{field.label}</span>
+                          </label>
+                          <button type="button" onClick={() => removeRegistrationField(field.label)} disabled={loading}>
+                            <Trash2 size={13} />
+                            <span>删除</span>
+                          </button>
+                        </div>
+                      ))}
+                      {form.customQuestions.map((question) => (
+                        <div className="ktp-collection-item custom" key={question}>
+                          <span className="ktp-checkbox-fake disabled" aria-hidden="true" />
+                          <span>{question}</span>
+                          <button type="button" onClick={() => removeCustomQuestion(question)} disabled={loading}>
+                            <Trash2 size={13} />
+                            <span>删除</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {addingQuestion ? (
+                      <div className="ktp-question-row">
+                        <span className="ktp-checkbox-fake disabled" aria-hidden="true" />
+                        <input
+                          value={form.draftQuestion}
+                          onChange={updateTextField("draftQuestion")}
+                          placeholder="请输入需要收集的信息"
+                          disabled={loading}
+                        />
+                        <button type="button" onClick={cancelQuestion} disabled={loading}>取消</button>
+                        <button type="button" onClick={confirmQuestion} disabled={loading}>确定</button>
+                      </div>
+                    ) : null}
+
+                    <button
+                      className="ktp-add-question"
+                      type="button"
+                      onClick={() => {
+                        onChange("draftQuestion", "");
+                        setAddingQuestion(true);
+                      }}
+                      disabled={loading || addingQuestion}
+                    >
+                      <Plus size={15} />
+                      <span>添加问题</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
 
           {error ? <div className="td-join-error">{error}</div> : null}
 
-          <div className="td-join-actions">
+          <div className="td-join-actions td-create-actions">
             <button className="td-join-cancel" type="button" onClick={onClose} disabled={loading}>取消</button>
-            <button className="td-join-submit" type="submit" disabled={loading || !form.name.trim() || !form.semester.trim()}>
+            <button className="td-join-submit" type="submit" disabled={loading || !canSubmit}>
               {loading ? "保存中..." : "保存"}
             </button>
           </div>

@@ -92,11 +92,13 @@ const wisdomCards: Card[] = [
   { icon: <GraduationCap />, title: "教学数据", detail: "以数据驱动课程改进，支撑个性化学习路径和质量评价。" },
 ];
 
+/** 获取展示产品 */
 const getVisibleProducts = (showAiFeatureCards: boolean): Product[] => {
   if (showAiFeatureCards) return products;
   return products.filter((item) => item.chip !== "AI");
 };
 
+/** 获取智慧卡片 */
 const getVisibleWisdomCards = (showAiFeatureCards: boolean): Card[] => {
   if (showAiFeatureCards) return wisdomCards;
   return wisdomCards.filter((item) => item.title !== "AI 智能体");
@@ -134,6 +136,7 @@ interface HomePageProps {
   showAiFeatureCards?: boolean;
 }
 
+/** 首页入口 */
 export default function HomePage({ showAiFeatureCards = true }: HomePageProps) {
   const authState = useVerifiedAuthState();
   const visibleProducts = React.useMemo(() => getVisibleProducts(showAiFeatureCards), [showAiFeatureCards]);
@@ -157,6 +160,7 @@ export default function HomePage({ showAiFeatureCards = true }: HomePageProps) {
   );
 }
 
+/** 解析登录状态 */
 function useVerifiedAuthState(): HomeAuthState {
   const [authState, setAuthState] = React.useState<HomeAuthState>(() =>
     api.getAuthToken() ? { status: "checking", user: null } : { status: "anonymous", user: null },
@@ -197,6 +201,7 @@ function useVerifiedAuthState(): HomeAuthState {
   return authState;
 }
 
+/** 顶部导航 */
 function Header({ authState }: { authState: HomeAuthState }) {
   return (
     <header className="portal-header">
@@ -226,18 +231,22 @@ function Header({ authState }: { authState: HomeAuthState }) {
   );
 }
 
+/** 获取课堂入口 */
 function getClassroomHash(user: api.User) {
   return user.role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
 }
 
+/** 课堂首页链接 */
 function getClassroomHref(user: api.User) {
   return getRouteHref(getClassroomHash(user));
 }
 
+/** 跳转课堂 */
 function goToClassroom(user: api.User) {
   navigateToHash(getClassroomHash(user));
 }
 
+/** 按权限跳转 */
 function handleAuthAwareRoute(authState: HomeAuthState, anonymousHash: string) {
   if (authState.status === "checking") return;
   if (authState.status === "authenticated") {
@@ -247,12 +256,14 @@ function handleAuthAwareRoute(authState: HomeAuthState, anonymousHash: string) {
   navigateToHash(anonymousHash);
 }
 
+/** 获取按钮文案 */
 function getAuthAwareLabel(authState: HomeAuthState, anonymousLabel: string) {
   if (authState.status === "checking") return "验证中...";
   if (authState.status === "authenticated") return "进入课堂";
   return anonymousLabel;
 }
 
+/** 认证感知按钮 */
 function AuthAwareButton({
   authState,
   anonymousLabel,
@@ -281,6 +292,7 @@ function AuthAwareButton({
   );
 }
 
+/** 背景装饰 */
 function BackgroundDecor() {
   return (
     <div className="bg-decoration" aria-hidden="true">
@@ -293,6 +305,7 @@ function BackgroundDecor() {
   );
 }
 
+/** 英雄区域 */
 function Hero({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="hero-section" id="top">
@@ -334,6 +347,7 @@ function Hero({ authState }: { authState: HomeAuthState }) {
   );
 }
 
+/** 章节头部 */
 function SectionHeader({ badge, title, desc, icon }: { badge: string; title: string; desc: string; icon: React.ReactNode }) {
   return (
     <div className="section-header">
@@ -344,6 +358,7 @@ function SectionHeader({ badge, title, desc, icon }: { badge: string; title: str
   );
 }
 
+/** 产品矩阵 */
 function Products({ products: homeProducts }: { products: Product[] }) {
   return (
     <section className="products-section" id="产品矩阵">
@@ -385,6 +400,7 @@ function Products({ products: homeProducts }: { products: Product[] }) {
   );
 }
 
+/** 混合教学区 */
 function Blend() {
   return (
     <section className="blend-section">
@@ -401,6 +417,7 @@ function Blend() {
   );
 }
 
+/** 智慧教学 */
 function Wisdom({ authState, wisdomCards }: { authState: HomeAuthState; wisdomCards: Card[] }) {
   return (
     <section className="wisdom-section">
@@ -431,6 +448,7 @@ function Wisdom({ authState, wisdomCards }: { authState: HomeAuthState; wisdomCa
   );
 }
 
+/** 功能卡片 */
 function FeatureCard({ item }: { item: Card }) {
   return (
     <article className="feature-card">
@@ -443,6 +461,7 @@ function FeatureCard({ item }: { item: Card }) {
   );
 }
 
+/** 机构方案 */
 function Mechanism({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="mechanism-section" id="解决方案">
@@ -475,6 +494,7 @@ function Mechanism({ authState }: { authState: HomeAuthState }) {
   );
 }
 
+/** 新闻列表 */
 function News() {
   return (
     <section className="news-section" id="帮助中心">
@@ -498,6 +518,7 @@ function News() {
   );
 }
 
+/** 行动召唤 */
 function CTA({ authState }: { authState: HomeAuthState }) {
   return (
     <section className="cta-section">
@@ -520,6 +541,7 @@ function CTA({ authState }: { authState: HomeAuthState }) {
   );
 }
 
+/** 页脚 */
 function Footer() {
   return (
     <footer className="portal-footer">

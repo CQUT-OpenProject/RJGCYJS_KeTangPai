@@ -20,6 +20,7 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
     private static final String HOMEWORK_SUBMISSIONS_TABLE = "homework_submissions";
     private static final String HOMEWORK_ATTACHMENTS_TABLE = "homework_attachments";
     private static final String HOMEWORK_CONTENT_ATTACHMENTS_TABLE = "homework_content_attachments";
+    private static final String TOPIC_COMMENTS_TABLE = "topic_comments";
 
     private final DataSource dataSource;
     private final DatabaseProperties databaseProperties;
@@ -36,6 +37,7 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
             ensureCourseMemberArchivedColumn();
             ensureCourseActivityHomeworkColumns();
             ensureHomeworkTables();
+            ensureTopicCommentTable();
             ensureGradeSourceColumn();
         }
     }
@@ -169,6 +171,33 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
                     "ALTER TABLE grades ADD COLUMN source_id VARCHAR(36) NULL COMMENT '成绩来源ID，如作业活动ID' AFTER type");
             addIndexIfMissing(connection, GRADES_TABLE, "idx_grades_source",
                     "CREATE INDEX idx_grades_source ON grades (course_id, type, source_id)");
+        }
+    }
+
+    private void ensureTopicCommentTable() throws SQLException {
+        try (Connection connection = openConnection()) {
+            if (tableExists(connection, TOPIC_COMMENTS_TABLE)) {
+                return;
+            }
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("""
+                        CREATE TABLE topic_comments (
+                          id VARCHAR(36) NOT NULL COMMENT '话题评论ID',
+                          course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+                          topic_id VARCHAR(36) NOT NULL COMMENT '话题活动ID',
+                          user_id VARCHAR(36) NOT NULL COMMENT '评论用户ID',
+                          user_name VARCHAR(50) NOT NULL COMMENT '评论用户姓名冗余',
+                          content TEXT NOT NULL COMMENT '评论内容',
+                          real_name TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否实名发表：0匿名，1实名',
+                          deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，1已删除',
+                          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                          updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                          PRIMARY KEY (id),
+                          KEY idx_topic_comments_topic (topic_id, created_at),
+                          KEY idx_topic_comments_course (course_id, topic_id)
+                        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='话题评论表'
+                        """);
+            }
         }
     }
 

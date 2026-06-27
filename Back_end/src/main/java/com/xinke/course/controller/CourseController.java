@@ -11,6 +11,7 @@ import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
 import com.xinke.course.dto.SortCoursesRequest;
+import com.xinke.course.dto.TopicCommentRequest;
 import com.xinke.course.dto.UpdateCourseRequest;
 import com.xinke.course.service.CourseService;
 import com.xinke.course.vo.ActivityVO;
@@ -21,6 +22,8 @@ import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
+import com.xinke.course.vo.TopicCommentVO;
+import com.xinke.course.vo.TopicDetailVO;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -296,6 +299,40 @@ public class CourseController {
             @Valid @RequestBody AddContentRequest request
     ) {
         return courseService.addContent(authorization, courseId, request);
+    }
+
+    /** 查询指定话题详情及评论。 */
+    @GetMapping("/{courseId}/topics/{topicId}")
+    @SaCheckLogin
+    public TopicDetailVO topicDetail(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String topicId
+    ) {
+        return courseService.getTopicDetail(authorization, courseId, topicId);
+    }
+
+    /** 查询指定话题评论。 */
+    @GetMapping("/{courseId}/topics/{topicId}/comments")
+    @SaCheckLogin
+    public List<TopicCommentVO> topicComments(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String topicId
+    ) {
+        return courseService.listTopicComments(authorization, courseId, topicId);
+    }
+
+    /** 当前课程成员发表话题评论。 */
+    @PostMapping("/{courseId}/topics/{topicId}/comments")
+    @SaCheckLogin
+    public TopicCommentVO addTopicComment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String topicId,
+            @Valid @RequestBody TopicCommentRequest request
+    ) {
+        return courseService.addTopicComment(authorization, courseId, topicId, request);
     }
 
     /** 查询指定课程的日历事件。 */

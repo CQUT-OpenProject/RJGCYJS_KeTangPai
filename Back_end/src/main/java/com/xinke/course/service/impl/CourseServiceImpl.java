@@ -19,6 +19,7 @@ import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
 import com.xinke.course.dto.SortCoursesRequest;
+import com.xinke.course.dto.TopicCommentRequest;
 import com.xinke.course.dto.UpdateCourseRequest;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseActivity;
@@ -26,12 +27,14 @@ import com.xinke.course.entity.CourseCalendarEvent;
 import com.xinke.course.entity.CourseChapter;
 import com.xinke.course.entity.CourseMember;
 import com.xinke.course.entity.CoursePackage;
+import com.xinke.course.entity.TopicComment;
 import com.xinke.course.mapper.CourseActivityMapper;
 import com.xinke.course.mapper.CourseCalendarEventMapper;
 import com.xinke.course.mapper.CourseChapterMapper;
 import com.xinke.course.mapper.CourseMapper;
 import com.xinke.course.mapper.CourseMemberMapper;
 import com.xinke.course.mapper.CoursePackageMapper;
+import com.xinke.course.mapper.TopicCommentMapper;
 import com.xinke.course.service.CourseService;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
@@ -41,6 +44,8 @@ import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
+import com.xinke.course.vo.TopicCommentVO;
+import com.xinke.course.vo.TopicDetailVO;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -62,6 +67,7 @@ public class CourseServiceImpl implements CourseService {
     private static final String ROLE_TEACHER = "teacher";
     private static final String ROLE_ASSISTANT = "assistant";
     private static final String ROLE_STUDENT = "student";
+    private static final String TYPE_TOPIC = "topic";
     private static final String JOIN_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String DISABLED_JOIN_CODE_PREFIX = "~";
 
@@ -73,6 +79,7 @@ public class CourseServiceImpl implements CourseService {
     private final CourseActivityMapper courseActivityMapper;
     private final CourseCalendarEventMapper courseCalendarEventMapper;
     private final CoursePackageMapper coursePackageMapper;
+    private final TopicCommentMapper topicCommentMapper;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public CourseServiceImpl(
@@ -83,7 +90,8 @@ public class CourseServiceImpl implements CourseService {
             CourseChapterMapper courseChapterMapper,
             CourseActivityMapper courseActivityMapper,
             CourseCalendarEventMapper courseCalendarEventMapper,
-            CoursePackageMapper coursePackageMapper
+            CoursePackageMapper coursePackageMapper,
+            TopicCommentMapper topicCommentMapper
     ) {
         this.authTokenService = authTokenService;
         this.userMapper = userMapper;
@@ -93,6 +101,7 @@ public class CourseServiceImpl implements CourseService {
         this.courseActivityMapper = courseActivityMapper;
         this.courseCalendarEventMapper = courseCalendarEventMapper;
         this.coursePackageMapper = coursePackageMapper;
+        this.topicCommentMapper = topicCommentMapper;
     }
 
     @Override
@@ -513,6 +522,59 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    public TopicDetailVO getTopicDetail(String authorization, String courseId, String topicId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        CourseActivity topic = resolveTopicActivity(course.getId(), topicId);
+        return new TopicDetailVO(
+                CourseDetailVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1),
+                ActivityVO.from(topic),
+                listTopicComments(authorization, course.getId(), topic.getId())
+        );
+    }
+
+    @Override
+    public List<TopicCommentVO> listTopicComments(String authorization, String courseId, String topicId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        CourseActivity topic = resolveTopicActivity(course.getId(), topicId);
+        return topicCommentMapper.selectList(new LambdaQueryWrapper<TopicComment>()
+                        .eq(TopicComment::getDeleted, 0)
+                        .eq(TopicComment::getCourseId, course.getId())
+                        .eq(TopicComment::getTopicId, topic.getId())
+                        .orderByAsc(TopicComment::getCreatedAt))
+                .stream()
+                .map(TopicCommentVO::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public TopicCommentVO addTopicComment(String authorization, String courseId, String topicId, TopicCommentRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireMember(course.getId(), authUser.getId());
+        CourseActivity topic = resolveTopicActivity(course.getId(), topicId);
+        User user = getUser(authUser.getId());
+        LocalDateTime now = DateTimeUtils.now();
+        TopicComment comment = new TopicComment();
+        comment.setId(IdUtils.uuid());
+        comment.setCourseId(course.getId());
+        comment.setTopicId(topic.getId());
+        comment.setUserId(user.getId());
+        comment.setUserName(user.getName());
+        comment.setContent(request.content());
+        comment.setRealName(Boolean.FALSE.equals(request.realName()) ? 0 : 1);
+        comment.setDeleted(0);
+        comment.setCreatedAt(now);
+        comment.setUpdatedAt(now);
+        topicCommentMapper.insert(comment);
+        return TopicCommentVO.from(comment);
+    }
+
+    @Override
     public List<CalendarEventVO> listCalendar(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -630,6 +692,19 @@ public class CourseServiceImpl implements CourseService {
             throw new BusinessException(ResponseCode.FORBIDDEN, "非课程成员");
         }
         return member;
+    }
+
+    private CourseActivity resolveTopicActivity(String courseId, String topicId) {
+        CourseActivity topic = courseActivityMapper.selectOne(new LambdaQueryWrapper<CourseActivity>()
+                .eq(CourseActivity::getDeleted, 0)
+                .eq(CourseActivity::getCourseId, courseId)
+                .eq(CourseActivity::getId, topicId)
+                .eq(CourseActivity::getType, TYPE_TOPIC)
+                .last("LIMIT 1"));
+        if (topic == null) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "话题不存在");
+        }
+        return topic;
     }
 
     private void requireTeacher(String courseId, String userId) {

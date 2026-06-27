@@ -94,7 +94,7 @@ CREATE TABLE course_activities (
   course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
   chapter_id VARCHAR(36) NULL COMMENT '章节ID',
   title VARCHAR(120) NOT NULL COMMENT '活动标题',
-  type VARCHAR(30) NOT NULL COMMENT '活动类型：courseware、homework、material、interaction',
+  type VARCHAR(30) NOT NULL COMMENT '活动类型：courseware、homework、material、interaction、topic',
   content TEXT NULL COMMENT '活动内容',
   deadline DATETIME NULL COMMENT '作业截止时间',
   assignment_type VARCHAR(40) NULL COMMENT '作业类型：个人作业、小组作业等',
@@ -172,6 +172,25 @@ CREATE TABLE homework_content_attachments (
   CONSTRAINT fk_homework_content_attachments_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_homework_content_attachments_homework FOREIGN KEY (homework_id) REFERENCES course_activities(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='教师作业内容附件表';
+
+CREATE TABLE topic_comments (
+  id VARCHAR(36) NOT NULL COMMENT '话题评论ID',
+  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+  topic_id VARCHAR(36) NOT NULL COMMENT '话题活动ID',
+  user_id VARCHAR(36) NOT NULL COMMENT '评论用户ID',
+  user_name VARCHAR(50) NOT NULL COMMENT '评论用户姓名冗余',
+  content TEXT NOT NULL COMMENT '评论内容',
+  real_name TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否实名发表：0匿名，1实名',
+  deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，1已删除',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  KEY idx_topic_comments_topic (topic_id, created_at),
+  KEY idx_topic_comments_course (course_id, topic_id),
+  CONSTRAINT fk_topic_comments_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_topic_comments_topic FOREIGN KEY (topic_id) REFERENCES course_activities(id) ON DELETE CASCADE,
+  CONSTRAINT fk_topic_comments_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='话题评论表';
 
 CREATE TABLE course_calendar_events (
   id VARCHAR(36) NOT NULL COMMENT '日历事件ID',

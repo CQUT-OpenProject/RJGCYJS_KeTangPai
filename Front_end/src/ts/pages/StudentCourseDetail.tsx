@@ -25,9 +25,9 @@ const teachingTabs: TeachingTab[] = ["目录", "互动课件", "作业", "测试
 export default function StudentCourseDetail({ showAiAssistant = true }: StudentCourseDetailProps) {
   // 课程路由参数
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
-  const courseKey = decodeURIComponent(hash.replace("#/course/", ""));
+  const courseKey = getStudentCourseKey(hash);
   const [activeTab, setActiveTab] = React.useState("课程学习");
-  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>("目录");
+  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>(() => getInitialTeachingTab(hash));
   const [contentMode, setContentMode] = React.useState<ContentMode>("目录");
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
   const [members, setMembers] = React.useState<api.Member[]>([]);
@@ -349,18 +349,20 @@ function TeachingContent({
 // 活动内容卡片
 function ActivityRow({ activity, courseId, compact = false }: { activity: api.Activity; courseId: string; compact?: boolean }) {
   const homeworkHref = activity.type === "homework" ? buildStudentHomeworkHref(courseId, activity.id) : "";
+  const topicHref = activity.type === "topic" ? buildTopicHref(courseId, activity.id) : "";
+  const targetHref = homeworkHref || topicHref;
   const openHomework = () => {
-    if (homeworkHref) window.location.href = homeworkHref;
+    if (targetHref) window.location.href = targetHref;
   };
 
   return (
     <article
-      className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "") + (homeworkHref ? " student-homework-link-row" : "")}
-      role={homeworkHref ? "link" : undefined}
-      tabIndex={homeworkHref ? 0 : undefined}
+      className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "") + (targetHref ? " student-homework-link-row" : "")}
+      role={targetHref ? "link" : undefined}
+      tabIndex={targetHref ? 0 : undefined}
       onClick={openHomework}
       onKeyDown={(event) => {
-        if (!homeworkHref) return;
+        if (!targetHref) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           openHomework();
@@ -372,10 +374,10 @@ function ActivityRow({ activity, courseId, compact = false }: { activity: api.Ac
       </div>
       <div className="teacher-course-card-copy">
         <div className="teacher-course-activity-title">
-          {homeworkHref ? (
+          {targetHref ? (
             <a
               className="student-homework-title-link"
-              href={homeworkHref}
+              href={targetHref}
               onClick={(event) => event.stopPropagation()}
             >
               {activity.title}
@@ -405,6 +407,15 @@ function buildStudentHomeworkHref(courseId: string, homeworkId: string) {
   return `/#/homework?${params.toString()}`;
 }
 
+function buildTopicHref(courseId: string, topicId: string) {
+  const params = new URLSearchParams({
+    courseid: courseId,
+    courserole: "0",
+    topicId,
+  });
+  return `/#/topic?${params.toString()}`;
+}
+
 // 空模块提示
 function ModulePlaceholder({ title }: { title: string }) {
   return (
@@ -422,6 +433,7 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
     "互动课件": "courseware",
     "作业": "homework",
     "资料": "material",
+    "话题": "topic",
     "互动答题": "interaction",
   };
   const type = typeMap[tab];
@@ -441,8 +453,30 @@ function getActivityTypeLabel(type: api.Activity["type"]) {
     homework: "作业",
     material: "资料",
     interaction: "互动答题",
+    topic: "话题",
   };
   return labels[type] || type;
+}
+
+function getStudentCourseKey(routeHash: string) {
+  if (routeHash.startsWith("#/course/")) {
+    return decodeURIComponent(routeHash.replace("#/course/", "").split("?")[0]);
+  }
+  if (routeHash.startsWith("#/main/classDetail")) {
+    const queryIndex = routeHash.indexOf("?");
+    if (queryIndex < 0) return "";
+    const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+    return params.get("courseid") || params.get("courseId") || "";
+  }
+  return "";
+}
+
+function getInitialTeachingTab(routeHash: string): TeachingTab {
+  if (!routeHash.startsWith("#/main/classDetail")) return "目录";
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "目录";
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("submodulename") === "5" || params.get("modulename") === "Topic" ? "话题" : "目录";
 }
 
 // 日期时间格式

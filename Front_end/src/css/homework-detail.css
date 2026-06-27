@@ -1093,6 +1093,52 @@
   font-size: clamp(0.85rem, 0.43vw, 1rem);
 }
 
+.topic-type-mark div {
+  background: linear-gradient(135deg, #24c0d6, #4285f4);
+}
+
+.topic-comment-list {
+  display: grid;
+  gap: clamp(0.8rem, 1.1vh, 1.25rem);
+  margin: clamp(1rem, 1.5vh, 1.75rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic-comment-list li {
+  display: grid;
+  grid-template-columns: clamp(2.4rem, 2.35vw, 3rem) minmax(0, 1fr);
+  gap: clamp(0.75rem, 0.9%, 1.25rem);
+  padding-block: 0.75rem;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.topic-comment-list img {
+  width: clamp(2.4rem, 2.35vw, 3rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #eef3ff;
+}
+
+.topic-comment-list strong {
+  color: #202124;
+  font-size: clamp(0.9rem, 0.45vw, 1rem);
+}
+
+.topic-comment-list p {
+  margin: 0.35rem 0;
+  color: #202124;
+  font-size: clamp(0.92rem, 0.45vw, 1rem);
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.topic-comment-list span {
+  color: #909399;
+  font-size: clamp(0.76rem, 0.38vw, 0.86rem);
+}
+
 .student-homework-submit-content {
   padding-block-start: clamp(1.05rem, 1.85vh, 2rem);
 }

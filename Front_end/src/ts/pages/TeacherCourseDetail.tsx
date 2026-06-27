@@ -9,16 +9,23 @@ import {
   Eye,
   FileText,
   HelpCircle,
+  Image,
+  Link,
   ListTree,
+  MoreHorizontal,
+  Paperclip,
   PenLine,
   Plus,
   Presentation,
+  Sigma,
   Settings,
   Share2,
   Sparkles,
+  Table2,
   Trophy,
   UsersRound,
   Video,
+  X,
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
@@ -47,7 +54,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseKey = getTeacherCourseKey(hash);
   const [activeTab, setActiveTab] = React.useState("课程教学");
-  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>("目录");
+  const [teachingTab, setTeachingTab] = React.useState<TeachingTab>(() => getInitialTeachingTab(hash));
   const [contentMode, setContentMode] = React.useState<ContentMode>("目录");
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
   const [members, setMembers] = React.useState<api.Member[]>([]);
@@ -59,6 +66,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const [contentError, setContentError] = React.useState("");
   const [contentNotice, setContentNotice] = React.useState("");
   const [chapterMenuOpen, setChapterMenuOpen] = React.useState(false);
+  const [topicDialogOpen, setTopicDialogOpen] = React.useState(false);
 
   // 加载课程章节活动
   // 加载课程内容
@@ -232,6 +240,10 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
 
   // 新增课程内容
   const addContent = () => {
+    if (teachingTab === "话题") {
+      setTopicDialogOpen(true);
+      return;
+    }
     const title = window.prompt("请输入内容标题", "课程内容");
     const normalizedTitle = title?.trim();
     if (!normalizedTitle) return;
@@ -366,7 +378,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                     </div>
                     <button className="teacher-course-toolbar-btn success" type="button" onClick={addContent}>
                       <Plus size={15} />
-                      <span>添加内容</span>
+                      <span>{teachingTab === "话题" ? "添加话题" : "添加内容"}</span>
                     </button>
                   </div>
                 </div>
@@ -393,6 +405,23 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 onNotice={showContentNotice}
                 onContentChanged={() => loadCourseContent(course.id)}
               />
+              {topicDialogOpen ? (
+                <CreateTopicDialog
+                  onClose={() => setTopicDialogOpen(false)}
+                  onSubmit={async (payload) => {
+                    await api.addContent(course.id, {
+                      chapterId: "",
+                      title: payload.title,
+                      type: "topic",
+                      content: payload.content,
+                    });
+                    setTopicDialogOpen(false);
+                    setContentNotice("话题已发布");
+                    await loadCourseContent(course.id);
+                  }}
+                  onNotice={showContentNotice}
+                />
+              ) : null}
             </>
           ) : (
             <ModulePlaceholder title={activeTab} />
@@ -512,6 +541,16 @@ function TeachingContent({
       />
     );
   }
+  if (activeTab === "话题") {
+    return (
+      <TopicListPanel
+        role={role}
+        courseId={course.id}
+        topics={activities}
+        onNotice={onNotice}
+      />
+    );
+  }
   if (contentMode === "教学计划") {
     return (
       <section className="teacher-course-plan">
@@ -616,6 +655,164 @@ function ActivityRow({ activity, compact = false }: { activity: api.Activity; co
   );
 }
 
+function TopicListPanel({
+  role,
+  courseId,
+  topics,
+  onNotice,
+}: {
+  role: "teacher" | "student";
+  courseId: string;
+  topics: api.Activity[];
+  onNotice: (message: string) => void;
+}) {
+  const [openMenuId, setOpenMenuId] = React.useState("");
+
+  if (topics.length === 0) {
+    return (
+      <section className="ktp-topic-panel">
+        <div className="teacher-course-empty-state">暂无数据</div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="ktp-topic-panel" aria-label="话题列表">
+      <ul className="ktp-topic-list">
+        {topics.map((topic) => (
+          <li key={topic.id} className="ktp-topic-item">
+            <a className="ktp-topic-kind" href={buildTopicHref(courseId, topic.id)}>
+              <FileText size={24} />
+              <span>话题</span>
+            </a>
+            <div className="ktp-topic-info">
+              <a href={buildTopicHref(courseId, topic.id)}>{topic.title}</a>
+              <span>未参与</span>
+            </div>
+            {role === "teacher" ? (
+              <div className="ktp-topic-more">
+                <button type="button" onClick={() => setOpenMenuId(openMenuId === topic.id ? "" : topic.id)}>
+                  <MoreHorizontal size={18} />
+                  <span>更多</span>
+                </button>
+                {openMenuId === topic.id ? (
+                  <div className="ktp-topic-menu" role="menu">
+                    <button type="button" role="menuitem" onClick={() => onNotice("删除功能暂未开放")}>
+                      删除
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function CreateTopicDialog({
+  onClose,
+  onSubmit,
+  onNotice,
+}: {
+  onClose: () => void;
+  onSubmit: (payload: { title: string; content: string }) => Promise<void>;
+  onNotice: (message: string) => void;
+}) {
+  const [title, setTitle] = React.useState("");
+  const [content, setContent] = React.useState("");
+  const [openTool, setOpenTool] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const submit = async () => {
+    const normalizedTitle = title.trim();
+    if (!normalizedTitle) {
+      onNotice("请输入话题标题");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onSubmit({ title: normalizedTitle, content: content.trim() });
+    } catch (error) {
+      onNotice(getErrorMessage(error, "话题发布失败"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="ktp-topic-modal-overlay" role="presentation">
+      <div className="ktp-topic-modal" role="dialog" aria-modal="true" aria-label="添加话题">
+        <header>
+          <h3>添加话题</h3>
+          <button type="button" aria-label="关闭" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+        <div className="ktp-topic-modal-body">
+          <label className="ktp-topic-title-field">
+            <span><em>*</em>话题标题</span>
+            <input
+              value={title}
+              maxLength={75}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="请输入话题标题"
+            />
+            <strong>{title.length}/75</strong>
+          </label>
+          <div className="ktp-topic-editor">
+            <div className="ktp-topic-editor-toolbar" aria-label="话题编辑器工具栏">
+              <button type="button" onClick={() => setContent("")}>清除格式</button>
+              <button type="button" onClick={() => setOpenTool(openTool === "textColor" ? "" : "textColor")}>文字颜色</button>
+              <button type="button" onClick={() => setOpenTool(openTool === "bgColor" ? "" : "bgColor")}>背景色</button>
+              <button type="button"><strong>B</strong></button>
+              <button type="button"><em>I</em></button>
+              <button type="button"><u>U</u></button>
+              <button type="button" onClick={() => setOpenTool(openTool === "link" ? "" : "link")}><Link size={15} /></button>
+              <button type="button" onClick={() => setOpenTool(openTool === "table" ? "" : "table")}><Table2 size={15} /></button>
+              <button type="button" onClick={() => setOpenTool(openTool === "image" ? "" : "image")}><Image size={15} /></button>
+              <button type="button" onClick={() => setOpenTool(openTool === "file" ? "" : "file")}><Paperclip size={15} />附件</button>
+              <button type="button" onClick={() => setOpenTool(openTool === "formula" ? "" : "formula")}><Sigma size={15} />公式</button>
+            </div>
+            {openTool ? <TopicToolPopover tool={openTool} /> : null}
+            <textarea
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              placeholder="编辑话题内容"
+            />
+          </div>
+        </div>
+        <footer>
+          <button type="button" onClick={onClose}>取消</button>
+          <button type="button" className="primary" onClick={submit} disabled={submitting}>
+            {submitting ? "发布中..." : "确定"}
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function TopicToolPopover({ tool }: { tool: string }) {
+  if (tool === "table") {
+    return <div className="ktp-topic-tool-popover">表格<br />单元格<br />行<br />列<br />表格属性<br />删除表格</div>;
+  }
+  if (tool === "link") {
+    return <div className="ktp-topic-tool-popover wide">插入/编辑链接<br /><input placeholder="地址" /><input placeholder="显示文字" /><button type="button">保存</button></div>;
+  }
+  if (tool === "formula") {
+    return <div className="ktp-topic-tool-popover formula">数学公式编辑器<br />基础　希腊字母　函数　模板<br />+ − × ÷ ± ∓ · ∗ = ≠ ≈ ≤ ≥<br /><textarea defaultValue="x=(-b±√(b²-4ac))/(2a)" /><button type="button">插入公式</button></div>;
+  }
+  if (tool === "file") {
+    return <div className="ktp-topic-tool-popover">上传附件<br />从资料库选择<br />从云盘选择</div>;
+  }
+  if (tool === "image") {
+    return <div className="ktp-topic-tool-popover">插入/编辑图片<br />图片地址<br />上传图片</div>;
+  }
+  return <div className="ktp-topic-tool-popover color-grid">{["#202124", "#4285f4", "#34a853", "#fbbc04", "#ea4335", "#ffffff"].map((color) => <i key={color} style={{ background: color }} />)}</div>;
+}
+
 // 模块占位内容
 function ModulePlaceholder({ title }: { title: string }) {
   return (
@@ -633,6 +830,7 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
     "互动课件": "courseware",
     "作业": "homework",
     "资料": "material",
+    "话题": "topic",
     "互动答题": "interaction",
   };
   const type = typeMap[tab];
@@ -652,8 +850,18 @@ function getActivityTypeLabel(type: api.Activity["type"]) {
     homework: "作业",
     material: "资料",
     interaction: "互动答题",
+    topic: "话题",
   };
   return labels[type] || type;
+}
+
+function buildTopicHref(courseId: string, topicId: string) {
+  const params = new URLSearchParams({
+    courseid: courseId,
+    courserole: "0",
+    topicId,
+  });
+  return `/#/topic?${params.toString()}`;
 }
 
 // 格式化时间
@@ -685,6 +893,14 @@ function getTeacherCourseKey(routeHash: string) {
   }
 
   return "";
+}
+
+function getInitialTeachingTab(routeHash: string): TeachingTab {
+  if (!routeHash.startsWith("#/main/classDetail")) return "目录";
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "目录";
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("submodulename") === "5" || params.get("modulename") === "Topic" ? "话题" : "目录";
 }
 
 // 成员页官方风格地址

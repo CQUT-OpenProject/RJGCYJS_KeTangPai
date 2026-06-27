@@ -4214,6 +4214,336 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   width: 34px;
   height: 34px;
 }
+.ktp-topic-panel {
+  margin-top: 10px;
+}
+
+.ktp-topic-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ktp-topic-item {
+  min-height: 122px;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  padding: 16px 18px 14px;
+  border: 1px solid #e7ebf0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ktp-topic-kind {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  color: #3c4043;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.ktp-topic-kind svg {
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  border-radius: 14px;
+  background: #e9f7ff;
+  color: #4285f4;
+}
+
+.ktp-topic-info {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.ktp-topic-info a {
+  color: #212121;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.7;
+  text-decoration: none;
+}
+
+.ktp-topic-info a:hover {
+  color: #4285f4;
+}
+
+.ktp-topic-info span {
+  width: fit-content;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid #e9e9eb;
+  border-radius: 4px;
+  background: #f4f4f5;
+  color: #909399;
+  font-size: 12px;
+}
+
+.ktp-topic-more {
+  position: relative;
+  min-width: 86px;
+}
+
+.ktp-topic-more > button {
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #202124;
+  font-size: 12px;
+}
+
+.ktp-topic-menu {
+  position: absolute;
+  top: 58px;
+  right: 0;
+  z-index: 20;
+  min-width: 64px;
+  padding: 6px 0;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+.ktp-topic-menu button {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 17px;
+  border: 0;
+  background: transparent;
+  color: #606266;
+  font-size: 14px;
+  text-align: left;
+}
+
+.ktp-topic-menu button:hover {
+  background: #ecf3fe;
+  color: #4285f4;
+}
+
+.ktp-topic-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: start center;
+  padding-top: 6vh;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.ktp-topic-modal {
+  width: min(810px, calc(100vw - 32px));
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  color: #202124;
+}
+
+.ktp-topic-modal > header,
+.ktp-topic-modal > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+
+.ktp-topic-modal > header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ktp-topic-modal > header button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #606266;
+}
+
+.ktp-topic-modal-body {
+  display: grid;
+  gap: 16px;
+  overflow: auto;
+  padding: 0 20px 18px;
+}
+
+.ktp-topic-title-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.ktp-topic-title-field em {
+  color: #f56c6c;
+  font-style: normal;
+}
+
+.ktp-topic-title-field input {
+  height: 32px;
+  padding: 0 46px 0 15px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  color: #202124;
+  font-size: 13px;
+  outline: none;
+}
+
+.ktp-topic-title-field input:focus {
+  border-color: #4285f4;
+}
+
+.ktp-topic-title-field strong {
+  position: absolute;
+  right: 10px;
+  color: #909399;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ktp-topic-editor {
+  position: relative;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.ktp-topic-editor-toolbar {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px;
+  border-bottom: 1px solid #dadce0;
+}
+
+.ktp-topic-editor-toolbar button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #222f3e;
+  font-size: 13px;
+}
+
+.ktp-topic-editor-toolbar button:hover {
+  background: #f2f4f5;
+}
+
+.ktp-topic-editor textarea {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  padding: 14px;
+  border: 0;
+  color: #202124;
+  font-size: 14px;
+  line-height: 1.7;
+  outline: none;
+}
+
+.ktp-topic-tool-popover {
+  position: absolute;
+  top: 47px;
+  left: 150px;
+  z-index: 10;
+  min-width: 112px;
+  padding: 10px 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  color: #606266;
+  font-size: 13px;
+  line-height: 2;
+}
+
+.ktp-topic-tool-popover.wide,
+.ktp-topic-tool-popover.formula {
+  left: 210px;
+  width: min(430px, calc(100% - 240px));
+}
+
+.ktp-topic-tool-popover input,
+.ktp-topic-tool-popover textarea {
+  width: 100%;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+}
+
+.ktp-topic-tool-popover button {
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #4285f4;
+  color: #fff;
+}
+
+.ktp-topic-tool-popover.color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
+  gap: 8px;
+  line-height: 1;
+}
+
+.ktp-topic-tool-popover.color-grid i {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #dadce0;
+  border-radius: 3px;
+}
+
+.ktp-topic-modal > footer {
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #ebeef5;
+}
+
+.ktp-topic-modal > footer button {
+  min-height: 36px;
+  padding: 0 20px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #fff;
+  color: #606266;
+}
+
+.ktp-topic-modal > footer button.primary {
+  border-color: #4285f4;
+  background: #4285f4;
+  color: #fff;
+}
+
 .teacher-course-empty-state {
   min-height: 160px;
   display: grid;

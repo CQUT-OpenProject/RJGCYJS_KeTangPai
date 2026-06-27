@@ -59,7 +59,7 @@ export interface Activity {
   courseId: string;
   chapterId?: string | null;
   title: string;
-  type: "courseware" | "homework" | "material" | "interaction";
+  type: "courseware" | "homework" | "material" | "interaction" | "topic";
   content: string;
   order: number;
   createdAt: string;
@@ -134,6 +134,21 @@ export interface HomeworkDetail {
   submissions: HomeworkSubmission[];
   mySubmission?: HomeworkSubmission | null;
   assignmentAttachments?: HomeworkAttachment[];
+}
+
+export interface TopicComment {
+  id: string;
+  userId: string;
+  userName: string;
+  content: string;
+  realName: boolean;
+  createdAt: string;
+}
+
+export interface TopicDetail {
+  course: CourseDetail;
+  activity: Activity;
+  comments: TopicComment[];
 }
 
 export interface Chapter {
@@ -323,6 +338,11 @@ export interface ReviewHomeworkParams {
   score: number;
   totalScore?: number;
   feedback?: string;
+}
+
+export interface AddTopicCommentParams {
+  content: string;
+  realName?: boolean;
 }
 
 // ===================== 请求工具 =====================
@@ -853,6 +873,21 @@ export async function reviewHomeworkSubmission(
 
 export async function getHomeworkAttachmentBlob(path: string): Promise<Blob> {
   return requestBlob(path);
+}
+
+export async function getTopicDetail(courseId: string, topicId: string): Promise<ApiResponse<TopicDetail>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/topics/${encodeURIComponent(topicId)}`);
+}
+
+export async function getTopicComments(courseId: string, topicId: string): Promise<ApiResponse<TopicComment[]>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/topics/${encodeURIComponent(topicId)}/comments`);
+}
+
+export async function addTopicComment(courseId: string, topicId: string, params: AddTopicCommentParams): Promise<ApiResponse<TopicComment>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/topics/${encodeURIComponent(topicId)}/comments`, {
+    method: "POST",
+    body: createJsonBody(params),
+  });
 }
 
 // 查询课程章节

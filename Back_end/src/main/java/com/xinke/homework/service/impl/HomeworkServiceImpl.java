@@ -285,13 +285,14 @@ public class HomeworkServiceImpl implements HomeworkService {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "学生尚未确认提交");
         }
 
+        BigDecimal score = request.score();
         BigDecimal totalScore = request.totalScore() == null ? homeworkTotalScore(activity) : request.totalScore();
-        if (request.score().compareTo(totalScore) > 0) {
+        if (score != null && score.compareTo(totalScore) > 0) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "分数不能超过满分");
         }
         LocalDateTime now = DateTimeUtils.now();
         submission.setStatus(STATUS_REVIEWED);
-        submission.setScore(request.score());
+        submission.setScore(score);
         submission.setTotalScore(totalScore);
         submission.setFeedback(request.feedback());
         submission.setReviewedBy(authUser.getId());
@@ -299,7 +300,11 @@ public class HomeworkServiceImpl implements HomeworkService {
         submission.setReviewCount(submission.getReviewCount() == null ? 1 : submission.getReviewCount() + 1);
         submission.setUpdatedAt(now);
         homeworkSubmissionMapper.updateById(submission);
-        upsertGrade(course.getId(), activity.getId(), submission, now);
+        if (score == null) {
+            deleteGrade(course.getId(), activity.getId(), submission.getStudentId());
+        } else {
+            upsertGrade(course.getId(), activity.getId(), submission, now);
+        }
         return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
     }
 

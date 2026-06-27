@@ -13,10 +13,10 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import ArchivedCoursesDialog, { type ArchiveCourseTab } from "../components/ArchivedCoursesDialog";
 import CourseEmptyState from "../components/CourseEmptyState";
 
 type StudentCourseTab = "learn" | "assist";
-type StudentCourseView = "active" | "archived";
 type CourseCardScope = "pinned" | "list";
 type StudentMenuState = { courseId: string; scope: CourseCardScope } | null;
 type StudentCourseAction = "退课" | "归档";
@@ -26,11 +26,14 @@ interface StudentDashboardProps {
 }
 
 const studentCourseActions: StudentCourseAction[] = ["退课", "归档"];
+const studentArchiveTabs: ArchiveCourseTab[] = [
+  { key: "learn", label: "我学的" },
+  { key: "assist", label: "我协助的" },
+];
 
 /** 学生首页 */
 export default function StudentDashboard({ showAiAssistant = true }: StudentDashboardProps) {
   const [activeTab, setActiveTab] = React.useState<StudentCourseTab>("learn");
-  const [courseView, setCourseView] = React.useState<StudentCourseView>("active");
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [courses, setCourses] = React.useState<api.Course[]>([]);
@@ -41,6 +44,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const [joinLoading, setJoinLoading] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<StudentMenuState>(null);
+  const [archiveOpen, setArchiveOpen] = React.useState(false);
 
   const railItems = [
     { icon: <FileText size={18} />, label: "待办" },
@@ -54,11 +58,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   React.useEffect(() => {
     let active = true;
 
-    const courseLoader = courseView === "archived"
-      ? api.getArchivedCourses
-      : activeTab === "learn"
-        ? api.getLearningCourses
-        : api.getAssistingCourses;
+    const courseLoader = activeTab === "learn" ? api.getLearningCourses : api.getAssistingCourses;
 
     setLoading(true);
     setError("");
@@ -81,14 +81,14 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     return () => {
       active = false;
     };
-  }, [activeTab, courseView]);
+  }, [activeTab]);
 
   const searchValue = search.trim().toLowerCase();
   const visibleCourses = courses.filter((course) => course.name.toLowerCase().includes(searchValue));
-  const isArchivedView = courseView === "archived";
+  const isArchivedView = false;
   const pinnedCourses = React.useMemo(
-    () => isArchivedView ? [] : visibleCourses.filter((course) => course.isPinned),
-    [isArchivedView, visibleCourses],
+    () => visibleCourses.filter((course) => course.isPinned),
+    [visibleCourses],
   );
   const semesterGroups: Record<string, api.Course[]> = {};
   for (const course of visibleCourses) {
@@ -96,7 +96,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     semesterGroups[course.semester].push(course);
   }
   const semesterNames = Object.keys(semesterGroups);
-  const searchPlaceholder = isArchivedView ? "搜索归档课程" : activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
+  const searchPlaceholder = activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
 
   /** 打开加入弹窗 */
   const openJoinDialog = () => {
@@ -147,7 +147,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
       setError("");
       setLoading(false);
       setActiveTab("learn");
-      setCourseView("active");
       setSearch("");
       setJoinOpen(false);
       setJoinCode("");
@@ -266,19 +265,18 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
           ) : null}
 
           <div className="td-home-tabs">
-            <button className={"td-tab-btn" + (activeTab === "learn" && !isArchivedView ? " active" : "")} onClick={() => { setActiveTab("learn"); setCourseView("active"); }}>我学的</button>
-            <button className={"td-tab-btn" + (activeTab === "assist" && !isArchivedView ? " active" : "")} onClick={() => { setActiveTab("assist"); setCourseView("active"); }}>我协助的</button>
+            <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => setActiveTab("learn")}>我学的</button>
+            <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => setActiveTab("assist")}>我协助的</button>
             <div className="td-home-tabs-actions">
               <button
-                className={"td-home-archive-btn" + (isArchivedView ? " active" : "")}
+                className="td-home-archive-btn"
                 type="button"
                 onClick={() => {
-                  setCourseView(isArchivedView ? "active" : "archived");
-                  setSearch("");
+                  setArchiveOpen(true);
                   setError("");
                 }}
               >
-                {isArchivedView ? "返回列表" : "归档管理"}
+                归档管理
               </button>
               <label className="td-home-search">
                 <Search size={16} />
@@ -374,8 +372,16 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
         </aside>
       </div>
       {showAiAssistant ? (
-        <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, courses: courses.map((course) => course.name) }} />
+        <AiAssistant pageType="student-dashboard" pageData={{ activeTab, search, archiveOpen, courses: courses.map((course) => course.name) }} />
       ) : null}
+      <ArchivedCoursesDialog
+        open={archiveOpen}
+        tabs={studentArchiveTabs}
+        initialTab="learn"
+        fallbackTab="learn"
+        onClose={() => setArchiveOpen(false)}
+        onRestore={(course) => api.restoreCourse(course.id).then(() => undefined)}
+      />
       {joinOpen ? (
         <JoinCourseDialog
           joinCode={joinCode}

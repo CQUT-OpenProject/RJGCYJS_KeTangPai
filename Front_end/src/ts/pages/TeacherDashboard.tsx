@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import ArchivedCoursesDialog, { type ArchiveCourseTab } from "../components/ArchivedCoursesDialog";
 import CourseEmptyState from "../components/CourseEmptyState";
 import { getErrorMessage } from "../utils/authForms";
 
@@ -20,7 +21,6 @@ interface TeacherDashboardProps {
 }
 
 type TeacherCourseTab = "teach" | "assist" | "learn";
-type TeacherCourseView = "active" | "archived";
 type CourseCardScope = "pinned" | "list";
 type TeacherCourseMenuState =
   | { type: "code"; courseId: string; scope: CourseCardScope }
@@ -68,13 +68,17 @@ const courseSettingsActions: CourseSettingsAction[] = [
   "复制到教研室",
   "转让",
 ];
+const teacherArchiveTabs: ArchiveCourseTab[] = [
+  { key: "teach", label: "我教的" },
+  { key: "learn", label: "我学的" },
+  { key: "assist", label: "我协助的" },
+];
 
 /** 教师首页 */
 export default function TeacherDashboard({
   showAiAssistant = true,
 }: TeacherDashboardProps) {
   const [activeTab, setActiveTab] = React.useState<TeacherCourseTab>("teach");
-  const [courseView, setCourseView] = React.useState<TeacherCourseView>("active");
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [teacherCourses, setTeacherCourses] = React.useState<api.Course[]>([]);
@@ -94,6 +98,7 @@ export default function TeacherDashboard({
   const [joinCode, setJoinCode] = React.useState("");
   const [joinLoading, setJoinLoading] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
+  const [archiveOpen, setArchiveOpen] = React.useState(false);
   const railItems = [
     { icon: <FileText size={18} />, label: "待办" },
     { icon: <MessageCircle size={18} />, label: "私信" },
@@ -102,10 +107,10 @@ export default function TeacherDashboard({
     { icon: <Boxes size={18} />, label: "公众号" },
     { icon: <PenLine size={18} />, label: "反馈" },
   ];
-  const isArchivedView = courseView === "archived";
+  const isArchivedView = false;
   const pinnedCourses = React.useMemo(
-    () => isArchivedView ? [] : teacherCourses.filter((course) => course.isPinned),
-    [isArchivedView, teacherCourses],
+    () => teacherCourses.filter((course) => course.isPinned),
+    [teacherCourses],
   );
   const semesterGroups = React.useMemo(() => {
     return teacherCourses.reduce<Record<string, api.Course[]>>((groups, course) => {
@@ -116,18 +121,16 @@ export default function TeacherDashboard({
     }, {});
   }, [teacherCourses]);
   const hasTeacherCourses = teacherCourses.length > 0;
-  const searchPlaceholder = isArchivedView ? "搜索已归档课程" : "搜索我教的课程";
+  const searchPlaceholder = "搜索我教的课程";
 
   React.useEffect(() => {
     if (activeTab !== "teach") return;
 
     let active = true;
     const timer = window.setTimeout(() => {
-      const courseLoader = isArchivedView ? api.getArchivedCourses : api.getTeachingCourses;
-
       setLoadingCourses(true);
       setCourseError("");
-      courseLoader({ page: 1, pageSize: 100, search: search.trim() })
+      api.getTeachingCourses({ page: 1, pageSize: 100, search: search.trim() })
         .then((res) => {
           if (!active) return;
           setTeacherCourses(res.data.list || []);
@@ -146,7 +149,7 @@ export default function TeacherDashboard({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [activeTab, search, isArchivedView]);
+  }, [activeTab, search]);
 
   /** 更新课程列表 */
   const updateCourseInList = (updatedCourse: api.Course) => {
@@ -279,7 +282,6 @@ export default function TeacherDashboard({
         semester,
         type: "teacher",
       });
-      setCourseView("active");
       setSearch("");
       setCourseError("");
       setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]);
@@ -429,7 +431,6 @@ export default function TeacherDashboard({
       if (!confirmed) return;
       api.copyCourse(course.id)
         .then((res) => {
-          setCourseView("active");
           setSearch("");
           setCourseError("");
           addCourseToList(res.data);
@@ -495,21 +496,19 @@ export default function TeacherDashboard({
           ) : null}
 
           <div className="td-home-tabs">
-            <button className={"td-tab-btn" + (activeTab === "teach" ? " active" : "")} onClick={() => { setActiveTab("teach"); setCourseView("active"); }}>我教的</button>
-            <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => { setActiveTab("assist"); setCourseView("active"); }}>我协助的</button>
-            <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => { setActiveTab("learn"); setCourseView("active"); }}>我学的</button>
+            <button className={"td-tab-btn" + (activeTab === "teach" ? " active" : "")} onClick={() => setActiveTab("teach")}>我教的</button>
+            <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => setActiveTab("assist")}>我协助的</button>
+            <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => setActiveTab("learn")}>我学的</button>
             <div className="td-home-tabs-actions">
               <button
-                className={"td-home-archive-btn" + (isArchivedView ? " active" : "")}
+                className="td-home-archive-btn"
                 type="button"
                 onClick={() => {
-                  setActiveTab("teach");
-                  setCourseView(isArchivedView ? "active" : "archived");
-                  setSearch("");
+                  setArchiveOpen(true);
                   setCourseError("");
                 }}
               >
-                {isArchivedView ? "返回我教的" : "归档管理"}
+                归档管理
               </button>
               <label className="td-home-search">
                 <Search size={16} />
@@ -613,8 +612,16 @@ export default function TeacherDashboard({
         </aside>
       </div>
       {showAiAssistant ? (
-        <AiAssistant pageType="teacher-dashboard" pageData={{ activeTab, search, courses: teacherCourses.map((course) => course.name) }} />
+        <AiAssistant pageType="teacher-dashboard" pageData={{ activeTab, search, archiveOpen, courses: teacherCourses.map((course) => course.name) }} />
       ) : null}
+      <ArchivedCoursesDialog
+        open={archiveOpen}
+        tabs={teacherArchiveTabs}
+        initialTab="teach"
+        fallbackTab="teach"
+        onClose={() => setArchiveOpen(false)}
+        onRestore={(course) => api.restoreCourse(course.id).then(() => undefined)}
+      />
       {createOpen ? (
         <CreateCourseDialog
           form={createForm}

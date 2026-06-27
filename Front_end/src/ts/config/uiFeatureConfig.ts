@@ -69,26 +69,32 @@ const CONFIG_PATH = "/config/ui-feature-config.json";
 let configCache = DEFAULT_CONFIG;
 let loadPromise: Promise<FeatureConfig> | null = null;
 
+/** 对象类型判断 */
 const isObject = (value: unknown): value is UiConfigObject => {
   return typeof value === "object" && value !== null;
 };
 
+/** 布尔值转换 */
 const toBoolean = (value: unknown, fallback: boolean): boolean => {
   return typeof value === "boolean" ? value : fallback;
 };
 
+/** 数字值转换 */
 const toNumber = (value: unknown, fallback: number): number => {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 };
 
+/** 字符串转换 */
 const toString = (value: unknown, fallback: string): string => {
   return typeof value === "string" && value.trim().length > 0 ? value : fallback;
 };
 
+/** 读取对象字段 */
 const getObject = (value: unknown): UiConfigObject => {
   return isObject(value) ? value : {};
 };
 
+/** 合并配置参数 */
 const normalizeConfig = (raw: unknown): FeatureConfig => {
   const root = getObject(raw);
   const ui = getObject(root.ui);
@@ -133,10 +139,12 @@ const normalizeConfig = (raw: unknown): FeatureConfig => {
   };
 };
 
+/** 获取当前配置 */
 export const getUiFeatureConfig = (): FeatureConfig => {
   return configCache;
 };
 
+/** 加载远端配置 */
 export const loadUiFeatureConfig = async (): Promise<FeatureConfig> => {
   if (!loadPromise) {
     loadPromise = fetch(CONFIG_PATH, { cache: "no-store" })

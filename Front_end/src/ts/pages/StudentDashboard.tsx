@@ -83,13 +83,17 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
 
   const searchValue = search.trim().toLowerCase();
   const visibleCourses = courses.filter((course) => course.name.toLowerCase().includes(searchValue));
+  const isArchivedView = courseView === "archived";
+  const pinnedCourses = React.useMemo(
+    () => isArchivedView ? [] : visibleCourses.filter((course) => course.isPinned),
+    [isArchivedView, visibleCourses],
+  );
   const semesterGroups: Record<string, api.Course[]> = {};
   for (const course of visibleCourses) {
     if (!semesterGroups[course.semester]) semesterGroups[course.semester] = [];
     semesterGroups[course.semester].push(course);
   }
   const semesterNames = Object.keys(semesterGroups);
-  const isArchivedView = courseView === "archived";
   const searchPlaceholder = isArchivedView ? "搜索归档课程" : activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
   const emptyCourseText = isArchivedView ? "暂无归档课程" : "暂无课程";
 
@@ -169,6 +173,17 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     setCourses((prev) => prev.filter((course) => course.id !== courseId));
   };
 
+  /** 切换课程置顶 */
+  const updateCoursePinned = async (course: api.Course) => {
+    const nextPinned = !course.isPinned;
+    await api.togglePin(course.id, nextPinned);
+    setCourses((prev) =>
+      sortCoursesByPinned(prev.map((item) => item.id === course.id ? { ...item, isPinned: nextPinned } : item)),
+    );
+    setOpenMenu(null);
+    setError("");
+  };
+
   /** 切换课程菜单 */
   const toggleCourseMenu = (event: React.MouseEvent, courseId: string) => {
     event.preventDefault();
@@ -225,6 +240,28 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
               <span>加入课程</span>
             </button>
           </div>
+
+          {pinnedCourses.length > 0 ? (
+            <div className="td-home-pinned-region student-home-pinned-region">
+              <div className="td-home-semester-head td-home-pinned-head">
+                <h2>置顶课程</h2>
+              </div>
+              <div className="td-home-cards-grid">
+                {pinnedCourses.map((course) => (
+                  <StudentCourseCard
+                    key={course.id}
+                    course={course}
+                    isArchivedView={isArchivedView}
+                    openMenu={openMenu}
+                    onToggleMenu={toggleCourseMenu}
+                    onRunAction={runCourseAction}
+                    onTogglePin={() => updateCoursePinned(course).catch((err) => setError(getErrorMessage(err, "置顶课程失败")))}
+                    onRestore={() => restoreStudentCourse(course)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <div className="td-home-tabs">
             <button className={"td-tab-btn" + (activeTab === "learn" && !isArchivedView ? " active" : "")} onClick={() => { setActiveTab("learn"); setCourseView("active"); }}>我学的</button>
@@ -299,16 +336,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                           openMenu={openMenu}
                           onToggleMenu={toggleCourseMenu}
                           onRunAction={runCourseAction}
-                          onTogglePin={() => {
-                            api.togglePin(course.id, !course.isPinned)
-                              .then(() => {
-                                setCourses((prev) => prev.map((item) => (
-                                  item.id === course.id ? { ...item, isPinned: !item.isPinned } : item
-                                )));
-                                setError("");
-                              })
-                              .catch((err) => setError(getErrorMessage(err, "置顶课程失败")));
-                          }}
+                          onTogglePin={() => updateCoursePinned(course).catch((err) => setError(getErrorMessage(err, "置顶课程失败")))}
                           onRestore={() => restoreStudentCourse(course)}
                         />
                       );
@@ -536,4 +564,9 @@ function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;
   return fallback;
+}
+
+/** 课程置顶排序 */
+function sortCoursesByPinned(courses: api.Course[]) {
+  return [...courses].sort((left, right) => Number(right.isPinned) - Number(left.isPinned));
 }

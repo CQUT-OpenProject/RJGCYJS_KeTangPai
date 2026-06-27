@@ -139,12 +139,22 @@ public class CourseServiceImpl implements CourseService {
         if (isJoinCodeDisabled(course.getJoinCode())) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "课程加课码已停用");
         }
+        LocalDateTime now = DateTimeUtils.now();
         CourseMember existing = findMember(course.getId(), authUser.getId());
         if (existing != null) {
+            if (existing.getArchived() != null && existing.getArchived() == 1) {
+                existing.setArchived(0);
+                existing.setPinned(0);
+                existing.setUpdatedAt(now);
+                courseMemberMapper.updateById(existing);
+                return new JoinCourseVO(
+                        CourseVO.of(course, countMembers(course.getId()), false, existing.getRole()),
+                        existing.getRole()
+                );
+            }
             throw new BusinessException(ResponseCode.CONFLICT, "已加入该课程");
         }
         CourseMember inactiveMember = findMemberIncludingDeleted(course.getId(), authUser.getId());
-        LocalDateTime now = DateTimeUtils.now();
         if (inactiveMember != null) {
             inactiveMember.setRole(ROLE_STUDENT);
             inactiveMember.setPinned(0);
@@ -157,7 +167,7 @@ public class CourseServiceImpl implements CourseService {
         } else {
             courseMemberMapper.insert(newMember(course.getId(), authUser.getId(), ROLE_STUDENT, now));
         }
-        return new JoinCourseVO(CourseVO.of(course, countMembers(course.getId()), false), ROLE_STUDENT);
+        return new JoinCourseVO(CourseVO.of(course, countMembers(course.getId()), false, ROLE_STUDENT), ROLE_STUDENT);
     }
 
     @Override

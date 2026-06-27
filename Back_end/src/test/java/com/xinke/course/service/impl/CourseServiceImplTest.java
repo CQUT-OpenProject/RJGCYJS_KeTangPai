@@ -3,6 +3,7 @@ package com.xinke.course.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
+import com.xinke.common.response.PageResponse;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseMember;
 import com.xinke.course.mapper.CourseActivityMapper;
@@ -11,8 +12,10 @@ import com.xinke.course.mapper.CourseChapterMapper;
 import com.xinke.course.mapper.CourseMapper;
 import com.xinke.course.mapper.CourseMemberMapper;
 import com.xinke.course.mapper.CoursePackageMapper;
+import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.auth.mapper.UserMapper;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -103,6 +106,47 @@ class CourseServiceImplTest {
         assertThat(savedMember.getArchived()).isZero();
         assertThat(savedMember.getPinned()).isZero();
         verify(courseMemberMapper, never()).insert(any(CourseMember.class));
+    }
+
+    @Test
+    void joinCourseRestoresArchivedMembership() {
+        Course course = course();
+        CourseMember archivedMember = member("student");
+        archivedMember.setArchived(1);
+        archivedMember.setPinned(1);
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("student-1", "student"));
+        when(courseMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(course);
+        when(courseMemberMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(archivedMember);
+        when(courseMemberMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(1L);
+
+        JoinCourseVO result = courseService.joinCourse("Bearer token", joinRequest());
+
+        assertThat(result.role()).isEqualTo("student");
+        assertThat(result.course().id()).isEqualTo("course-1");
+        assertThat(result.course().memberRole()).isEqualTo("student");
+        ArgumentCaptor<CourseMember> memberCaptor = ArgumentCaptor.forClass(CourseMember.class);
+        verify(courseMemberMapper).updateById(memberCaptor.capture());
+        CourseMember savedMember = memberCaptor.getValue();
+        assertThat(savedMember.getArchived()).isZero();
+        assertThat(savedMember.getPinned()).isZero();
+        verify(courseMemberMapper, never()).insert(any(CourseMember.class));
+    }
+
+    @Test
+    void listArchivedCoursesIncludesMemberRole() {
+        Course course = course();
+        CourseMember archivedMember = member("student");
+        archivedMember.setArchived(1);
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("student-1", "student"));
+        when(courseMemberMapper.selectList(any(LambdaQueryWrapper.class))).thenReturn(List.of(archivedMember));
+        when(courseMapper.selectById("course-1")).thenReturn(course);
+        when(courseMemberMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(1L);
+
+        PageResponse<CourseVO> result = courseService.listArchivedCourses("Bearer token", 1, 20, "");
+
+        assertThat(result.getList()).hasSize(1);
+        assertThat(result.getList().get(0).id()).isEqualTo("course-1");
+        assertThat(result.getList().get(0).memberRole()).isEqualTo("student");
     }
 
     private com.xinke.course.dto.JoinCourseRequest joinRequest() {

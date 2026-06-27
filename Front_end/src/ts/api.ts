@@ -320,7 +320,7 @@ export interface SubmitHomeworkParams {
 }
 
 export interface ReviewHomeworkParams {
-  score: number;
+  score?: number;
   totalScore?: number;
   feedback?: string;
 }

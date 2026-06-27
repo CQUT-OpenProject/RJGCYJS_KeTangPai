@@ -589,16 +589,21 @@ function HomeworkReviewModal({
   };
 
   const saveReview = async () => {
-    const normalizedScore = Number(score);
-    if (Number.isNaN(normalizedScore)) {
+    const scoreText = score.trim();
+    const normalizedScore = scoreText ? Number(scoreText) : undefined;
+    if (scoreText && Number.isNaN(normalizedScore)) {
       onNotice("请输入有效分数");
+      return;
+    }
+    if (normalizedScore === undefined && !markedReviewed) {
+      onNotice("请输入分数或勾选成绩标为已阅");
       return;
     }
     setSaving(true);
     try {
       const result = await api.reviewHomeworkSubmission(courseId, homeworkId, row.id, {
         score: normalizedScore,
-        totalScore: maxScore,
+        totalScore: normalizedScore === undefined ? undefined : maxScore,
         feedback,
       });
       onReviewed(result.data);
@@ -752,7 +757,7 @@ function HomeworkReviewModal({
               />
             </label>
             <button type="button" className="ktp-review-save" onClick={saveReview} disabled={saving}>
-              {saving ? "保存中..." : "保存评分"}
+              {saving ? "保存中..." : "保存批阅"}
             </button>
           </aside>
         </main>

@@ -42,6 +42,7 @@ const similarityOptions = ["不限", "0-50%", "50%-70%", "70%-90%", "90%以上"]
 const shareStatusOptions = ["不限", "已分享", "未分享"];
 const memberGroupOptions = ["不限", "默认分组"];
 
+// 教师作业详情页
 export default function TeacherHomeworkDetail() {
   const route = getHomeworkRouteParams();
   const [state, setState] = React.useState<HomeworkPageState>(initialState);
@@ -135,6 +136,7 @@ export default function TeacherHomeworkDetail() {
   const totalScore = getHomeworkTotalScore(detail);
   const checkMode = readString(activity, ["checkMode", "checkName", "plagiarismCheck"]) || "TODO: 查重接口";
 
+  // 显示待处理提示
   const showTodoNotice = (message: string) => {
     setNotice(message);
   };
@@ -304,6 +306,7 @@ export default function TeacherHomeworkDetail() {
   );
 }
 
+// 作业状态占位页
 function HomeworkDetailState({ text, href }: { text: string; href?: string }) {
   return (
     <section className="homework-detail-state">
@@ -314,6 +317,7 @@ function HomeworkDetailState({ text, href }: { text: string; href?: string }) {
   );
 }
 
+// 作业详情面板
 function HomeworkTodoPanel({
   tab,
   title,
@@ -346,6 +350,7 @@ function HomeworkTodoPanel({
   );
 }
 
+// 状态筛选下拉
 function FilterSelect({
   label,
   value,
@@ -370,6 +375,7 @@ function FilterSelect({
   );
 }
 
+// 通用动作按钮
 function ActionButton({ label, menu = false, onClick }: { label: string; menu?: boolean; onClick: () => void }) {
   return (
     <button className="homework-detail-action" type="button" onClick={onClick}>
@@ -379,6 +385,7 @@ function ActionButton({ label, menu = false, onClick }: { label: string; menu?: 
   );
 }
 
+// 批阅列表表格
 function HomeworkReviewTable({
   rows,
   totalScore,
@@ -458,6 +465,7 @@ function HomeworkReviewTable({
   );
 }
 
+// 解析URL参数
 function getHomeworkRouteParams() {
   const routeHash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const queryIndex = routeHash.indexOf("?");
@@ -473,6 +481,7 @@ function getHomeworkRouteParams() {
   };
 }
 
+// 降级加载明细
 async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) {
   const [courseResult, activitiesResult, membersResult] = await Promise.allSettled([
     api.getCourseDetail(courseId),
@@ -516,6 +525,7 @@ async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) 
   };
 }
 
+// 标准化详情数据
 function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail {
   return {
     ...detail,
@@ -523,11 +533,13 @@ function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail
   };
 }
 
+// 查找作业活动
 function findHomeworkActivity(activities: api.Activity[], homeworkId: string) {
   if (homeworkId) return activities.find((activity) => activity.id === homeworkId && activity.type === "homework") || null;
   return activities.find((activity) => activity.type === "homework") || null;
 }
 
+// 统计回退分组
 function buildFallbackStats(activity: api.Activity, memberCount: number): api.HomeworkDetailStats {
   const reviewed = activity.gradedCount;
   const unreviewed = activity.ungradedCount;
@@ -544,6 +556,7 @@ function buildFallbackStats(activity: api.Activity, memberCount: number): api.Ho
   };
 }
 
+// 汇总批阅统计
 function buildReviewStats(detail: api.HomeworkDetail | null): Record<ReviewFilter, number | undefined> {
   if (!detail) return { all: undefined, reviewed: undefined, unreviewed: undefined, unsubmitted: undefined };
 
@@ -567,6 +580,7 @@ function buildReviewStats(detail: api.HomeworkDetail | null): Record<ReviewFilte
   return { all, reviewed, unreviewed, unsubmitted };
 }
 
+// 过滤列表记录
 function filterRows(
   rows: api.HomeworkSubmission[],
   filter: ReviewFilter,
@@ -595,6 +609,7 @@ function filterRows(
   });
 }
 
+// 映射批阅状态
 function getStatusBucket(status: string | undefined): ReviewFilter | "unknown" {
   const value = (status || "").toLowerCase();
   if (["reviewed", "graded", "已批", "已批完"].includes(value)) return "reviewed";
@@ -604,6 +619,7 @@ function getStatusBucket(status: string | undefined): ReviewFilter | "unknown" {
   return "unknown";
 }
 
+// 解析提交状态
 function formatSubmitState(row: api.HomeworkSubmission) {
   const bucket = getStatusBucket(row.status);
   if (bucket === "unsubmitted") return "未交";
@@ -613,12 +629,14 @@ function formatSubmitState(row: api.HomeworkSubmission) {
   return "--";
 }
 
+// 格式化相似度
 function formatSimilarity(value: api.HomeworkSubmission["similarity"]) {
   if (typeof value === "number") return `${value}%`;
   if (typeof value === "string" && value.trim()) return value;
   return "--";
 }
 
+// 匹配相似度区间
 function matchSimilarity(value: api.HomeworkSubmission["similarity"], range: string) {
   const numeric = typeof value === "number" ? value : Number(String(value || "").replace("%", ""));
   if (Number.isNaN(numeric)) return false;
@@ -629,11 +647,13 @@ function matchSimilarity(value: api.HomeworkSubmission["similarity"], range: str
   return true;
 }
 
+// 读取作业截止
 function getHomeworkDeadline(activity: api.Activity | null) {
   if (!activity) return "";
   return formatDateTime(activity.deadline || activity.dueAt || activity.endTime || "");
 }
 
+// 读取作业总分
 function getHomeworkTotalScore(detail: api.HomeworkDetail | null) {
   if (!detail) return undefined;
   const activityScore = readNumber(detail.activity, ["totalScore", "score", "fullScore"]);
@@ -641,18 +661,22 @@ function getHomeworkTotalScore(detail: api.HomeworkDetail | null) {
   return detail.submissions.find((row) => typeof row.totalScore === "number")?.totalScore;
 }
 
+// 分数标签格式
 function formatScoreChip(score?: number) {
   return typeof score === "number" ? `${score}分` : "--分";
 }
 
+// 数量文本
 function formatCount(value?: number) {
   return typeof value === "number" ? String(value) : "--";
 }
 
+// 可选数值格式
 function formatOptionalNumber(value?: number) {
   return typeof value === "number" ? String(value) : "--";
 }
 
+// 完整时间格式
 function formatDateTime(value: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -661,6 +685,7 @@ function formatDateTime(value: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// 简化时间格式
 function formatShortDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -668,6 +693,7 @@ function formatShortDateTime(value: string) {
   return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// 字符串转数值
 function parseNumber(value: string) {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
@@ -675,11 +701,13 @@ function parseNumber(value: string) {
   return Number.isNaN(number) ? undefined : number;
 }
 
+// 读取字符串字段
 function readString(source: unknown, keys: string[]) {
   const value = readRecordValue(source, keys);
   return typeof value === "string" && value.trim() ? value.trim() : "";
 }
 
+// 读取数字字段
 function readNumber(source: unknown, keys: string[]) {
   const value = readRecordValue(source, keys);
   if (typeof value === "number") return value;
@@ -690,6 +718,7 @@ function readNumber(source: unknown, keys: string[]) {
   return undefined;
 }
 
+// 优先读取字段
 function readRecordValue(source: unknown, keys: string[]) {
   if (!source || typeof source !== "object") return undefined;
   const record = source as Record<string, unknown>;
@@ -699,6 +728,7 @@ function readRecordValue(source: unknown, keys: string[]) {
   return undefined;
 }
 
+// 统一异常提示
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

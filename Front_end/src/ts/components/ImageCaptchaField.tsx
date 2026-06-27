@@ -18,6 +18,7 @@ export default function ImageCaptchaField({
   onChange,
   onRefresh,
 }: ImageCaptchaFieldProps) {
+  // 图片验证码字段
   return (
     <div className="image-captcha-row">
       <input

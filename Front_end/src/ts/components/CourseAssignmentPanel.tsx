@@ -49,6 +49,7 @@ const editorToolbarItems = ["A", "笔", "B", "I", "U", "{}", "全屏", "左", "�
 const referenceToolbarItems = ["A", "B", "I", "U", "H2", "H3", "图片", "附件", "公式"];
 
 export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
+  // 作业面板主入口
   const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
   const [openRowMenu, setOpenRowMenu] = React.useState<string | null>(null);
   const [batchMode, setBatchMode] = React.useState(false);
@@ -59,11 +60,13 @@ export default function CourseAssignmentPanel({ activities, courseId, memberCoun
     [activities, memberCount],
   );
 
+  // 关闭下拉菜单
   const closeMenus = () => {
     setOpenDropdown(null);
     setOpenRowMenu(null);
   };
 
+  // 提示消息通道
   const showNotice = (message: string) => {
     onNotice?.(message);
     closeMenus();
@@ -224,6 +227,7 @@ export default function CourseAssignmentPanel({ activities, courseId, memberCoun
   );
 }
 
+// 作业弹窗
 function AssignmentEditModal({
   onClose,
   onNotice,
@@ -242,6 +246,7 @@ function AssignmentEditModal({
 
   const selectedTypeMeta = assignmentTypes.find((type) => type.label === selectedType) || assignmentTypes[0];
 
+  // 提交作业创建
   const confirm = async () => {
     const normalizedTitle = title.trim();
     if (!normalizedTitle) {
@@ -414,6 +419,7 @@ function AssignmentEditModal({
   );
 }
 
+// 构建作业列表
 function buildAssignments(activities: Activity[], memberCount: number): AssignmentView[] {
   const homeworkActivities = activities.filter((activity) => activity.type === "homework");
 
@@ -438,6 +444,7 @@ function buildAssignments(activities: Activity[], memberCount: number): Assignme
   });
 }
 
+// 格式化课程时间
 function formatOfficialDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value || "未设置";
@@ -446,6 +453,7 @@ function formatOfficialDateTime(value: string) {
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// 构建作业链接
 function buildHomeworkHref(courseId: string, homeworkId: string) {
   const params = new URLSearchParams({
     courseid: courseId,

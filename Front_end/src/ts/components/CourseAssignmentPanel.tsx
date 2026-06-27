@@ -338,7 +338,7 @@ function AssignmentEditModal({
     }
     setSubmitting(true);
     try {
-      const contentForSubmit = normalizeEditorContentForSubmit(content, attachments);
+      const contentForSubmit = normalizeRichEditorContent(content, attachments);
       await onCreateAssignment({
         title: normalizedTitle,
         content: contentForSubmit.trim(),
@@ -504,15 +504,17 @@ interface RichAssignmentEditorProps {
   onAttachmentsChange?: React.Dispatch<React.SetStateAction<AssignmentAttachmentDraft[]>>;
   ariaLabel: string;
   compact?: boolean;
+  placeholder?: string;
 }
 
-function RichAssignmentEditor({
+export function RichAssignmentEditor({
   value,
   onChange,
   attachments = [],
   onAttachmentsChange,
   ariaLabel,
   compact = false,
+  placeholder = "请输入作业内容",
 }: RichAssignmentEditorProps) {
   const editorRef = React.useRef<HTMLDivElement | null>(null);
   const imageInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -740,7 +742,7 @@ function RichAssignmentEditor({
         contentEditable
         suppressContentEditableWarning
         aria-label={ariaLabel}
-        data-placeholder="请输入作业内容"
+        data-placeholder={placeholder}
         onInput={syncContent}
         onKeyUp={saveSelection}
         onMouseUp={saveSelection}
@@ -835,7 +837,7 @@ function buildAssignments(activities: Activity[], memberCount: number): Assignme
   });
 }
 
-function normalizeEditorContentForSubmit(html: string, attachments: AssignmentAttachmentDraft[]) {
+export function normalizeRichEditorContent(html: string, attachments: { id: string; file: File }[] = []) {
   const trimmed = html.trim();
   if (!trimmed || typeof document === "undefined") return trimmed;
 

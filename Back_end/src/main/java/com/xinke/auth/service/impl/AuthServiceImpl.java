@@ -6,6 +6,9 @@ import com.xinke.auth.dto.LoginRequest;
 import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
 import com.xinke.auth.dto.SendSmsRequest;
+import com.xinke.auth.dto.ChangePasswordRequest;
+import com.xinke.auth.dto.ChangePhoneRequest;
+import com.xinke.auth.dto.UpdateProfileRequest;
 import com.xinke.auth.entity.SmsCode;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.SmsCodeMapper;
@@ -134,12 +137,81 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public UserVO getProfile(String authorization) {
-        AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        User user = userMapper.selectById(authUser.getId());
-        if (user == null || user.getDeleted() == 1) {
-            throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
-        }
+        User user = getCurrentActiveUser(authorization);
         return UserVO.from(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO updateProfile(String authorization, UpdateProfileRequest request) {
+        User user = getCurrentActiveUser(authorization);
+        user.setName(request.getName().trim());
+        user.setSchool(trimToNull(request.getSchool()));
+        user.setAvatar(trimToNull(request.getAvatar()));
+        user.setUpdatedAt(DateTimeUtils.now());
+        userMapper.updateById(user);
+        return UserVO.from(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO changePhone(String authorization, ChangePhoneRequest request) {
+        User user = getCurrentActiveUser(authorization);
+        String newPhone = request.getPhone().trim();
+        String oldPhone = trimToEmpty(user.getPhone());
+        if (newPhone.equals(oldPhone)) {
+            return UserVO.from(user);
+        }
+        ensurePhoneAvailable(newPhone, user.getId());
+        verifySmsCode(newPhone, request.getCode(), "reset");
+
+        if (isPhoneLoginAccount(user)) {
+            String currentPassword = trimToEmpty(request.getCurrentPassword());
+            if (!StringUtils.hasText(currentPassword)) {
+                throw new BusinessException(ResponseCode.BAD_REQUEST, "当前账号以手机号登录，请输入当前密码");
+            }
+            verifyCurrentPassword(user, currentPassword);
+            user.setAccount(newPhone);
+            user.setPasswordHash(PasswordUtils.hash(newPhone, currentPassword));
+        }
+
+        user.setPhone(newPhone);
+        user.setUpdatedAt(DateTimeUtils.now());
+        userMapper.updateById(user);
+        return UserVO.from(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO unbindPhone(String authorization) {
+        User user = getCurrentActiveUser(authorization);
+        String phone = trimToEmpty(user.getPhone());
+        if (!StringUtils.hasText(phone)) {
+            return UserVO.from(user);
+        }
+        if (phone.equals(trimToEmpty(user.getAccount()))) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "当前手机号为登录账号，请先更换手机号");
+        }
+
+        user.setPhone(null);
+        user.setUpdatedAt(DateTimeUtils.now());
+        userMapper.updateById(user);
+        return UserVO.from(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO changePassword(String authorization, ChangePasswordRequest request) {
+        User user = getCurrentActiveUser(authorization);
+        verifyCurrentPassword(user, request.getCurrentPassword());
+        String newPassword = request.getNewPassword().trim();
+        if (newPassword.equals(request.getCurrentPassword())) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "新密码不能与当前密码相同");
+        }
+        user.setPasswordHash(PasswordUtils.hash(user.getAccount(), newPassword));
+        user.setUpdatedAt(DateTimeUtils.now());
+        userMapper.updateById(user);
+        return new SuccessVO(true);
     }
 
     @Override
@@ -192,6 +264,15 @@ public class AuthServiceImpl implements AuthService {
         throw new BusinessException(ResponseCode.NOT_FOUND, "第三方账号未绑定");
     }
 
+    private User getCurrentActiveUser(String authorization) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        User user = userMapper.selectById(authUser.getId());
+        if (user == null || Integer.valueOf(1).equals(user.getDeleted())) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
+        }
+        return user;
+    }
+
     private User findByAccountOrPhoneOrEmail(String account) {
         String normalizedAccount = account == null ? "" : account.trim();
         if (!StringUtils.hasText(normalizedAccount)) {
@@ -216,12 +297,48 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    private void ensurePhoneAvailable(String phone, String currentUserId) {
+        Long count = userMapper.selectCount(new LambdaQueryWrapper<User>()
+                .eq(User::getDeleted, 0)
+                .ne(User::getId, currentUserId)
+                .and(wrapper -> wrapper.eq(User::getAccount, phone)
+                        .or().eq(User::getPhone, phone)
+                        .or().eq(User::getEmail, phone)));
+        if (count != null && count > 0) {
+            throw new BusinessException(ResponseCode.CONFLICT, "手机号已被使用");
+        }
+    }
+
+    private void verifyCurrentPassword(User user, String currentPassword) {
+        if (!PasswordUtils.matches(user.getAccount(), currentPassword, user.getPasswordHash())) {
+            throw new BusinessException(ResponseCode.UNAUTHORIZED, "当前密码错误");
+        }
+    }
+
+    private boolean isPhoneLoginAccount(User user) {
+        String account = trimToEmpty(user.getAccount());
+        if (!isPhone(account)) {
+            return false;
+        }
+        String phone = trimToEmpty(user.getPhone());
+        return !StringUtils.hasText(phone) || account.equals(phone);
+    }
+
     private boolean isPhone(String account) {
         return account != null && account.matches(PHONE_REGEXP);
     }
 
     private boolean isEmail(String account) {
         return account != null && account.matches(EMAIL_REGEXP);
+    }
+
+    private String trimToNull(String value) {
+        String trimmed = trimToEmpty(value);
+        return StringUtils.hasText(trimmed) ? trimmed : null;
+    }
+
+    private String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
     }
 
     private void verifySmsCode(String phone, String code, String type) {

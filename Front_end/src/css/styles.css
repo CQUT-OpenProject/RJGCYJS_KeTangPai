@@ -1019,7 +1019,12 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   margin: 0 auto;
   padding: 24px 0 56px;
 }
+.teacher-dashboard-home:not(.student-dashboard-home) .td-home-shell {
+  padding-right: 92px;
+}
 .td-home-main {
+  position: relative;
+  z-index: 0;
   min-height: calc(100vh - 140px);
 }
 .td-home-toolbar {
@@ -1697,6 +1702,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   position: fixed;
   right: 20px;
   top: 50%;
+  z-index: 1200;
   transform: translateY(-30%);
   width: 58px;
   padding: 12px 0;
@@ -1805,6 +1811,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   .td-home-supervise { display: none; }
   .td-home-nav { gap: 18px; }
   .td-home-shell { width: calc(100vw - 16px); }
+  .teacher-dashboard-home:not(.student-dashboard-home) .td-home-shell {
+    padding-right: 78px;
+  }
   .student-dashboard-home .td-home-shell {
     width: calc(100vw - 32px);
   }
@@ -1846,6 +1855,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
     width: 210px;
   }
   .td-home-shell { padding-top: 12px; }
+  .teacher-dashboard-home:not(.student-dashboard-home) .td-home-shell {
+    padding-right: 56px;
+  }
   .td-home-toolbar {
     height: auto;
     justify-content: flex-end;

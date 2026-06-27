@@ -760,6 +760,7 @@
 
 .student-homework-view {
   --student-homework-content-width: clamp(48rem, 49%, 96%);
+  --student-homework-submit-width: min(98%, calc(100% - clamp(1.25rem, 2vw, 2.5rem)));
   --student-homework-blue: #4285f4;
   --student-homework-muted: #72767b;
   --student-homework-border: #dadce0;
@@ -780,6 +781,12 @@
 .student-homework-panel {
   width: var(--student-homework-content-width);
   margin-inline: auto;
+}
+
+.student-homework-workbench.submit-mode .student-homework-tabs,
+.student-homework-workbench.submit-mode .student-homework-panel.submit,
+.student-homework-workbench.submit-mode .student-homework-toast {
+  width: var(--student-homework-submit-width);
 }
 
 .student-homework-tabs {
@@ -891,6 +898,27 @@
 .student-homework-summary-main {
   min-width: 0;
   flex: 1;
+}
+
+.student-homework-summary-action-wrap {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-left: auto;
+  padding-top: clamp(0.2rem, 0.32vh, 0.45rem);
+}
+
+.student-homework-summary-action {
+  min-height: clamp(1.65rem, 1.4vh, 2rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--student-homework-blue);
+  font-size: clamp(0.82rem, 0.43vw, 1rem);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .student-homework-summary-main h1 {
@@ -1065,33 +1093,17 @@
   font-size: clamp(0.85rem, 0.43vw, 1rem);
 }
 
-.student-homework-submit-top {
-  display: flex;
-  justify-content: flex-end;
-  padding-block: clamp(0.9rem, 1.25vh, 1.6rem);
-}
-
-.student-homework-submit-top button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border: 0;
-  background: transparent;
-  color: #202124;
-  font-size: clamp(0.85rem, 0.43vw, 1rem);
-}
-
 .student-homework-submit-content {
-  padding-block-start: clamp(0.6rem, 0.9vh, 1.2rem);
-  border-top: 1px solid #ebeef5;
+  padding-block-start: clamp(1.05rem, 1.85vh, 2rem);
 }
 
 .student-homework-submit-content > header {
-  min-height: clamp(3rem, 3vh, 4.25rem);
+  min-height: clamp(2.7rem, 3.1vh, 4.25rem);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  margin-block-end: clamp(1rem, 1.6vh, 1.65rem);
 }
 
 .student-homework-submit-content h2 {
@@ -1103,7 +1115,7 @@
 
 .student-homework-submit-content > header button {
   min-height: clamp(2rem, 1.65vh, 2.45rem);
-  padding-inline: clamp(0.85rem, 0.9vw, 1.35rem);
+  padding-inline: clamp(1rem, 1.1vw, 1.55rem);
   border: 1px solid var(--student-homework-blue);
   border-radius: 0.25rem;
   background: var(--student-homework-blue);
@@ -1112,22 +1124,22 @@
 }
 
 .student-homework-upload-card {
-  min-height: clamp(21rem, 26vh, 38rem);
-  padding: clamp(1rem, 1.25vw, 1.65rem);
+  min-height: clamp(32rem, 60vh, 46rem);
+  padding: clamp(1.4rem, 1.72vw, 2rem);
   border: 1px solid var(--student-homework-border);
-  border-radius: 0.25rem;
+  border-radius: 0.5rem;
   background: #fff;
 }
 
 .student-homework-upload-card h3 {
-  margin: 0 0 clamp(0.8rem, 1vh, 1.25rem);
+  margin: 0 0 clamp(1rem, 1.35vh, 1.6rem);
   color: #202124;
-  font-size: clamp(0.9rem, 0.45vw, 1rem);
+  font-size: clamp(0.95rem, 0.5vw, 1.12rem);
   font-weight: 500;
 }
 
 .student-homework-upload-area {
-  min-height: clamp(10rem, 13.5vh, 18rem);
+  min-height: clamp(14rem, 27vh, 21rem);
   display: grid;
   place-items: center;
   align-content: center;
@@ -1153,14 +1165,14 @@
 }
 
 .student-homework-upload-area span {
-  color: #202124;
+  color: var(--student-homework-muted);
   font-size: clamp(0.78rem, 0.38vw, 0.9rem);
 }
 
 .student-homework-message-field {
   display: grid;
-  gap: clamp(0.65rem, 0.7vh, 0.95rem);
-  margin-block-start: clamp(1.2rem, 1.6vh, 2rem);
+  gap: clamp(0.9rem, 1vh, 1.25rem);
+  margin-block-start: clamp(1.5rem, 2.15vh, 2.35rem);
 }
 
 .student-homework-message-field > span {
@@ -1178,11 +1190,11 @@
 }
 
 .student-homework-message-field textarea {
-  min-height: clamp(5.25rem, 5.6vh, 8rem);
+  min-height: clamp(7.5rem, 12.9vh, 10rem);
   resize: vertical;
   padding: clamp(0.65rem, 0.6vw, 1rem);
   border: 1px solid var(--student-homework-border);
-  border-radius: 0.12rem;
+  border-radius: 0.25rem;
   background: #fff;
   color: #606266;
   font-size: clamp(0.85rem, 0.43vw, 1rem);

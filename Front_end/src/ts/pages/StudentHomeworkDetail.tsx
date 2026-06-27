@@ -1,5 +1,5 @@
 import React from "react";
-import { FileText, Paperclip, Send, Upload, Users } from "lucide-react";
+import { Eye, FileText, Paperclip, Send, Upload } from "lucide-react";
 import * as api from "../api";
 import { getCurrentRouteHash } from "../utils/navigation";
 
@@ -120,7 +120,7 @@ export default function StudentHomeworkDetail() {
   return (
     <div className="student-homework-page">
       <main className="student-homework-view">
-        <div className="student-homework-workbench">
+        <div className={`student-homework-workbench${activeTab === "submit" ? " submit-mode" : ""}`}>
           <div className="student-homework-tabs" role="tablist" aria-label="学生作业详情菜单">
             <button
               type="button"
@@ -163,7 +163,6 @@ export default function StudentHomeworkDetail() {
               title={title}
               meta={meta}
               submitNote={submitNote}
-              fallbackMode={state.fallbackMode}
               onSubmitNoteChange={setSubmitNote}
               onNotice={showNotice}
             />
@@ -266,27 +265,33 @@ function StudentHomeworkSubmitPanel({
   title,
   meta,
   submitNote,
-  fallbackMode,
   onSubmitNoteChange,
   onNotice,
 }: {
   title: string;
   meta: string[];
   submitNote: string;
-  fallbackMode: boolean;
   onSubmitNoteChange: (value: string) => void;
   onNotice: (message: string) => void;
 }) {
+  const submitMeta = meta.filter((item) => item !== "课前" && item !== "允许超时提交");
+
   return (
     <section className="student-homework-panel submit" aria-label="提交作业">
-      <HomeworkSummary title={title} meta={meta.filter((item) => item !== "课前" && item !== "允许超时提交")} />
-
-      <div className="student-homework-submit-top">
-        <button type="button" onClick={() => onNotice("查看提交名单接口暂未接入")}>
-          <Users size={16} />
-          查看谁交了
-        </button>
-      </div>
+      <HomeworkSummary
+        title={title}
+        meta={submitMeta}
+        action={(
+          <button
+            type="button"
+            className="student-homework-summary-action"
+            onClick={() => onNotice("查看提交名单接口暂未接入")}
+          >
+            <Eye size={16} />
+            查看谁交了
+          </button>
+        )}
+      />
 
       <section className="student-homework-submit-content">
         <header>
@@ -315,18 +320,12 @@ function StudentHomeworkSubmitPanel({
             />
           </label>
         </div>
-
-        {fallbackMode ? (
-          <div className="student-homework-inline-tip">
-            提交状态、附件和留言接口待后端接入。
-          </div>
-        ) : null}
       </section>
     </section>
   );
 }
 
-function HomeworkSummary({ title, meta }: { title: string; meta: string[] }) {
+function HomeworkSummary({ title, meta, action }: { title: string; meta: string[]; action?: React.ReactNode }) {
   return (
     <header className="student-homework-summary">
       <div className="student-homework-type-mark">
@@ -343,6 +342,7 @@ function HomeworkSummary({ title, meta }: { title: string; meta: string[] }) {
           ))}
         </div>
       </div>
+      {action ? <div className="student-homework-summary-action-wrap">{action}</div> : null}
     </header>
   );
 }

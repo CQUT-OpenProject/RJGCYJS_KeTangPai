@@ -759,8 +759,8 @@
 }
 
 .student-homework-view {
-  --student-homework-content-width: clamp(48rem, 49%, 96%);
-  --student-homework-submit-width: min(98%, calc(100% - clamp(1.25rem, 2vw, 2.5rem)));
+  --student-homework-content-width: min(90%, calc(100% - clamp(4rem, 8vw, 10rem)));
+  --student-homework-submit-width: var(--student-homework-content-width);
   --student-homework-blue: #4285f4;
   --student-homework-muted: #72767b;
   --student-homework-border: #dadce0;
@@ -1250,7 +1250,7 @@
   }
 
   .student-homework-view {
-    --student-homework-content-width: clamp(42rem, 92%, 96%);
+    --student-homework-content-width: min(92%, calc(100% - clamp(2rem, 5vw, 4rem)));
   }
 
   .student-homework-workbench {

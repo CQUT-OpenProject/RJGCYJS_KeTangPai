@@ -17,10 +17,15 @@ export default function App() {
   const [hash, setHash] = React.useState(getHash);
   const [config, setConfig] = React.useState<FeatureConfig>(getUiFeatureConfig());
   const authRole = api.getAuthUser()?.role;
+  const hasAuthToken = Boolean(api.getAuthToken());
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
   const hashTeacherDashboard = hash === "#/teacher-dashboard" || path === "/teacher-dashboard";
   const hashStudentDashboard = hash === "#/student-dashboard" || path === "/student-dashboard";
   const hashUserSetting = hash === "#/main/UserSetting" || path === "/main/UserSetting";
+  const hashTeacherCourse = hash.startsWith("#/teacher-course/");
+  const hashStudentCourse = hash.startsWith("#/course/");
+  const isProtectedRoute =
+    hashTeacherDashboard || hashStudentDashboard || hashUserSetting || hashTeacherCourse || hashStudentCourse;
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -54,6 +59,12 @@ export default function App() {
     loadUiFeatureConfig().then(setConfig);
   }, []);
 
+  React.useEffect(() => {
+    if (isProtectedRoute && !hasAuthToken) {
+      api.redirectToLogin();
+    }
+  }, [isProtectedRoute, hasAuthToken]);
+
   const shouldShowStudentDashboardAssistant =
     config.ai.assistant.enabled && config.ai.assistant.pages.studentDashboard;
   const shouldShowTeacherDashboardAssistant =
@@ -70,11 +81,13 @@ export default function App() {
 
   let page: React.ReactNode;
 
-  if (path === "/regist" || hash === "#/regist") {
+  if (isProtectedRoute && !hasAuthToken) {
+    page = <LoginPage />;
+  } else if (path === "/regist" || hash === "#/regist") {
     page = <RegisterPage />;
-  } else if (hash && hash.startsWith("#/teacher-course/")) {
+  } else if (hashTeacherCourse) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
-  } else if (hash && hash.startsWith("#/course/")) {
+  } else if (hashStudentCourse) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashUserSetting) {
     page = <UserSettingPage />;

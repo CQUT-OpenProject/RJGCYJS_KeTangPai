@@ -15,14 +15,20 @@ import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 
 type StudentCourseTab = "learn" | "assist";
+type StudentCourseView = "active" | "archived";
+type StudentMenuState = { courseId: string } | null;
+type StudentCourseAction = "退课" | "归档";
 
 interface StudentDashboardProps {
   showAiAssistant?: boolean;
 }
 
+const studentCourseActions: StudentCourseAction[] = ["退课", "归档"];
+
 /** 学生首页 */
 export default function StudentDashboard({ showAiAssistant = true }: StudentDashboardProps) {
   const [activeTab, setActiveTab] = React.useState<StudentCourseTab>("learn");
+  const [courseView, setCourseView] = React.useState<StudentCourseView>("active");
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [courses, setCourses] = React.useState<api.Course[]>([]);
@@ -32,6 +38,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const [joinCode, setJoinCode] = React.useState("");
   const [joinLoading, setJoinLoading] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
+  const [openMenu, setOpenMenu] = React.useState<StudentMenuState>(null);
 
   const railItems = [
     { icon: <FileText size={18} />, label: "待办" },
@@ -45,10 +52,15 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   React.useEffect(() => {
     let active = true;
 
-    const courseLoader = activeTab === "learn" ? api.getLearningCourses : api.getAssistingCourses;
+    const courseLoader = courseView === "archived"
+      ? api.getArchivedCourses
+      : activeTab === "learn"
+        ? api.getLearningCourses
+        : api.getAssistingCourses;
 
     setLoading(true);
     setError("");
+    setOpenMenu(null);
 
     courseLoader({ page: 1, pageSize: 100 })
       .then((res) => {
@@ -67,7 +79,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     return () => {
       active = false;
     };
-  }, [activeTab]);
+  }, [activeTab, courseView]);
 
   const searchValue = search.trim().toLowerCase();
   const visibleCourses = courses.filter((course) => course.name.toLowerCase().includes(searchValue));
@@ -77,12 +89,15 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     semesterGroups[course.semester].push(course);
   }
   const semesterNames = Object.keys(semesterGroups);
-  const searchPlaceholder = activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
+  const isArchivedView = courseView === "archived";
+  const searchPlaceholder = isArchivedView ? "搜索归档课程" : activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
+  const emptyCourseText = isArchivedView ? "暂无归档课程" : "暂无课程";
 
   /** 打开加入弹窗 */
   const openJoinDialog = () => {
     setJoinCode("");
     setJoinError("");
+    setOpenMenu(null);
     setJoinOpen(true);
   };
 
@@ -127,6 +142,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
       setError("");
       setLoading(false);
       setActiveTab("learn");
+      setCourseView("active");
       setSearch("");
       setJoinOpen(false);
       setJoinCode("");
@@ -137,8 +153,69 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     }
   };
 
+  /** 恢复归档课程 */
+  const restoreStudentCourse = async (course: api.Course) => {
+    try {
+      await api.restoreCourse(course.id);
+      removeCourseFromList(course.id);
+      setError("");
+    } catch (err) {
+      setError(getErrorMessage(err, "恢复课程失败"));
+    }
+  };
+
+  /** 从列表移除课程 */
+  const removeCourseFromList = (courseId: string) => {
+    setCourses((prev) => prev.filter((course) => course.id !== courseId));
+  };
+
+  /** 切换课程菜单 */
+  const toggleCourseMenu = (event: React.MouseEvent, courseId: string) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setOpenMenu((current) => current?.courseId === courseId ? null : { courseId });
+  };
+
+  /** 退课 */
+  const leaveCourse = async (course: api.Course) => {
+    const confirmed = window.confirm(`确认退出「${course.name}」吗？退课后该课程将从当前列表中移除。`);
+    if (!confirmed) return;
+
+    try {
+      await api.leaveCourse(course.id);
+      removeCourseFromList(course.id);
+      setError("");
+    } catch (err) {
+      setError(getErrorMessage(err, "退课失败"));
+    }
+  };
+
+  /** 归档课程 */
+  const archiveStudentCourse = async (course: api.Course) => {
+    const confirmed = window.confirm(`确认归档「${course.name}」吗？归档后可在归档管理中查看。`);
+    if (!confirmed) return;
+
+    try {
+      await api.archiveCourse(course.id);
+      removeCourseFromList(course.id);
+      setError("");
+    } catch (err) {
+      setError(getErrorMessage(err, "归档课程失败"));
+    }
+  };
+
+  /** 执行课程菜单动作 */
+  const runCourseAction = (course: api.Course, action: StudentCourseAction) => {
+    setOpenMenu(null);
+    if (action === "退课") {
+      leaveCourse(course);
+      return;
+    }
+    archiveStudentCourse(course);
+  };
+
   return (
-    <div className="teacher-dashboard teacher-dashboard-home student-dashboard-home">
+    <div className="teacher-dashboard teacher-dashboard-home student-dashboard-home" onMouseDown={() => setOpenMenu(null)}>
       <div className="td-home-shell">
         <main className="td-home-main">
           <div className="td-home-toolbar">
@@ -150,10 +227,20 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
           </div>
 
           <div className="td-home-tabs">
-            <button className={"td-tab-btn" + (activeTab === "learn" ? " active" : "")} onClick={() => setActiveTab("learn")}>我学的</button>
-            <button className={"td-tab-btn" + (activeTab === "assist" ? " active" : "")} onClick={() => setActiveTab("assist")}>我协助的</button>
+            <button className={"td-tab-btn" + (activeTab === "learn" && !isArchivedView ? " active" : "")} onClick={() => { setActiveTab("learn"); setCourseView("active"); }}>我学的</button>
+            <button className={"td-tab-btn" + (activeTab === "assist" && !isArchivedView ? " active" : "")} onClick={() => { setActiveTab("assist"); setCourseView("active"); }}>我协助的</button>
             <div className="td-home-tabs-actions">
-              <button className="td-home-archive-btn" type="button" onClick={() => api.getArchivedCourses().catch(() => {})}>归档管理</button>
+              <button
+                className={"td-home-archive-btn" + (isArchivedView ? " active" : "")}
+                type="button"
+                onClick={() => {
+                  setCourseView(isArchivedView ? "active" : "archived");
+                  setSearch("");
+                  setError("");
+                }}
+              >
+                {isArchivedView ? "返回列表" : "归档管理"}
+              </button>
               <label className="td-home-search">
                 <Search size={16} />
                 <input
@@ -180,7 +267,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
           {!loading && !error && semesterNames.length === 0 && (
             <div className="td-home-empty-state td-home-load-state">
               <img src="/assets/course-empty.png" alt="" />
-              <p>{searchValue ? "没有找到匹配的课程" : "暂无课程"}</p>
+              <p>{searchValue ? "没有找到匹配的课程" : emptyCourseText}</p>
             </div>
           )}
 
@@ -191,7 +278,9 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                 <div className="td-home-semester-head">
                   <h2>{semester}</h2>
                   <div className="td-home-semester-actions">
-                    <button className="td-home-text-btn" type="button" onClick={() => api.sortCourses(visibleCourses.map((course) => course.id)).catch(() => {})}>课堂排序</button>
+                    {!isArchivedView ? (
+                      <button className="td-home-text-btn" type="button" onClick={() => api.sortCourses(visibleCourses.map((course) => course.id)).catch(() => {})}>课堂排序</button>
+                    ) : null}
                     <button className="td-home-text-btn" type="button" onClick={() => setSemesters({ ...semesters, [semester]: !isOpen })}>
                       {isOpen ? "收起" : "展开"}
                       <span className={"td-home-caret" + (isOpen ? " open" : "")} />
@@ -202,41 +291,26 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                 {isOpen && (
                   <div className="td-home-cards-grid">
                     {semesterGroups[semester].map((course) => {
-                      const courseHref = "/#/course/" + encodeURIComponent(course.id);
                       return (
-                        <article key={course.id} className="td-home-course-card">
-                          <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
-                          <div className="td-home-card-hero">
-                            <p>{course.semester}</p>
-                            <h3>{course.name}</h3>
-                            <div className="td-home-card-code">
-                              <span>加课码: {course.joinCode}</span>
-                              <button type="button" onClick={() => { navigator.clipboard?.writeText(course.joinCode); }}>▼</button>
-                            </div>
-                          </div>
-                          <div className="td-home-card-footer">
-                            <span>负责人 {course.instructor}</span>
-                            <div className="td-home-card-footer-actions">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  api.togglePin(course.id, !course.isPinned)
-                                    .then(() => {
-                                      setCourses((prev) => prev.map((item) => (
-                                        item.id === course.id ? { ...item, isPinned: !item.isPinned } : item
-                                      )));
-                                    })
-                                    .catch(() => {});
-                                }}
-                              >
-                                {course.isPinned ? "取消置顶" : "置顶"}
-                              </button>
-                              <button type="button" aria-label="更多操作" onClick={() => api.getCourseDetail(course.id).catch(() => {})}>
-                                <MoreHorizontal size={16} />
-                              </button>
-                            </div>
-                          </div>
-                        </article>
+                        <StudentCourseCard
+                          key={course.id}
+                          course={course}
+                          isArchivedView={isArchivedView}
+                          openMenu={openMenu}
+                          onToggleMenu={toggleCourseMenu}
+                          onRunAction={runCourseAction}
+                          onTogglePin={() => {
+                            api.togglePin(course.id, !course.isPinned)
+                              .then(() => {
+                                setCourses((prev) => prev.map((item) => (
+                                  item.id === course.id ? { ...item, isPinned: !item.isPinned } : item
+                                )));
+                                setError("");
+                              })
+                              .catch((err) => setError(getErrorMessage(err, "置顶课程失败")));
+                          }}
+                          onRestore={() => restoreStudentCourse(course)}
+                        />
                       );
                     })}
                     {semesterGroups[semester].length === 0 && (
@@ -281,6 +355,116 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
         />
       ) : null}
     </div>
+  );
+}
+
+/** 学生课程卡片 */
+function StudentCourseCard({
+  course,
+  isArchivedView,
+  openMenu,
+  onToggleMenu,
+  onRunAction,
+  onTogglePin,
+  onRestore,
+}: {
+  course: api.Course;
+  isArchivedView: boolean;
+  openMenu: StudentMenuState;
+  onToggleMenu: (event: React.MouseEvent, courseId: string) => void;
+  onRunAction: (course: api.Course, action: StudentCourseAction) => void;
+  onTogglePin: () => void;
+  onRestore: () => void;
+}) {
+  const courseHref = "/#/course/" + encodeURIComponent(course.id);
+  const settingsMenuOpen = openMenu?.courseId === course.id;
+
+  return (
+    <article className={"td-home-course-card student-home-course-card" + (course.isPinned ? " pinned" : "")}>
+      <a className="td-card-link-overlay" href={courseHref} aria-label={`打开课程 ${course.name}`} />
+      <div className="td-home-card-hero">
+        <p>{course.semester}</p>
+        <h3>{course.name}</h3>
+        <div className="td-home-card-code student-home-card-code">
+          <CourseCodeIcon />
+          <span>加课码: {course.joinCode}</span>
+        </div>
+      </div>
+      <div className="td-home-card-footer student-home-card-footer">
+        <span className="student-home-owner">{isArchivedView ? "已归档" : `负责人 ${course.instructor}`}</span>
+        <div className="td-home-card-footer-actions" onMouseDown={(event) => event.stopPropagation()}>
+          {isArchivedView ? (
+            <button className="td-home-pin-btn" type="button" onClick={onRestore}>
+              <span>恢复</span>
+            </button>
+          ) : (
+            <>
+              <button className="td-home-pin-btn" type="button" onClick={onTogglePin}>
+                <span className="td-home-pin-icon" aria-hidden="true" />
+                <span>{course.isPinned ? "取消置顶" : "置顶"}</span>
+              </button>
+              <button
+                className="td-home-more-btn"
+                type="button"
+                aria-label="更多操作"
+                aria-haspopup="menu"
+                aria-expanded={settingsMenuOpen}
+                onClick={(event) => onToggleMenu(event, course.id)}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {settingsMenuOpen ? (
+                <DropdownMenu className="student-home-settings-menu" placement="above">
+                  {studentCourseActions.map((action) => (
+                    <DropdownItem key={action} label={action} onSelect={() => onRunAction(course, action)} />
+                  ))}
+                </DropdownMenu>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** 加课码图标 */
+function CourseCodeIcon() {
+  return (
+    <span className="td-home-code-icon" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
+/** 下拉菜单 */
+function DropdownMenu({
+  children,
+  className,
+  placement,
+}: {
+  children: React.ReactNode;
+  className: string;
+  placement: "above" | "below";
+}) {
+  return (
+    <ul className={`td-home-dropdown-menu td-home-dropdown-${placement} ${className}`} role="menu">
+      {children}
+    </ul>
+  );
+}
+
+/** 下拉项 */
+function DropdownItem({ label, onSelect }: { label: string; onSelect: () => void }) {
+  return (
+    <li role="none">
+      <button type="button" role="menuitem" onClick={onSelect}>
+        {label}
+      </button>
+    </li>
   );
 }
 

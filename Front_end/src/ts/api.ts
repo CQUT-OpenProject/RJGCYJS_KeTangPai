@@ -672,6 +672,22 @@ export async function archiveCourse(courseId: string): Promise<ApiResponse<{ suc
   });
 }
 
+// 恢复归档课程
+
+export async function restoreCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/restore`, {
+    method: "PUT",
+  });
+}
+
+// 当前用户退出课程
+
+export async function leaveCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/members/me`, {
+    method: "DELETE",
+  });
+}
+
 // 删除课程
 
 export async function deleteCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {

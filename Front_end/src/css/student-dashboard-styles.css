@@ -635,6 +635,38 @@
   margin-top: 26px;
 }
 
+.student-dashboard-home .student-home-course-card .td-home-card-code {
+  pointer-events: none;
+}
+
+.student-dashboard-home .student-home-card-code {
+  gap: 8px;
+}
+
+.student-dashboard-home .student-home-card-footer {
+  height: 82px;
+  align-items: flex-end;
+  padding: 13px 14px 15px;
+}
+
+.student-dashboard-home .student-home-owner {
+  min-width: 0;
+  overflow: hidden;
+  color: #3c4043;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-dashboard-home .student-home-settings-menu {
+  right: -33px;
+  bottom: calc(100% + 14px);
+  width: 88px;
+}
+
+.student-dashboard-home .student-home-settings-menu::before {
+  right: 38px;
+}
+
 .student-dashboard-home .td-home-rail {
   right: 0;
   top: 285px;

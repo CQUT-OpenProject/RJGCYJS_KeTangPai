@@ -185,7 +185,7 @@ export default function TeacherDashboard({
 
   /** 恢复课程 */
   const restoreCourse = async (course: api.Course) => {
-    await api.updateCourse(course.id, { status: "active" });
+    await api.restoreCourse(course.id);
     setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
   };
 

@@ -167,6 +167,23 @@ export interface RegisterParams {
   captchaCode: string;
 }
 
+export interface UpdateProfileParams {
+  name: string;
+  school?: string;
+  avatar?: string;
+}
+
+export interface ChangePhoneParams {
+  phone: string;
+  code: string;
+  currentPassword?: string;
+}
+
+export interface ChangePasswordParams {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface SmsSendResult {
   expireIn: number;
   debugCode?: string;
@@ -389,6 +406,33 @@ export async function logout(): Promise<ApiResponse<{ success: boolean }>> {
 
 export async function getProfile(): Promise<ApiResponse<User>> {
   return request("/auth/profile");
+}
+
+export async function updateProfile(params: UpdateProfileParams): Promise<ApiResponse<User>> {
+  return request("/auth/profile", {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
+}
+
+export async function changePhone(params: ChangePhoneParams): Promise<ApiResponse<User>> {
+  return request("/auth/phone", {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
+}
+
+export async function unbindPhone(): Promise<ApiResponse<User>> {
+  return request("/auth/phone", {
+    method: "DELETE",
+  });
+}
+
+export async function changePassword(params: ChangePasswordParams): Promise<ApiResponse<{ success: boolean }>> {
+  return request("/auth/password", {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
 }
 
 export async function resetPassword(account: string, code: string, newPassword: string): Promise<ApiResponse<{ success: boolean }>> {

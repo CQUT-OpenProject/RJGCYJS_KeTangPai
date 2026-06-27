@@ -1821,6 +1821,121 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .usp-switch.checked span {
   transform: translateX(20px);
 }
+.usp-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(17, 24, 39, 0.28);
+}
+.usp-dialog {
+  width: min(440px, calc(100vw - 32px));
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(31, 32, 35, 0.18);
+}
+.usp-dialog header {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid #eceff3;
+}
+.usp-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #1f2023;
+}
+.usp-dialog header button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: #5f6368;
+  font-size: 24px;
+  line-height: 28px;
+}
+.usp-dialog-form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+.usp-dialog-form label {
+  display: grid;
+  gap: 8px;
+  color: #1f2023;
+  font-size: 14px;
+}
+.usp-dialog-form input {
+  height: 40px;
+  width: 100%;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  padding: 0 12px;
+  background: #fff;
+  color: #1f2023;
+  font-size: 14px;
+  outline: none;
+}
+.usp-dialog-form input:focus {
+  border-color: #4285f4;
+}
+.usp-dialog-form input:disabled {
+  background: #f8f9fa;
+  color: #909399;
+}
+.usp-code-row {
+  display: grid;
+  grid-template-columns: 1fr 112px;
+  gap: 10px;
+}
+.usp-code-row button,
+.usp-dialog-actions button {
+  height: 40px;
+  border-radius: 4px;
+  border: 1px solid #dadce0;
+  background: #fff;
+  color: #303133;
+  font-size: 14px;
+}
+.usp-code-row button {
+  color: #4285f4;
+}
+.usp-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.usp-dialog-actions button:last-child {
+  border-color: #4285f4;
+  background: #4285f4;
+  color: #fff;
+}
+.usp-dialog-actions button:disabled,
+.usp-code-row button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+.usp-dialog-error,
+.usp-dialog-message,
+.usp-dialog-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 22px;
+}
+.usp-dialog-error {
+  color: #f56c6c;
+}
+.usp-dialog-message {
+  color: #4285f4;
+}
+.usp-dialog-copy {
+  color: #5f6368;
+}
 
 @media (max-width: 900px) {
   .user-setting-page {
@@ -1867,6 +1982,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   .usp-notice-card div {
     width: 100%;
     padding: 0 16px 0 24px;
+  }
+  .usp-code-row {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -48,8 +48,8 @@ const assignmentTypes = [
 const editorToolbarItems = ["A", "笔", "B", "I", "U", "{}", "全屏", "左", "中", "右", "H2", "H3", "引用", "表格", "图片", "链接", "上传", "附件", "公式"];
 const referenceToolbarItems = ["A", "B", "I", "U", "H2", "H3", "图片", "附件", "公式"];
 
+// 作业面板主入口
 export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
-  // 作业面板主入口
   const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
   const [openRowMenu, setOpenRowMenu] = React.useState<string | null>(null);
   const [batchMode, setBatchMode] = React.useState(false);

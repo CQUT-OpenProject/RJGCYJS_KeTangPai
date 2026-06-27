@@ -10,6 +10,7 @@ type ImageCaptchaFieldProps = {
   onRefresh: () => void;
 };
 
+// 图片验证码字段
 export default function ImageCaptchaField({
   value,
   disabled,
@@ -18,7 +19,6 @@ export default function ImageCaptchaField({
   onChange,
   onRefresh,
 }: ImageCaptchaFieldProps) {
-  // 图片验证码字段
   return (
     <div className="image-captcha-row">
       <input

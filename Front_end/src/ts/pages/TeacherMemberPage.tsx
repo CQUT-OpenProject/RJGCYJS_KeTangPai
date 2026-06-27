@@ -3,8 +3,8 @@ import { ChevronDown, Search, X } from "lucide-react";
 import * as api from "../api";
 import { getCurrentRouteHash } from "../utils/navigation";
 
-type MemberPanelKey = "teaching" | "students" | "search" | `tag:${string}`;
-type MemberTabKey = "all" | "groups";
+type MemberPanelKey = "teaching" | "students" | "search";
+type TeacherMemberTableMode = "teaching" | "students" | "search";
 type SortDirection = "none" | "ascending" | "descending";
 
 const pageSizeOptions = [50, 100, 150, 200];
@@ -17,7 +17,6 @@ export default function TeacherMemberPage() {
   const [members, setMembers] = React.useState<api.Member[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState("");
-  const [activeTab, setActiveTab] = React.useState<MemberTabKey>("all");
   const [activePanel, setActivePanel] = React.useState<MemberPanelKey>("teaching");
   const [searchInput, setSearchInput] = React.useState("");
   const [committedSearch, setCommittedSearch] = React.useState("");
@@ -71,10 +70,9 @@ export default function TeacherMemberPage() {
     () => members.filter((member) => member.role === "student"),
     [members],
   );
-  const studentTags = React.useMemo(() => buildStudentTags(studentMembers), [studentMembers]);
   const selectedRows = React.useMemo(
-    () => getPanelRows(activeTab, activePanel, committedSearch, teachingMembers, studentMembers),
-    [activePanel, activeTab, committedSearch, studentMembers, teachingMembers],
+    () => getPanelRows(activePanel, committedSearch, teachingMembers, studentMembers),
+    [activePanel, committedSearch, studentMembers, teachingMembers],
   );
   const visibleRows = React.useMemo(
     () => sortMembers(selectedRows, sortDirection),
@@ -84,13 +82,12 @@ export default function TeacherMemberPage() {
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pagedRows = visibleRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const viewMeta = getViewMeta(activeTab, activePanel, committedSearch, totalRows);
-  const tableMode = getTableMode(activeTab, activePanel);
-  const showPageSize = activeTab !== "groups";
+  const viewMeta = getViewMeta(activePanel, totalRows);
+  const tableMode = getTableMode(activePanel);
 
   React.useEffect(() => {
     setPage(1);
-  }, [activePanel, activeTab, committedSearch, pageSize]);
+  }, [activePanel, committedSearch, pageSize]);
 
   if (loading) {
     return <TeacherMemberState text="成员加载中..." />;
@@ -107,7 +104,7 @@ export default function TeacherMemberPage() {
           <div />
           <form className="teacher-member-search" onSubmit={(event) => {
             event.preventDefault();
-            runSearch(searchInput, studentMembers, setActiveTab, setActivePanel, setCommittedSearch);
+            runSearch(searchInput, setActivePanel, setCommittedSearch);
           }}>
             <input
               value={searchInput}
@@ -122,87 +119,45 @@ export default function TeacherMemberPage() {
         </div>
 
         <section className="teacher-member-layout" aria-label="课程成员">
-          <aside className="teacher-member-side">
-            <div className="teacher-member-tabs" role="tablist" aria-label="成员视图">
+          <aside className="teacher-member-side" aria-label="成员筛选">
+            <div className="teacher-member-group-list" aria-label="成员分类">
               <button
                 type="button"
-                className={activeTab === "all" ? "active" : ""}
-                onClick={() => {
-                  setActiveTab("all");
-                  setActivePanel("teaching");
-                  setCommittedSearch("");
-                }}
+                className={"teacher-member-menu-item" + (activePanel === "teaching" ? " active" : "")}
+                onClick={() => selectPanel("teaching", setActivePanel, setCommittedSearch)}
               >
-                全部成员
+                全部教师（{teachingMembers.length}）
               </button>
               <button
                 type="button"
-                className={activeTab === "groups" ? "active" : ""}
-                onClick={() => {
-                  setActiveTab("groups");
-                  setActivePanel("students");
-                  setCommittedSearch("");
-                }}
+                className={"teacher-member-menu-item" + (activePanel === "students" ? " active" : "")}
+                onClick={() => selectPanel("students", setActivePanel, setCommittedSearch)}
               >
-                学生分组
+                全部学生（{studentMembers.length}）
               </button>
             </div>
-
-            {activeTab === "all" ? (
-              <div className="teacher-member-group-list">
-                <button
-                  type="button"
-                  className={activePanel === "teaching" ? "active" : ""}
-                  onClick={() => selectPanel("teaching", setActiveTab, setActivePanel, setCommittedSearch)}
-                >
-                  教学团队 ({teachingMembers.length})
-                </button>
-                <button
-                  type="button"
-                  className={"teacher-member-fold" + (activePanel === "students" ? " active" : "")}
-                  onClick={() => selectPanel("students", setActiveTab, setActivePanel, setCommittedSearch)}
-                >
-                  <span className="teacher-member-caret" />
-                  <strong>全部学生（{studentMembers.length}）</strong>
-                </button>
-                {studentTags.map((tag) => (
-                  <button
-                    type="button"
-                    key={tag.name}
-                    className={"teacher-member-tag" + (activePanel === `tag:${tag.name}` ? " active" : "")}
-                    onClick={() => selectPanel(`tag:${tag.name}` as MemberPanelKey, setActiveTab, setActivePanel, setCommittedSearch)}
-                  >
-                    {tag.name} ({tag.count})
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="teacher-member-group-list teacher-member-group-list-empty" />
-            )}
           </aside>
 
           <section className={"teacher-member-table-card mode-" + tableMode}>
-            {activeTab !== "groups" && (
-              <header className="teacher-member-table-head">
-                <div>
-                  <h1>{viewMeta.title}</h1>
-                  <span>共 {viewMeta.count} 人</span>
-                </div>
-                {committedSearch && (
-                  <button
-                    type="button"
-                    className="teacher-member-clear-search"
-                    onClick={() => {
-                      setCommittedSearch("");
-                      setActivePanel("students");
-                    }}
-                  >
-                    <X size={14} />
-                    <span>清除搜索</span>
-                  </button>
-                )}
-              </header>
-            )}
+            <header className="teacher-member-table-head">
+              <div>
+                <h1>{viewMeta.title}</h1>
+                <span>共 {viewMeta.count} 人</span>
+              </div>
+              {committedSearch && (
+                <button
+                  type="button"
+                  className="teacher-member-clear-search"
+                  onClick={() => {
+                    setCommittedSearch("");
+                    setActivePanel("students");
+                  }}
+                >
+                  <X size={14} />
+                  <span>清除搜索</span>
+                </button>
+              )}
+            </header>
 
             {loadError && <div className="teacher-member-error">{loadError}</div>}
 
@@ -225,13 +180,6 @@ export default function TeacherMemberPage() {
                         <th>账号</th>
                         <th>身份</th>
                         <th>操作</th>
-                      </>
-                    ) : tableMode === "groups" ? (
-                      <>
-                        <th>学号</th>
-                        <th>账号</th>
-                        <th>身份</th>
-                        <th>加入时间</th>
                       </>
                     ) : (
                       <>
@@ -258,7 +206,7 @@ export default function TeacherMemberPage() {
                     <tr>
                       <td colSpan={getColumnCount(tableMode)}>
                         <span className="teacher-member-empty">
-                          {activeTab === "groups" ? "暂无分组信息" : "暂无成员"}
+                          暂无成员
                         </span>
                       </td>
                     </tr>
@@ -269,35 +217,33 @@ export default function TeacherMemberPage() {
 
             <footer className="teacher-member-pagination">
               <span>共 {totalRows} 条</span>
-              {showPageSize && (
-                <span className="teacher-member-page-size-wrap">
-                  <button
-                    type="button"
-                    className={"teacher-member-page-size" + (pageSizeOpen ? " open" : "")}
-                    onClick={() => setPageSizeOpen((open) => !open)}
-                  >
-                    <span>{pageSize}条/页</span>
-                    <ChevronDown size={15} />
-                  </button>
-                  {pageSizeOpen && (
-                    <span className="teacher-member-page-size-menu">
-                      {pageSizeOptions.map((option) => (
-                        <button
-                          type="button"
-                          key={option}
-                          className={option === pageSize ? "active" : ""}
-                          onClick={() => {
-                            setPageSize(option);
-                            setPageSizeOpen(false);
-                          }}
-                        >
-                          {option}条/页
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                </span>
-              )}
+              <span className="teacher-member-page-size-wrap">
+                <button
+                  type="button"
+                  className={"teacher-member-page-size" + (pageSizeOpen ? " open" : "")}
+                  onClick={() => setPageSizeOpen((open) => !open)}
+                >
+                  <span>{pageSize}条/页</span>
+                  <ChevronDown size={15} />
+                </button>
+                {pageSizeOpen && (
+                  <span className="teacher-member-page-size-menu">
+                    {pageSizeOptions.map((option) => (
+                      <button
+                        type="button"
+                        key={option}
+                        className={option === pageSize ? "active" : ""}
+                        onClick={() => {
+                          setPageSize(option);
+                          setPageSizeOpen(false);
+                        }}
+                      >
+                        {option}条/页
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
                 aria-label="上一页"
@@ -340,7 +286,7 @@ function TeacherMemberRow({
 }: {
   member: api.Member;
   onMessage: () => void;
-  tableMode: "teaching" | "students" | "search" | "groups";
+  tableMode: TeacherMemberTableMode;
 }) {
   if (tableMode === "teaching") {
     return (
@@ -349,18 +295,6 @@ function TeacherMemberRow({
         <td>{formatAccount(member)}</td>
         <td>{formatRole(member.role)}</td>
         <td />
-      </tr>
-    );
-  }
-
-  if (tableMode === "groups") {
-    return (
-      <tr>
-        <td><MemberIdentity member={member} compactTag /></td>
-        <td>{formatStudentNo(member)}</td>
-        <td>{formatAccount(member)}</td>
-        <td>{formatRole(member.role)}</td>
-        <td>{formatJoinedAt(member.joinedAt)}</td>
       </tr>
     );
   }
@@ -461,19 +395,15 @@ function getMemberCourseId(routeHash: string) {
 
 function selectPanel(
   panel: MemberPanelKey,
-  setActiveTab: React.Dispatch<React.SetStateAction<MemberTabKey>>,
   setActivePanel: React.Dispatch<React.SetStateAction<MemberPanelKey>>,
   setCommittedSearch: React.Dispatch<React.SetStateAction<string>>,
 ) {
-  setActiveTab("all");
   setActivePanel(panel);
   setCommittedSearch("");
 }
 
 function runSearch(
   value: string,
-  studentMembers: api.Member[],
-  setActiveTab: React.Dispatch<React.SetStateAction<MemberTabKey>>,
   setActivePanel: React.Dispatch<React.SetStateAction<MemberPanelKey>>,
   setCommittedSearch: React.Dispatch<React.SetStateAction<string>>,
 ) {
@@ -484,69 +414,40 @@ function runSearch(
     return;
   }
 
-  setActiveTab("all");
   setActivePanel("search");
   setCommittedSearch(keyword);
-
-  if (studentMembers.length === 0) {
-    setActivePanel("search");
-  }
 }
 
 function getPanelRows(
-  activeTab: MemberTabKey,
   activePanel: MemberPanelKey,
   search: string,
   teachingMembers: api.Member[],
   studentMembers: api.Member[],
 ) {
-  if (activeTab === "groups") {
-    return studentMembers.filter((member) => Boolean(member.groupName));
-  }
-
   if (activePanel === "teaching") return teachingMembers;
   if (activePanel === "students") return studentMembers;
   if (activePanel === "search") return filterMembers(studentMembers, search);
-  if (activePanel.startsWith("tag:")) {
-    const tag = activePanel.slice(4);
-    return studentMembers.filter((member) => getStudentTag(member) === tag);
-  }
 
   return studentMembers;
 }
 
-function getViewMeta(activeTab: MemberTabKey, activePanel: MemberPanelKey, keyword: string, count: number) {
-  if (activeTab === "groups") return { title: "", count };
+function getViewMeta(activePanel: MemberPanelKey, count: number) {
   if (activePanel === "teaching") return { title: "教师团队", count };
   if (activePanel === "students") return { title: "全部学生", count };
   if (activePanel === "search") return { title: "搜索结果", count };
-  if (activePanel.startsWith("tag:")) return { title: activePanel.slice(4), count };
-  return { title: keyword ? "搜索结果" : "全部学生", count };
+  return { title: "全部学生", count };
 }
 
-function getTableMode(activeTab: MemberTabKey, activePanel: MemberPanelKey): "teaching" | "students" | "search" | "groups" {
-  if (activeTab === "groups") return "groups";
+function getTableMode(activePanel: MemberPanelKey): TeacherMemberTableMode {
   if (activePanel === "teaching") return "teaching";
   if (activePanel === "search") return "search";
   return "students";
 }
 
-function getColumnCount(tableMode: "teaching" | "students" | "search" | "groups") {
+function getColumnCount(tableMode: TeacherMemberTableMode) {
   if (tableMode === "teaching") return 4;
   if (tableMode === "search") return 6;
   return 5;
-}
-
-function buildStudentTags(studentMembers: api.Member[]) {
-  const counts = studentMembers.reduce<Record<string, number>>((acc, member) => {
-    const tag = getStudentTag(member);
-    acc[tag] = (acc[tag] || 0) + 1;
-    return acc;
-  }, {});
-
-  if (Object.keys(counts).length === 0) counts[defaultStudentTag] = 0;
-
-  return Object.entries(counts).map(([name, count]) => ({ name, count }));
 }
 
 function filterMembers(members: api.Member[], search: string) {

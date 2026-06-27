@@ -285,6 +285,7 @@ export interface CreateCourseParams {
   classInfo: string;
   semester: string;
   type: "mixed" | "student" | "teacher";
+  description?: string;
 }
 
 export interface JoinCourseParams {

@@ -1,38 +1,23 @@
 import React from "react";
 import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
   Boxes,
-  Bold,
   ChevronDown,
-  Code2,
-  Eraser,
-  Eye,
   FileUp,
   FileText,
   GraduationCap,
-  Image as ImageIcon,
-  Italic,
-  List,
-  Maximize2,
   MessageCircle,
   MoreHorizontal,
-  Music,
   PenLine,
   Plus,
   Search,
-  Sigma,
-  Table2,
   Trash2,
-  Underline,
   UsersRound,
-  Video,
   X,
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import ArchivedCoursesDialog, { type ArchiveCourseTab } from "../components/ArchivedCoursesDialog";
+import { normalizeRichEditorContent, RichAssignmentEditor } from "../components/CourseAssignmentPanel";
 import CourseEmptyState from "../components/CourseEmptyState";
 import { getErrorMessage } from "../utils/authForms";
 
@@ -96,8 +81,6 @@ const auditModeOptions: { value: CourseAuditMode; label: string }[] = [
   { value: "manual", label: "手动审核" },
 ];
 const registrationFieldDefaults = ["姓名", "手机", "学号", "工号", "学校", "公司"];
-const richTextFontSizes = ["12px", "14px", "16px", "18px", "24px", "36px", "48px", "56px", "72px"];
-const richTextTableOptions = ["表格", "单元格", "行", "列", "表格属性", "删除表格"];
 const courseCodeActions: { key: CourseCodeAction; label: string }[] = [
   { key: "disable", label: "停用" },
   { key: "reset", label: "重置" },
@@ -383,12 +366,15 @@ export default function TeacherDashboard({
     setCreateLoading(true);
     setCreateError("");
     try {
-      const res = await api.createCourse({
+      const description = normalizeRichEditorContent(createForm.introduction).trim();
+      const payload: api.CreateCourseParams = {
         name,
         classInfo,
         semester,
         type: "teacher",
-      });
+      };
+      if (description) payload.description = description;
+      const res = await api.createCourse(payload);
       setSearch("");
       setCourseError("");
       setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]);
@@ -1094,71 +1080,15 @@ function CreateCourseDialog({
                     </label>
                   </div>
 
-                  <div className="ktp-rich-editor" aria-label="课程介绍编辑器">
+                  <div className="ktp-course-rich-editor" aria-label="课程介绍编辑器">
                     <h3>课程介绍</h3>
-                    <div className="ktp-editor-shell">
-                      <div className="ktp-editor-toolbar">
-                        <div className="ktp-editor-select-wrap">
-                          <button
-                            className="ktp-editor-size"
-                            type="button"
-                            aria-expanded={openSelect === "fontSize"}
-                            onClick={() => setOpenSelect(openSelect === "fontSize" ? null : "fontSize")}
-                          >
-                            <span>16px</span>
-                            <ChevronDown size={14} />
-                          </button>
-                          {openSelect === "fontSize" ? (
-                            <div className="ktp-editor-dropdown">
-                              {richTextFontSizes.map((size) => (
-                                <button type="button" key={size} onClick={() => setOpenSelect(null)}>
-                                  {size}
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                        <KtpToolbarButton label="清除格式" icon={<Eraser size={16} />} />
-                        <KtpToolbarButton label="粗体" icon={<Bold size={16} />} />
-                        <KtpToolbarButton label="斜体" icon={<Italic size={16} />} />
-                        <KtpToolbarButton label="下划线" icon={<Underline size={16} />} />
-                        <div className="ktp-editor-select-wrap">
-                          <KtpToolbarButton
-                            label="表格"
-                            icon={<Table2 size={16} />}
-                            chevron
-                            expanded={openSelect === "table"}
-                            onClick={() => setOpenSelect(openSelect === "table" ? null : "table")}
-                          />
-                          {openSelect === "table" ? (
-                            <div className="ktp-editor-dropdown compact">
-                              {richTextTableOptions.map((item) => (
-                                <button type="button" key={item} onClick={() => setOpenSelect(null)}>
-                                  {item}
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                        <KtpToolbarButton label="项目符号" icon={<List size={16} />} />
-                        <KtpToolbarButton label="预览" icon={<Eye size={16} />} />
-                        <KtpToolbarButton label="全屏" icon={<Maximize2 size={16} />} />
-                        <KtpToolbarButton label="插入/编辑代码示例" icon={<Code2 size={16} />} />
-                        <KtpToolbarButton label="左边对齐" icon={<AlignLeft size={16} />} />
-                        <KtpToolbarButton label="中间对齐" icon={<AlignCenter size={16} />} />
-                        <KtpToolbarButton label="右边对齐" icon={<AlignRight size={16} />} />
-                        <KtpToolbarButton label="插入/编辑图片" icon={<ImageIcon size={16} />} />
-                        <KtpToolbarButton label="插入/编辑媒体" icon={<Video size={16} />} />
-                        <KtpToolbarButton label="音频" icon={<Music size={16} />} text="音频" chevron />
-                        <KtpToolbarButton label="插入数学公式 - 所见即所得编辑器" icon={<Sigma size={16} />} text="公式" chevron />
-                      </div>
-                      <textarea
-                        value={form.introduction}
-                        onChange={updateTextField("introduction")}
-                        aria-label="课程介绍"
-                        disabled={loading}
-                      />
-                    </div>
+                    <RichAssignmentEditor
+                      value={form.introduction}
+                      onChange={(value) => onChange("introduction", value)}
+                      ariaLabel="课程介绍"
+                      placeholder="请输入课程介绍"
+                      compact
+                    />
                   </div>
 
                   <label className="ktp-create-field ktp-location-field">
@@ -1383,37 +1313,6 @@ function KtpSwitch({
       onClick={() => onChange(!checked)}
     >
       <span />
-    </button>
-  );
-}
-
-function KtpToolbarButton({
-  label,
-  icon,
-  text,
-  chevron = false,
-  expanded,
-  onClick,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  text?: string;
-  chevron?: boolean;
-  expanded?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      className={text ? "ktp-toolbar-text-btn" : ""}
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-expanded={expanded}
-      onClick={onClick}
-    >
-      {icon}
-      {text ? <span>{text}</span> : null}
-      {chevron ? <ChevronDown size={12} /> : null}
     </button>
   );
 }

@@ -24,6 +24,13 @@
   min-height: 170px;
 }
 
+.ktp-course-rich-editor h3 {
+  margin: 0 0 8px;
+  color: #606266;
+  font-size: 14px;
+  font-weight: 400;
+}
+
 .ktp-rich-editor-toolbar {
   min-height: 39px;
   display: flex;

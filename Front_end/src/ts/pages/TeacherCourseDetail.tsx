@@ -57,6 +57,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const [error, setError] = React.useState("");
   const [contentLoading, setContentLoading] = React.useState(true);
   const [contentError, setContentError] = React.useState("");
+  const [contentNotice, setContentNotice] = React.useState("");
   const [chapterMenuOpen, setChapterMenuOpen] = React.useState(false);
 
   // 加载课程章节活动
@@ -64,7 +65,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const loadCourseContent = React.useCallback((nextCourseKey: string) => {
     setContentLoading(true);
     setContentError("");
-    Promise.all([
+    return Promise.all([
       api.getCourseChapters(nextCourseKey),
       api.getCourseActivities(nextCourseKey),
     ])
@@ -75,6 +76,16 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
       .catch((err) => setContentError(getErrorMessage(err, "课程内容加载失败")))
       .finally(() => setContentLoading(false));
   }, []);
+
+  React.useEffect(() => {
+    if (!contentNotice) return;
+
+    const timer = window.setTimeout(() => {
+      setContentNotice("");
+    }, 2400);
+
+    return () => window.clearTimeout(timer);
+  }, [contentNotice]);
 
   React.useEffect(() => {
     let active = true;
@@ -99,6 +110,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     setChapters([]);
     setActivities([]);
     setContentError("");
+    setContentNotice("");
     setContentLoading(true);
 
     api.getCourseDetail(courseKey)
@@ -216,6 +228,11 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     api.addContent(course.id, chapters[0]?.id || "", normalizedTitle, "courseware", "可在课程内容中继续完善。")
       .then(() => loadCourseContent(course.id))
       .catch((err) => setContentError(getErrorMessage(err, "添加内容失败")));
+  };
+
+  // 显示非阻断提示
+  const showContentNotice = (message: string) => {
+    setContentNotice(message);
   };
 
   return (
@@ -344,6 +361,13 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 </div>
               ) : null}
 
+              {contentNotice ? (
+                <div className="teacher-course-notice" role="status">
+                  <span>{contentNotice}</span>
+                  <button type="button" onClick={() => setContentNotice("")}>关闭</button>
+                </div>
+              ) : null}
+
               <TeachingContent
                 role="teacher"
                 contentMode={contentMode}
@@ -355,7 +379,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 memberCount={memberCount}
                 loading={contentLoading}
                 error={contentError}
-                onNotice={setContentError}
+                onNotice={showContentNotice}
                 onContentChanged={() => loadCourseContent(course.id)}
               />
             </>
@@ -446,7 +470,7 @@ function TeachingContent({
   loading: boolean;
   error: string;
   onNotice: (message: string) => void;
-  onContentChanged: () => void;
+  onContentChanged: () => Promise<void>;
 }) {
   if (loading) return <section className="teacher-course-list"><div className="teacher-course-empty-state">课程内容加载中...</div></section>;
   if (error) return <section className="teacher-course-list"><div className="teacher-course-empty-state">{error}</div></section>;
@@ -459,7 +483,7 @@ function TeachingContent({
         onNotice={onNotice}
         onCreateAssignment={async ({ title, content }) => {
           await api.addContent(course.id, chapters[0]?.id || "", title, "homework", content);
-          onContentChanged();
+          await onContentChanged();
         }}
       />
     );

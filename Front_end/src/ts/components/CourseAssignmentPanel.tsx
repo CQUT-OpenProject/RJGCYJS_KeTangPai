@@ -1,5 +1,28 @@
 import React from "react";
-import { ChevronDown, Download, FileText, ListTree, Plus, X } from "lucide-react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  ChevronDown,
+  Code2,
+  Download,
+  FileText,
+  FileUp,
+  Image as ImageIcon,
+  Italic,
+  Link as LinkIcon,
+  ListTree,
+  Maximize2,
+  Palette,
+  Plus,
+  Quote,
+  Sigma,
+  Table2,
+  Type,
+  Underline,
+  X,
+} from "lucide-react";
 import type { Activity } from "../api";
 
 type AssignmentActivity = Activity & {
@@ -16,6 +39,7 @@ type AssignmentActivity = Activity & {
 export interface AssignmentCreatePayload {
   title: string;
   content: string;
+  attachments?: File[];
   deadline?: string;
   assignmentType?: string;
   totalScore?: number;
@@ -44,6 +68,15 @@ interface AssignmentView {
   content: string;
 }
 
+interface AssignmentAttachmentDraft {
+  id: string;
+  file: File;
+  previewUrl?: string;
+  isImage: boolean;
+}
+
+type RichDropdownName = "foreColor" | "backColor" | "fontSize" | "table" | null;
+
 const sortOptions = ["按添加时间升序", "按添加时间降序", "按名称升序", "按名称降序"];
 const rowMenuOptions = ["编辑", "移动到章节", "保存到备课区", "删除"];
 const assignmentTypes = [
@@ -54,8 +87,36 @@ const assignmentTypes = [
   { label: "AI写作作业", help: "支持写作训练与AI辅助批阅" },
   { label: "高级问题作业", help: "支持复杂题型组合发布" },
 ];
-const editorToolbarItems = ["A", "笔", "B", "I", "U", "{}", "全屏", "左", "中", "右", "H2", "H3", "引用", "表格", "图片", "链接", "上传", "附件", "公式"];
-const referenceToolbarItems = ["A", "B", "I", "U", "H2", "H3", "图片", "附件", "公式"];
+const richColorPalette = [
+  { label: "浅绿色", value: "#bfedd2" },
+  { label: "浅黄色", value: "#fbeeb8" },
+  { label: "浅红色", value: "#f8cac6" },
+  { label: "浅紫色", value: "#eccafa" },
+  { label: "浅蓝色", value: "#c2e0f4" },
+  { label: "绿色", value: "#2dc26b" },
+  { label: "黄色", value: "#f1c40f" },
+  { label: "红色", value: "#e03e2d" },
+  { label: "紫色", value: "#b96ad9" },
+  { label: "蓝色", value: "#3598db" },
+  { label: "深蓝绿色", value: "#169179" },
+  { label: "橙色", value: "#e67e23" },
+  { label: "深红色", value: "#ba372a" },
+  { label: "深紫色", value: "#843fa1" },
+  { label: "深蓝色", value: "#236fa1" },
+  { label: "浅灰色", value: "#ecf0f1" },
+  { label: "中灰色", value: "#ced4d9" },
+  { label: "灰色", value: "#95a5a6" },
+  { label: "深灰色", value: "#7e8c8d" },
+  { label: "海军蓝", value: "#34495e" },
+  { label: "黑色", value: "#000000" },
+  { label: "白色", value: "#ffffff" },
+];
+const fontSizeOptions = ["12px", "14px", "16px", "18px", "24px", "32px"];
+const tableOptions = [
+  { label: "2 x 2", rows: 2, cols: 2 },
+  { label: "3 x 3", rows: 3, cols: 3 },
+  { label: "4 x 4", rows: 4, cols: 4 },
+];
 
 // 作业面板主入口
 export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
@@ -249,6 +310,8 @@ function AssignmentEditModal({
   const [selectedType, setSelectedType] = React.useState("个人作业");
   const [title, setTitle] = React.useState("");
   const [content, setContent] = React.useState("");
+  const [referenceContent, setReferenceContent] = React.useState("");
+  const [attachments, setAttachments] = React.useState<AssignmentAttachmentDraft[]>([]);
   const [deadline, setDeadline] = React.useState("");
   const [totalScore, setTotalScore] = React.useState("100");
   const [publishNow, setPublishNow] = React.useState(false);
@@ -275,9 +338,11 @@ function AssignmentEditModal({
     }
     setSubmitting(true);
     try {
+      const contentForSubmit = normalizeEditorContentForSubmit(content, attachments);
       await onCreateAssignment({
         title: normalizedTitle,
-        content: content.trim(),
+        content: contentForSubmit.trim(),
+        attachments: attachments.map((item) => item.file),
         deadline: deadline || undefined,
         assignmentType: selectedType,
         totalScore: normalizedTotalScore,
@@ -333,21 +398,13 @@ function AssignmentEditModal({
 
           <section className="ktp-assignment-modal-section content-section">
             <h4><span>2</span>作业内容</h4>
-            <p>支持富文本、图片、公式与附件</p>
-            <div className="ktp-assignment-editor">
-              <div className="ktp-assignment-editor-toolbar">
-                {editorToolbarItems.map((item) => (
-                  <button key={item} type="button">{item}</button>
-                ))}
-              </div>
-              <div
-                className="ktp-assignment-editor-canvas"
-                contentEditable
-                suppressContentEditableWarning
-                aria-label="作业内容编辑器"
-                onInput={(event) => setContent(event.currentTarget.innerText)}
-              />
-            </div>
+            <RichAssignmentEditor
+              value={content}
+              onChange={setContent}
+              attachments={attachments}
+              onAttachmentsChange={setAttachments}
+              ariaLabel="作业内容编辑器"
+            />
           </section>
 
           <button type="button" className="ktp-assignment-collapse-row" onClick={() => setReferenceOpen((open) => !open)}>
@@ -357,15 +414,12 @@ function AssignmentEditModal({
           {referenceOpen ? (
             <section className="ktp-assignment-modal-section content-section">
               <h4><span>答</span>参考答案</h4>
-              <p>支持富文本、图片、公式与附件</p>
-              <div className="ktp-assignment-editor small-editor">
-                <div className="ktp-assignment-editor-toolbar">
-                  {referenceToolbarItems.map((item) => (
-                    <button key={item} type="button">{item}</button>
-                  ))}
-                </div>
-                <div className="ktp-assignment-editor-canvas" contentEditable suppressContentEditableWarning aria-label="参考答案编辑器" />
-              </div>
+              <RichAssignmentEditor
+                value={referenceContent}
+                onChange={setReferenceContent}
+                ariaLabel="参考答案编辑器"
+                compact
+              />
             </section>
           ) : null}
 
@@ -443,6 +497,319 @@ function AssignmentEditModal({
   );
 }
 
+interface RichAssignmentEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  attachments?: AssignmentAttachmentDraft[];
+  onAttachmentsChange?: React.Dispatch<React.SetStateAction<AssignmentAttachmentDraft[]>>;
+  ariaLabel: string;
+  compact?: boolean;
+}
+
+function RichAssignmentEditor({
+  value,
+  onChange,
+  attachments = [],
+  onAttachmentsChange,
+  ariaLabel,
+  compact = false,
+}: RichAssignmentEditorProps) {
+  const editorRef = React.useRef<HTMLDivElement | null>(null);
+  const imageInputRef = React.useRef<HTMLInputElement | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const selectionRef = React.useRef<Range | null>(null);
+  const initializedRef = React.useRef(false);
+  const [dropdown, setDropdown] = React.useState<RichDropdownName>(null);
+  const [fullscreen, setFullscreen] = React.useState(false);
+  const canAttach = Boolean(onAttachmentsChange);
+
+  React.useEffect(() => {
+    if (initializedRef.current || !editorRef.current) return;
+    editorRef.current.innerHTML = value || "";
+    initializedRef.current = true;
+  }, [value]);
+
+  const syncContent = () => {
+    onChange(editorRef.current?.innerHTML || "");
+  };
+
+  const saveSelection = () => {
+    if (typeof window === "undefined") return;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || !editorRef.current) return;
+    const anchor = selection.anchorNode;
+    if (anchor && editorRef.current.contains(anchor)) {
+      selectionRef.current = selection.getRangeAt(0).cloneRange();
+    }
+  };
+
+  const restoreSelection = () => {
+    editorRef.current?.focus();
+    if (typeof window === "undefined" || !selectionRef.current) return;
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(selectionRef.current);
+  };
+
+  const runCommand = (command: string, commandValue?: string) => {
+    restoreSelection();
+    document.execCommand(command, false, commandValue);
+    syncContent();
+    saveSelection();
+  };
+
+  const insertHtml = (html: string) => {
+    restoreSelection();
+    document.execCommand("insertHTML", false, html);
+    syncContent();
+    saveSelection();
+  };
+
+  const applyColor = (command: "foreColor" | "hiliteColor", color: string) => {
+    if (color) runCommand(command, color);
+    else runCommand("removeFormat");
+    setDropdown(null);
+  };
+
+  const applyFontSize = (size: string) => {
+    restoreSelection();
+    document.execCommand("fontSize", false, "7");
+    editorRef.current?.querySelectorAll('font[size="7"]').forEach((node) => {
+      const span = document.createElement("span");
+      span.style.fontSize = size;
+      span.innerHTML = node.innerHTML;
+      node.replaceWith(span);
+    });
+    syncContent();
+    saveSelection();
+    setDropdown(null);
+  };
+
+  const insertCode = () => {
+    const language = window.prompt("代码语言", "JavaScript")?.trim() || "text";
+    const code = window.prompt("请输入代码示例", "");
+    if (!code) return;
+    insertHtml(`<pre class="ktp-rich-code" data-language="${escapeAttribute(language)}"><code>${escapeHtml(code)}</code></pre><p><br></p>`);
+  };
+
+  const insertLink = () => {
+    const url = normalizeEditorUrl(window.prompt("请输入链接地址", "https://") || "");
+    if (!url) return;
+    const selectedText = typeof window === "undefined" ? "" : window.getSelection()?.toString().trim();
+    if (selectedText) {
+      runCommand("createLink", url);
+      editorRef.current?.querySelectorAll(`a[href="${cssAttributeValue(url)}"]`).forEach((link) => {
+        link.setAttribute("target", "_blank");
+        link.setAttribute("rel", "noreferrer");
+      });
+      syncContent();
+      return;
+    }
+    insertHtml(`<a href="${escapeAttribute(url)}" target="_blank" rel="noreferrer">${escapeHtml(url)}</a>`);
+  };
+
+  const insertFormula = () => {
+    const latex = window.prompt("请输入 LaTeX 公式", "\\frac{a}{b}");
+    if (!latex?.trim()) return;
+    insertHtml(`<span class="ktp-rich-formula" data-latex="${escapeAttribute(latex.trim())}">${escapeHtml(latex.trim())}</span>`);
+  };
+
+  const insertTable = (rows: number, cols: number) => {
+    const body = Array.from({ length: rows }, () => (
+      `<tr>${Array.from({ length: cols }, () => "<td><br></td>").join("")}</tr>`
+    )).join("");
+    insertHtml(`<table class="ktp-rich-content-table"><tbody>${body}</tbody></table><p><br></p>`);
+    setDropdown(null);
+  };
+
+  const addLocalFiles = (fileList: FileList | null, inlineImages: boolean) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    const drafts = files.map((file) => {
+      const isImage = isImageFile(file);
+      return {
+        id: createDraftId(),
+        file,
+        isImage,
+        previewUrl: isImage ? URL.createObjectURL(file) : undefined,
+      };
+    });
+    onAttachmentsChange?.((current) => [...current, ...drafts]);
+    if (inlineImages) {
+      drafts.filter((item) => item.isImage && item.previewUrl).forEach((item) => {
+        insertHtml(
+          `<figure class="ktp-rich-inline-image" data-local-attachment-id="${escapeAttribute(item.id)}">`
+          + `<img src="${escapeAttribute(item.previewUrl || "")}" alt="${escapeAttribute(item.file.name)}">`
+          + `<figcaption>${escapeHtml(item.file.name)}</figcaption></figure><p><br></p>`,
+        );
+      });
+    }
+  };
+
+  const removeAttachment = (attachmentId: string) => {
+    const attachment = attachments.find((item) => item.id === attachmentId);
+    if (attachment?.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
+    onAttachmentsChange?.((current) => current.filter((item) => item.id !== attachmentId));
+    editorRef.current?.querySelectorAll("[data-local-attachment-id]").forEach((node) => {
+      if ((node as HTMLElement).dataset.localAttachmentId === attachmentId) node.remove();
+    });
+    syncContent();
+  };
+
+  const toggleDropdown = (nextDropdown: RichDropdownName) => {
+    setDropdown((current) => (current === nextDropdown ? null : nextDropdown));
+  };
+
+  const toolbarMouseDown = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  return (
+    <div className={"ktp-rich-editor" + (compact ? " compact" : "") + (fullscreen ? " fullscreen" : "")} onMouseDown={(event) => event.stopPropagation()}>
+      <div className="ktp-rich-editor-toolbar" onMouseDown={toolbarMouseDown}>
+        <div className="ktp-rich-toolbar-group">
+          <div className="ktp-rich-dropdown">
+            <button type="button" title="文字颜色" onClick={() => toggleDropdown("foreColor")}>
+              <Palette size={16} />
+              <ChevronDown size={12} />
+            </button>
+            {dropdown === "foreColor" ? <ColorDropdown onPick={(color) => applyColor("foreColor", color)} /> : null}
+          </div>
+          <div className="ktp-rich-dropdown">
+            <button type="button" title="背景色" onClick={() => toggleDropdown("backColor")}>
+              <span className="ktp-rich-fill-mark">A</span>
+              <ChevronDown size={12} />
+            </button>
+            {dropdown === "backColor" ? <ColorDropdown onPick={(color) => applyColor("hiliteColor", color)} /> : null}
+          </div>
+          <div className="ktp-rich-dropdown">
+            <button type="button" className="ktp-rich-text-button" title="字号" onClick={() => toggleDropdown("fontSize")}>
+              <Type size={16} />
+              <span>字号</span>
+              <ChevronDown size={12} />
+            </button>
+            {dropdown === "fontSize" ? (
+              <div className="ktp-rich-menu ktp-rich-font-menu" role="menu">
+                {fontSizeOptions.map((size) => (
+                  <button key={size} type="button" role="menuitem" onClick={() => applyFontSize(size)}>{size}</button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="ktp-rich-toolbar-group">
+          <button type="button" title="粗体" onClick={() => runCommand("bold")}><Bold size={16} /></button>
+          <button type="button" title="斜体" onClick={() => runCommand("italic")}><Italic size={16} /></button>
+          <button type="button" title="下划线" onClick={() => runCommand("underline")}><Underline size={16} /></button>
+          <button type="button" title="插入/编辑代码示例" onClick={insertCode}><Code2 size={16} /></button>
+          <button type="button" title="全屏" onClick={() => setFullscreen((enabled) => !enabled)}><Maximize2 size={16} /></button>
+        </div>
+
+        <div className="ktp-rich-toolbar-group">
+          <button type="button" title="左边对齐" onClick={() => runCommand("justifyLeft")}><AlignLeft size={16} /></button>
+          <button type="button" title="中间对齐" onClick={() => runCommand("justifyCenter")}><AlignCenter size={16} /></button>
+          <button type="button" title="右边对齐" onClick={() => runCommand("justifyRight")}><AlignRight size={16} /></button>
+          <button type="button" title="标题2" onClick={() => runCommand("formatBlock", "h2")}><span className="ktp-rich-heading">H2</span></button>
+          <button type="button" title="标题3" onClick={() => runCommand("formatBlock", "h3")}><span className="ktp-rich-heading">H3</span></button>
+          <button type="button" title="引文区块" onClick={() => runCommand("formatBlock", "blockquote")}><Quote size={16} /></button>
+        </div>
+
+        <div className="ktp-rich-toolbar-group">
+          <div className="ktp-rich-dropdown">
+            <button type="button" title="表格" onClick={() => toggleDropdown("table")}><Table2 size={16} /></button>
+            {dropdown === "table" ? (
+              <div className="ktp-rich-menu ktp-rich-table-menu" role="menu">
+                {tableOptions.map((option) => (
+                  <button key={option.label} type="button" role="menuitem" onClick={() => insertTable(option.rows, option.cols)}>{option.label}</button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {canAttach ? <button type="button" title="插入/编辑图片" onClick={() => imageInputRef.current?.click()}><ImageIcon size={16} /></button> : null}
+          <button type="button" title="插入/编辑链接" onClick={insertLink}><LinkIcon size={16} /></button>
+          {canAttach ? <button type="button" title="附件" onClick={() => fileInputRef.current?.click()}><FileUp size={16} /></button> : null}
+          <button type="button" title="插入数学公式" onClick={insertFormula}><Sigma size={16} /></button>
+        </div>
+      </div>
+
+      <div
+        ref={editorRef}
+        className="ktp-rich-editor-canvas"
+        contentEditable
+        suppressContentEditableWarning
+        aria-label={ariaLabel}
+        data-placeholder="请输入作业内容"
+        onInput={syncContent}
+        onKeyUp={saveSelection}
+        onMouseUp={saveSelection}
+        onBlur={saveSelection}
+      />
+
+      {canAttach ? (
+        <>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp,image/bmp"
+            multiple
+            hidden
+            onChange={(event) => {
+              addLocalFiles(event.currentTarget.files, true);
+              event.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.txt,.pdf,.doc,.docx,.zip,image/png,image/jpeg,image/gif,image/webp,image/bmp,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip"
+            multiple
+            hidden
+            onChange={(event) => {
+              addLocalFiles(event.currentTarget.files, false);
+              event.currentTarget.value = "";
+            }}
+          />
+          {attachments.length > 0 ? (
+            <ul className="ktp-rich-attachment-list" aria-label="作业内容附件">
+              {attachments.map((attachment) => (
+                <li key={attachment.id}>
+                  {attachment.previewUrl ? <img src={attachment.previewUrl} alt="" /> : <FileText size={18} />}
+                  <span>{attachment.file.name}</span>
+                  <em>{formatDraftFileSize(attachment.file.size)}</em>
+                  <button type="button" aria-label={`移除${attachment.file.name}`} onClick={() => removeAttachment(attachment.id)}><X size={14} /></button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ColorDropdown({ onPick }: { onPick: (color: string) => void }) {
+  return (
+    <div className="ktp-rich-menu ktp-rich-color-menu" role="menu">
+      <div className="ktp-rich-color-grid">
+        {richColorPalette.map((color) => (
+          <button
+            key={color.label}
+            type="button"
+            role="menuitem"
+            aria-label={color.label}
+            title={color.label}
+            style={{ backgroundColor: color.value }}
+            onClick={() => onPick(color.value)}
+          />
+        ))}
+      </div>
+      <button type="button" className="ktp-rich-color-clear" role="menuitem" onClick={() => onPick("")}>移除颜色</button>
+    </div>
+  );
+}
+
 // 构建作业列表
 function buildAssignments(activities: Activity[], memberCount: number): AssignmentView[] {
   const homeworkActivities = activities.filter((activity) => activity.type === "homework");
@@ -463,9 +830,94 @@ function buildAssignments(activities: Activity[], memberCount: number): Assignme
       gradedCount: assignment.gradedCount ?? defaultGraded,
       ungradedCount: assignment.ungradedCount ?? defaultUngraded,
       unsubmittedCount: assignment.unsubmittedCount ?? defaultUnsubmitted,
-      content: activity.content || "",
+      content: plainTextFromHtml(activity.content || ""),
     };
   });
+}
+
+function normalizeEditorContentForSubmit(html: string, attachments: AssignmentAttachmentDraft[]) {
+  const trimmed = html.trim();
+  if (!trimmed || typeof document === "undefined") return trimmed;
+
+  const template = document.createElement("template");
+  template.innerHTML = trimmed;
+  const attachmentNames = new Map(attachments.map((item) => [item.id, item.file.name]));
+
+  template.content.querySelectorAll("script,style,iframe,object,embed").forEach((node) => node.remove());
+  template.content.querySelectorAll("*").forEach((element) => {
+    Array.from(element.attributes).forEach((attribute) => {
+      const name = attribute.name.toLowerCase();
+      const value = attribute.value.trim().toLowerCase();
+      if (name.startsWith("on")) element.removeAttribute(attribute.name);
+      if ((name === "href" || name === "src") && value.startsWith("javascript:")) {
+        element.removeAttribute(attribute.name);
+      }
+    });
+  });
+
+  template.content.querySelectorAll("img").forEach((image) => {
+    const source = image.getAttribute("src") || "";
+    if (!source.startsWith("blob:") && !source.startsWith("data:")) return;
+    const host = image.closest("[data-local-attachment-id]") || image;
+    const attachmentId = (host as HTMLElement).dataset.localAttachmentId || "";
+    const fileName = attachmentNames.get(attachmentId) || image.getAttribute("alt") || "图片";
+    const marker = document.createElement("p");
+    marker.className = "ktp-rich-file-reference";
+    marker.textContent = `图片附件：${fileName}`;
+    host.replaceWith(marker);
+  });
+
+  return template.innerHTML;
+}
+
+function plainTextFromHtml(value: string) {
+  if (!value) return "";
+  if (typeof document === "undefined") {
+    return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+  const template = document.createElement("template");
+  template.innerHTML = value;
+  return (template.content.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+function createDraftId() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function isImageFile(file: File) {
+  if (file.type.startsWith("image/")) return true;
+  return /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name);
+}
+
+function normalizeEditorUrl(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed || /^javascript:/i.test(trimmed)) return "";
+  if (/^(https?:|mailto:|\/|#)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeAttribute(value: string) {
+  return escapeHtml(value).replace(/`/g, "&#96;");
+}
+
+function cssAttributeValue(value: string) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function formatDraftFileSize(value: number) {
+  if (value < 1024) return `${value}B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`;
+  return `${(value / 1024 / 1024).toFixed(1)}MB`;
 }
 
 // 格式化课程时间

@@ -158,6 +158,21 @@ CREATE TABLE homework_attachments (
   CONSTRAINT fk_homework_attachments_submission FOREIGN KEY (submission_id) REFERENCES homework_submissions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生作业附件表';
 
+CREATE TABLE homework_content_attachments (
+  id VARCHAR(36) NOT NULL COMMENT '作业内容附件ID',
+  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+  homework_id VARCHAR(36) NOT NULL COMMENT '作业活动ID',
+  original_name VARCHAR(255) NOT NULL COMMENT '原始文件名',
+  storage_path VARCHAR(500) NOT NULL COMMENT '服务器存储路径',
+  content_type VARCHAR(120) NULL COMMENT '文件MIME类型',
+  size_bytes BIGINT NOT NULL DEFAULT 0 COMMENT '文件大小',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  PRIMARY KEY (id),
+  KEY idx_homework_content_attachments_homework (homework_id, created_at),
+  CONSTRAINT fk_homework_content_attachments_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_homework_content_attachments_homework FOREIGN KEY (homework_id) REFERENCES course_activities(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='教师作业内容附件表';
+
 CREATE TABLE course_calendar_events (
   id VARCHAR(36) NOT NULL COMMENT '日历事件ID',
   course_id VARCHAR(36) NOT NULL COMMENT '课程ID',

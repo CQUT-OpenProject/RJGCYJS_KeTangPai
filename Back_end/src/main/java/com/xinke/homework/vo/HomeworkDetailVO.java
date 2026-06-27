@@ -9,6 +9,7 @@ public record HomeworkDetailVO(
         ActivityVO activity,
         HomeworkStatsVO stats,
         List<HomeworkSubmissionVO> submissions,
-        HomeworkSubmissionVO mySubmission
+        HomeworkSubmissionVO mySubmission,
+        List<HomeworkAttachmentVO> assignmentAttachments
 ) {
 }

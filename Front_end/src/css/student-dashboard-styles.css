@@ -381,3 +381,392 @@
   .sd-navbar-top { gap: 8px; }
   .sd-nav-logo { font-size: 15px; }
 }
+
+/* Ketangpai student main clone overrides */
+.student-dashboard-home {
+  min-height: 100vh;
+  background: #fff;
+  color: #3c4043;
+  font-family: Roboto, Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.student-dashboard-home .td-home-header {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  box-shadow: 0 0 10px #ccc;
+}
+
+.student-dashboard-home .td-home-header-inner {
+  min-width: 900px;
+  height: 64px;
+  gap: 0;
+  padding: 0 24px;
+  border-bottom: 0;
+  box-shadow: 0 1px 0 #dfdfdf;
+}
+
+.student-dashboard-home .td-home-logo img {
+  width: 95px;
+  height: 20px;
+}
+
+.student-dashboard-home .td-home-nav {
+  margin-left: 70px;
+  gap: 0;
+  overflow: visible;
+}
+
+.student-dashboard-home .td-home-nav a {
+  padding: 0 12px;
+  color: #4285f4;
+  border-bottom: 0;
+  font-size: 16px;
+  line-height: 60px;
+}
+
+.student-dashboard-home .td-home-nav a.active {
+  border-bottom: 0;
+}
+
+.student-dashboard-home .td-home-actions {
+  gap: 18px;
+}
+
+.student-dashboard-home .td-home-paper-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 116px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #111;
+  font-size: 16px;
+  line-height: 32px;
+}
+
+.student-dashboard-home .td-home-paper-check svg {
+  flex: 0 0 28px;
+  stroke-width: 1.8;
+}
+
+.student-dashboard-home .td-home-paper-check em {
+  position: absolute;
+  top: -7px;
+  right: -2px;
+  color: #ff1f1f;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.student-dashboard-home .td-home-icon-circle {
+  width: 28px;
+  height: 32px;
+  color: #111;
+}
+
+.student-dashboard-home .td-home-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.student-dashboard-home .td-home-shell {
+  width: 1150px;
+  max-width: calc(100vw - 290px);
+  margin: 0 auto;
+  padding: 30px 0 56px;
+}
+
+.student-dashboard-home .td-home-main {
+  min-height: calc(100vh - 140px);
+}
+
+.student-dashboard-home .td-home-toolbar {
+  height: 37px;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.student-dashboard-home .td-home-create-btn {
+  min-width: 117px;
+  width: 117px;
+  height: 37px;
+  gap: 4px;
+  padding: 10px 18px;
+  border-color: #689df6;
+  background: #689df6;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 14px;
+}
+
+.student-dashboard-home .td-home-create-btn svg {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+
+.student-dashboard-home .td-home-create-btn span {
+  white-space: nowrap;
+}
+
+.student-dashboard-home .td-home-tabs {
+  height: 40px;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+}
+
+.student-dashboard-home .td-home-tabs .td-tab-btn {
+  position: relative;
+  height: 40px;
+  padding: 0 20px 0 0;
+  border: 0;
+  color: #303133;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 40px;
+}
+
+.student-dashboard-home .td-home-tabs .td-tab-btn + .td-tab-btn {
+  padding: 0 0 0 20px;
+}
+
+.student-dashboard-home .td-home-tabs .td-tab-btn.active {
+  color: #4285f4;
+}
+
+.student-dashboard-home .td-home-tabs .td-tab-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 45px;
+  height: 2px;
+  background: transparent;
+}
+
+.student-dashboard-home .td-home-tabs .td-tab-btn.active::after {
+  background: #4285f4;
+}
+
+.student-dashboard-home .td-home-tabs-actions {
+  width: 340px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.student-dashboard-home .td-home-archive-btn {
+  width: 98px;
+  height: 36px;
+  padding: 10px 20px;
+  border-color: #dadce0;
+  border-radius: 4px;
+  background: #fff;
+  color: #606266;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.student-dashboard-home .td-home-search {
+  width: 206px;
+  height: 36px;
+  gap: 0;
+  padding: 0;
+  border-color: #dadce0;
+  border-radius: 51px;
+}
+
+.student-dashboard-home .td-home-search input {
+  height: 34px;
+  order: 1;
+  padding: 0 0 0 15px;
+  color: #606266;
+  font-size: 14px;
+  line-height: 36px;
+}
+
+.student-dashboard-home .td-home-search svg {
+  order: 2;
+  width: 16px;
+  height: 16px;
+  margin: 0 11px 0 6px;
+  color: #c0c4cc;
+}
+
+.student-dashboard-home .td-home-load-state {
+  min-height: 332px;
+  margin-top: 26px;
+  padding: 100px 0 12px;
+  justify-content: start;
+}
+
+.student-dashboard-home .td-home-empty-state {
+  gap: 12px;
+  color: #74787c;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.student-dashboard-home .td-home-empty-state img {
+  width: 431px;
+  max-width: min(52vw, 431px);
+  opacity: 1;
+}
+
+.student-dashboard-home .td-home-empty-state p {
+  margin: 0;
+  line-height: 24px;
+}
+
+.student-dashboard-home .td-home-semester-board {
+  margin-top: 26px;
+}
+
+.student-dashboard-home .td-home-rail {
+  right: 0;
+  top: 285px;
+  width: 58px;
+  padding: 12px 0;
+  border-radius: 8px 0 0 8px;
+  transform: none;
+}
+
+.student-dashboard-home .td-home-rail button {
+  min-height: 55px;
+  gap: 3px;
+  color: #ff5f14;
+  font-size: 12px;
+}
+
+.student-dashboard-home .td-student-join-dialog {
+  width: 50%;
+  max-width: 720px;
+  min-width: 520px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
+
+.student-dashboard-home .td-student-join-dialog .td-join-head {
+  height: 50px;
+  padding: 18px 24px;
+  border-bottom: 0;
+}
+
+.student-dashboard-home .td-student-join-dialog .td-join-head h2 {
+  color: #3c4043;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.student-dashboard-home .td-student-join-dialog .td-join-close {
+  top: 16px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  color: #74787c;
+}
+
+.student-dashboard-home .td-student-join-field {
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 15px;
+  min-height: 87px;
+  padding: 20px 15px 15px;
+}
+
+.student-dashboard-home .td-student-join-field label {
+  height: 36px;
+  color: #303133;
+  line-height: 36px;
+}
+
+.student-dashboard-home .td-student-join-field input {
+  height: 36px;
+  padding: 0 15px;
+  line-height: 36px;
+}
+
+.student-dashboard-home .td-student-join-actions {
+  height: 57px;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 0;
+}
+
+.student-dashboard-home .td-student-join-actions .td-join-cancel,
+.student-dashboard-home .td-student-join-actions .td-join-submit {
+  width: 70px;
+  min-width: 70px;
+  height: 36px;
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .student-dashboard-home {
+    overflow-x: auto;
+  }
+
+  .student-dashboard-home .td-home-header-inner {
+    height: 64px;
+  }
+
+  .student-dashboard-home .td-home-logo img {
+    width: 95px;
+    height: 20px;
+  }
+
+  .student-dashboard-home .td-home-nav {
+    margin-left: 16px;
+  }
+
+  .student-dashboard-home .td-home-nav a {
+    padding: 0;
+    font-size: 16px;
+    line-height: 60px;
+  }
+
+  .student-dashboard-home .td-home-shell {
+    width: calc(100vw + 41px);
+    max-width: none;
+    margin-left: 0;
+    padding-top: 30px;
+  }
+
+  .student-dashboard-home .td-home-tabs-actions {
+    width: calc(100% - 145px);
+    flex-wrap: nowrap;
+    gap: 24px;
+  }
+
+  .student-dashboard-home .td-home-search {
+    width: calc(100% - 134px);
+    min-width: 152px;
+  }
+
+  .student-dashboard-home .td-home-empty-state img {
+    width: min(431px, 100vw + 41px);
+    max-width: none;
+  }
+
+  .student-dashboard-home .td-student-join-dialog {
+    width: calc(100vw - 32px);
+    min-width: 0;
+  }
+
+  .student-dashboard-home .td-student-join-field {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+}

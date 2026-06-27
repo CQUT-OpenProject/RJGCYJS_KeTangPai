@@ -1,12 +1,14 @@
 import React from "react";
 import {
   Bell,
+  BookOpenCheck,
   Boxes,
   FileText,
   GraduationCap,
   MessageCircle,
   MoreHorizontal,
   PenLine,
+  Plus,
   Search,
   UsersRound,
   X,
@@ -143,16 +145,16 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
           <a className="td-home-logo" href="/">
             <img src="/assets/logo_blue.png" alt="课堂派" />
           </a>
-          <div className="td-home-supervise">学生视角</div>
           <nav className="td-home-nav">
             {menuItems.map((item) => (
               <a key={item.label} className={item.active ? "active" : ""} href="#">{item.label}</a>
             ))}
           </nav>
           <div className="td-home-actions">
-            <button className="td-home-icon-btn" type="button" onClick={() => api.getProfile().catch(() => {})}>
-              <MoreHorizontal size={20} />
-              <span>更多</span>
+            <button className="td-home-paper-check" type="button" onClick={() => api.getProfile().catch(() => {})}>
+              <BookOpenCheck size={28} />
+              <span>论文查重</span>
+              <em>Hot</em>
             </button>
             <button className="td-home-icon-circle" type="button" aria-label="通知" onClick={() => api.getNotifications().catch(() => {})}>
               <Bell size={18} />
@@ -166,7 +168,10 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
         <main className="td-home-main">
           <div className="td-home-toolbar">
             <div />
-            <button className="td-home-create-btn" type="button" onClick={openJoinDialog}>+ 加入课程</button>
+            <button className="td-home-create-btn" type="button" onClick={openJoinDialog}>
+              <Plus size={16} />
+              <span>加入课程</span>
+            </button>
           </div>
 
           <div className="td-home-tabs">

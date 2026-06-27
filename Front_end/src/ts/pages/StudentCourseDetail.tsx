@@ -21,7 +21,9 @@ type TeachingTab = "目录" | "互动课件" | "作业" | "测试" | "资料" | 
 const primaryTabs = ["课程学习", "学情分析", "成绩管理", "课程介绍", "知识图谱"];
 const teachingTabs: TeachingTab[] = ["目录", "互动课件", "作业", "测试", "资料", "腾讯会议", "公告", "话题", "互动答题", "案例学习（AI）"];
 
+// 学生课程详情
 export default function StudentCourseDetail({ showAiAssistant = true }: StudentCourseDetailProps) {
+  // 课程路由参数
   const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseKey = decodeURIComponent(hash.replace("#/course/", ""));
   const [activeTab, setActiveTab] = React.useState("课程学习");
@@ -239,6 +241,7 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
   );
 }
 
+// 课程状态页
 function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   return (
     <div className="teacher-course-detail-page">
@@ -252,6 +255,7 @@ function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   );
 }
 
+// 渲染课程学习区
 function TeachingContent({
   contentMode,
   activeTab,
@@ -341,6 +345,7 @@ function TeachingContent({
   );
 }
 
+// 活动内容卡片
 function ActivityRow({ activity, compact = false }: { activity: api.Activity; compact?: boolean }) {
   return (
     <article className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "")}>
@@ -359,6 +364,7 @@ function ActivityRow({ activity, compact = false }: { activity: api.Activity; co
   );
 }
 
+// 空模块提示
 function ModulePlaceholder({ title }: { title: string }) {
   return (
     <section className="teacher-course-list">
@@ -367,6 +373,7 @@ function ModulePlaceholder({ title }: { title: string }) {
   );
 }
 
+// 按标签筛活动
 function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   const typeMap: Partial<Record<TeachingTab, api.Activity["type"]>> = {
     "互动课件": "courseware",
@@ -379,6 +386,7 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   return activities.filter((activity) => activity.type === type);
 }
 
+// 活动类型标签
 function getActivityTypeLabel(type: api.Activity["type"]) {
   const labels: Record<api.Activity["type"], string> = {
     courseware: "互动课件",
@@ -389,6 +397,7 @@ function getActivityTypeLabel(type: api.Activity["type"]) {
   return labels[type] || type;
 }
 
+// 日期时间格式
 function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -397,10 +406,12 @@ function formatDateTime(value: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// 标准化加课码
 function formatJoinCode(joinCode: string) {
   return joinCode?.startsWith("~") ? "已停用" : joinCode;
 }
 
+// 统一错误文本
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

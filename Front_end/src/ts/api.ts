@@ -325,6 +325,10 @@ export interface ReviewHomeworkParams {
   feedback?: string;
 }
 
+export interface ReturnHomeworkParams {
+  feedback?: string;
+}
+
 // ===================== 请求工具 =====================
 
 const API_SUCCESS_CODE = 200;
@@ -846,6 +850,18 @@ export async function reviewHomeworkSubmission(
   params: ReviewHomeworkParams,
 ): Promise<ApiResponse<HomeworkSubmission>> {
   return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/${encodeURIComponent(submissionId)}/review`, {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
+}
+
+export async function returnHomeworkSubmission(
+  courseId: string,
+  homeworkId: string,
+  submissionId: string,
+  params: ReturnHomeworkParams,
+): Promise<ApiResponse<HomeworkSubmission>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/${encodeURIComponent(submissionId)}/return`, {
     method: "PUT",
     body: createJsonBody(params),
   });

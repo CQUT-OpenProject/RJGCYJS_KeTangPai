@@ -1,6 +1,7 @@
 package com.xinke.homework.service;
 
 import com.xinke.homework.dto.ReviewHomeworkRequest;
+import com.xinke.homework.dto.ReturnHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
 import com.xinke.homework.vo.HomeworkAttachmentVO;
 import com.xinke.homework.vo.HomeworkDetailVO;
@@ -19,6 +20,8 @@ public interface HomeworkService {
     HomeworkSubmissionVO submit(String authorization, String courseId, String homeworkId, SubmitHomeworkRequest request);
 
     HomeworkSubmissionVO review(String authorization, String courseId, String homeworkId, String submissionId, ReviewHomeworkRequest request);
+
+    HomeworkSubmissionVO returnSubmission(String authorization, String courseId, String homeworkId, String submissionId, ReturnHomeworkRequest request);
 
     HomeworkFileResource downloadAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId);
 

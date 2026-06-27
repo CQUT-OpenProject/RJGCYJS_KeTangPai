@@ -516,6 +516,7 @@ function HomeworkReviewModal({
   const [shareReviewedOnly, setShareReviewedOnly] = React.useState(true);
   const [shareAnonymous, setShareAnonymous] = React.useState(true);
   const [returnReason, setReturnReason] = React.useState("");
+  const [returning, setReturning] = React.useState(false);
   const [activeTool, setActiveTool] = React.useState("pen");
   const [textMark, setTextMark] = React.useState("高亮");
   const [textMarkOpen, setTextMarkOpen] = React.useState(false);
@@ -605,6 +606,22 @@ function HomeworkReviewModal({
       onNotice(getErrorMessage(error, "保存批阅失败"));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const returnHomework = async () => {
+    setReturning(true);
+    try {
+      const result = await api.returnHomeworkSubmission(courseId, homeworkId, row.id, {
+        feedback: returnReason.trim() || undefined,
+      });
+      setReturnOpen(false);
+      onReviewed(result.data);
+      onNotice("作业已打回，学生重新提交后可继续批阅");
+    } catch (error) {
+      onNotice(getErrorMessage(error, "打回作业失败"));
+    } finally {
+      setReturning(false);
     }
   };
 
@@ -853,7 +870,9 @@ function HomeworkReviewModal({
               />
               <footer>
                 <button type="button" onClick={() => setReturnOpen(false)}>取消</button>
-                <button type="button" className="primary" onClick={() => onNotice("打回作业接口暂未接入")}>确定</button>
+                <button type="button" className="primary" onClick={returnHomework} disabled={returning}>
+                  {returning ? "打回中..." : "确定"}
+                </button>
               </footer>
             </section>
           </div>
@@ -1045,9 +1064,11 @@ function getStatusBucket(status: string | undefined): ReviewFilter | "unknown" {
 // 解析提交状态
 function formatSubmitState(row: api.HomeworkSubmission) {
   const bucket = getStatusBucket(row.status);
+  const status = (row.status || "").toLowerCase();
   if (bucket === "unsubmitted") return "未交";
-  if (row.submittedAt) return `${formatShortDateTime(row.submittedAt)} 提交`;
+  if (status === "returned" || status === "被打回") return "已打回";
   if (bucket === "reviewed") return "已批";
+  if (row.submittedAt) return `${formatShortDateTime(row.submittedAt)} 提交`;
   if (bucket === "unreviewed") return "提交";
   return "--";
 }

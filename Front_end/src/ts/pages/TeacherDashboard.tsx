@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Bell,
   Boxes,
   FileText,
   GraduationCap,
@@ -13,12 +12,10 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
-import UserMenu from "../components/UserMenu";
 import { getErrorMessage } from "../utils/authForms";
 
 interface TeacherDashboardProps {
   showAiAssistant?: boolean;
-  showAiNavigation?: boolean;
 }
 
 type TeacherCourseTab = "teach" | "assist" | "learn";
@@ -71,7 +68,6 @@ const courseSettingsActions: CourseSettingsAction[] = [
 /** 教师首页 */
 export default function TeacherDashboard({
   showAiAssistant = true,
-  showAiNavigation = true,
 }: TeacherDashboardProps) {
   const [activeTab, setActiveTab] = React.useState<TeacherCourseTab>("teach");
   const [courseView, setCourseView] = React.useState<TeacherCourseView>("active");
@@ -94,18 +90,6 @@ export default function TeacherDashboard({
   const [joinCode, setJoinCode] = React.useState("");
   const [joinLoading, setJoinLoading] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
-  const menuItems = [
-    { label: "我的课堂", active: true },
-    { label: "备课区" },
-    { label: "虚拟教研室" },
-    { label: "智能体（AI）" },
-    { label: "Ai学情分析" },
-    { label: "知识图谱" },
-    { label: "多模态知识库" },
-  ];
-  const visibleMenuItems = showAiNavigation
-    ? menuItems
-    : menuItems.filter((item) => !["智能体（AI）", "Ai学情分析", "知识图谱", "多模态知识库"].includes(item.label));
   const railItems = [
     { icon: <FileText size={18} />, label: "待办" },
     { icon: <MessageCircle size={18} />, label: "私信" },
@@ -457,30 +441,6 @@ export default function TeacherDashboard({
 
   return (
     <div className="teacher-dashboard teacher-dashboard-home" onMouseDown={() => setOpenMenu(null)}>
-      <header className="td-home-header">
-        <div className="td-home-header-inner">
-          <a className="td-home-logo" href="/">
-            <img src="/assets/logo_blue.png" alt="课堂派" />
-          </a>
-          <div className="td-home-supervise">督导视角</div>
-          <nav className="td-home-nav">
-            {visibleMenuItems.map((item) => (
-              <a key={item.label} className={item.active ? "active" : ""} href="#">{item.label}</a>
-            ))}
-          </nav>
-          <div className="td-home-actions">
-            <button className="td-home-icon-btn" type="button" onClick={() => api.getProfile().catch(() => {})}>
-              <MoreHorizontal size={20} />
-              <span>更多</span>
-            </button>
-            <button className="td-home-icon-circle" type="button" aria-label="通知" onClick={() => api.getNotifications().catch(() => {})}>
-              <Bell size={18} />
-            </button>
-            <UserMenu avatarSrc="/assets/teacher-avatar.png" avatarAlt="教师头像" />
-          </div>
-        </div>
-      </header>
-
       <div className="td-home-shell">
         <main className="td-home-main">
           <div className="td-home-toolbar">

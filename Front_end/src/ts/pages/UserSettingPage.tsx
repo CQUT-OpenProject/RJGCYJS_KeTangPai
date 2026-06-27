@@ -1,19 +1,14 @@
 import React from "react";
 import {
-  Bell,
-  BookOpen,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Menu,
 } from "lucide-react";
 import * as api from "../api";
-import UserMenu from "../components/UserMenu";
 import { getErrorMessage } from "../utils/authForms";
-import { navigateToHash } from "../utils/navigation";
 
 type SettingTab = "account" | "notice";
 type DialogType = "phone" | "unbindPhone" | "password" | null;
@@ -348,28 +343,6 @@ export default function UserSettingPage() {
 
   return (
     <main className="user-setting-page">
-      <header className="usp-header">
-        <div className="usp-header-left">
-          <button className="usp-menu-btn" type="button" aria-label="展开课程菜单">
-            <Menu size={22} />
-          </button>
-          <button className="usp-breadcrumb" type="button" onClick={() => goDashboard(user?.role)}>
-            我的课堂
-          </button>
-        </div>
-        <div className="usp-header-right">
-          <button className="usp-paper-btn" type="button">
-            <BookOpen size={25} />
-            <span>论文查重</span>
-            <sup>Hot</sup>
-          </button>
-          <button className="usp-header-icon" type="button" aria-label="通知">
-            <Bell size={22} />
-          </button>
-          <UserMenu avatarSrc={avatar} avatarAlt="用户头像" />
-        </div>
-      </header>
-
       <section className="usp-shell">
         <div className="usp-profile-head">
           <span className="usp-profile-avatar">
@@ -1061,7 +1034,3 @@ function getRoleText(role?: api.User["role"]) {
   return "";
 }
 
-/** 跳转控制台 */
-function goDashboard(role?: api.User["role"]) {
-  navigateToHash(role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard");
-}

@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Bell,
   ChevronDown,
   Download,
   FileText,
@@ -143,31 +142,6 @@ export default function TeacherHomeworkDetail() {
 
   return (
     <div className="homework-detail-page">
-      <header className="homework-detail-topbar">
-        <div className="homework-detail-topbar-left">
-          <a className="homework-detail-logo" href="/#/teacher-dashboard" aria-label="课堂派">
-            <img src="/assets/logo_blue.png" alt="课堂派" />
-          </a>
-          <nav className="homework-detail-breadcrumb" aria-label="作业详情路径">
-            <a href={courseHref}>我的课堂</a>
-            <span aria-hidden="true">›</span>
-            <span>作业详情</span>
-          </nav>
-        </div>
-        <div className="homework-detail-topbar-right">
-          <button type="button" onClick={() => showTodoNotice("TODO: 更多菜单接口未接入")}>
-            <MoreHorizontal size={20} />
-            <span>更多</span>
-          </button>
-          <button type="button" aria-label="通知" onClick={() => showTodoNotice("TODO: 通知接口未接入")}>
-            <Bell size={21} />
-          </button>
-          <span className="homework-detail-avatar" aria-label={course?.instructor || "教师"}>
-            <img src="/assets/teacher-avatar.png" alt="" />
-          </span>
-        </div>
-      </header>
-
       <main className="homework-detail-scroll">
         <div className="homework-detail-workbench">
           <div className="homework-detail-tabs" role="tablist" aria-label="作业详情菜单">

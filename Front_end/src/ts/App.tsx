@@ -1,5 +1,6 @@
 import React from "react";
 import TargetCursor from "./TargetCursor";
+import GlobalTopNavigation from "./components/GlobalTopNavigation";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -25,7 +26,8 @@ export default function App() {
   const [config, setConfig] = React.useState<FeatureConfig>(getUiFeatureConfig());
   const { path, hash } = location;
   const routeHash = getCurrentRouteHash(path, hash);
-  const authRole = api.getAuthUser()?.role;
+  const authUser = api.getAuthUser();
+  const authRole = authUser?.role;
   const hasAuthToken = Boolean(api.getAuthToken());
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
   const hashTeacherDashboard = routeHash === "#/teacher-dashboard";
@@ -94,6 +96,11 @@ export default function App() {
     config.ai.assistant.enabled && config.ai.assistant.showTeacherNavigation;
   const shouldEnableTargetCursor =
     config.cursor.enabled && (config.cursor.showPointer || config.cursor.showTargetFrame);
+  const shouldShowGlobalTopNavigation =
+    hasAuthToken &&
+    Boolean(routeHash) &&
+    routeHash !== "#/login" &&
+    routeHash !== "#/regist";
 
   let page: React.ReactNode;
 
@@ -114,7 +121,6 @@ export default function App() {
       resolvedDashboardRole === "teacher" ? (
         <TeacherDashboard
           showAiAssistant={shouldShowTeacherDashboardAssistant}
-          showAiNavigation={shouldShowTeacherAiNavigation}
         />
       ) : (
         <StudentDashboard showAiAssistant={shouldShowStudentDashboardAssistant} />
@@ -127,6 +133,14 @@ export default function App() {
 
   return (
     <>
+      {shouldShowGlobalTopNavigation ? (
+        <GlobalTopNavigation
+          routeHash={routeHash}
+          role={resolvedDashboardRole}
+          showTeacherAiNavigation={shouldShowTeacherAiNavigation}
+          user={authUser}
+        />
+      ) : null}
       {page}
       {shouldEnableTargetCursor ? (
         <TargetCursor

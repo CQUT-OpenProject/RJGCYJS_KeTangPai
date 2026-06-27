@@ -1,7 +1,5 @@
 import React from "react";
 import {
-  Bell,
-  BookOpenCheck,
   Boxes,
   FileText,
   GraduationCap,
@@ -15,7 +13,6 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
-import UserMenu from "../components/UserMenu";
 
 type StudentCourseTab = "learn" | "assist";
 
@@ -36,9 +33,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const [joinLoading, setJoinLoading] = React.useState(false);
   const [joinError, setJoinError] = React.useState("");
 
-  const menuItems = [
-    { label: "我的课堂", active: true },
-  ];
   const railItems = [
     { icon: <FileText size={18} />, label: "待办" },
     { icon: <MessageCircle size={18} />, label: "私信" },
@@ -145,30 +139,6 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
 
   return (
     <div className="teacher-dashboard teacher-dashboard-home student-dashboard-home">
-      <header className="td-home-header">
-        <div className="td-home-header-inner">
-          <a className="td-home-logo" href="/">
-            <img src="/assets/logo_blue.png" alt="课堂派" />
-          </a>
-          <nav className="td-home-nav">
-            {menuItems.map((item) => (
-              <a key={item.label} className={item.active ? "active" : ""} href="#">{item.label}</a>
-            ))}
-          </nav>
-          <div className="td-home-actions">
-            <button className="td-home-paper-check" type="button" onClick={() => api.getProfile().catch(() => {})}>
-              <BookOpenCheck size={28} />
-              <span>论文查重</span>
-              <em>Hot</em>
-            </button>
-            <button className="td-home-icon-circle" type="button" aria-label="通知" onClick={() => api.getNotifications().catch(() => {})}>
-              <Bell size={18} />
-            </button>
-            <UserMenu avatarSrc="/assets/teacher-avatar.png" avatarAlt="学生头像" />
-          </div>
-        </div>
-      </header>
-
       <div className="td-home-shell">
         <main className="td-home-main">
           <div className="td-home-toolbar">

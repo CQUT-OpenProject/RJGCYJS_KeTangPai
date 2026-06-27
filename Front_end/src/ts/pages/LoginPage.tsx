@@ -12,6 +12,7 @@ const modes: Array<[LoginMode, string]> = [
   ["wechat", "微信登录"],
 ];
 
+/** 登录页 */
 export default function LoginPage() {
   const [mode, setMode] = React.useState<LoginMode>("account");
   const title = modes.find(([key]) => key === mode)?.[1] || "账号登录";
@@ -50,6 +51,7 @@ export default function LoginPage() {
   );
 }
 
+/** 登录选项区 */
 function LoginOptions({
   forgot = true,
   remember,
@@ -79,6 +81,7 @@ function LoginOptions({
   );
 }
 
+/** 账号登录表单 */
 function AccountLoginForm() {
   const [account, setAccount] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -88,6 +91,7 @@ function AccountLoginForm() {
   const [error, setError] = React.useState("");
   const captcha = useImageCaptcha();
 
+  /** 提交登录 */
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedAccount = account.trim();
@@ -177,6 +181,7 @@ function AccountLoginForm() {
   );
 }
 
+/** 微信登录表单 */
 function WechatLoginForm() {
   return (
     <div className="wechat-login">
@@ -195,10 +200,12 @@ function WechatLoginForm() {
   );
 }
 
+/** 按角色跳转 */
 function redirectByRole(role: api.User["role"]) {
   navigateToHash(normalizeDashboardHash(role));
 }
 
+/** 计算首页路由 */
 function normalizeDashboardHash(role: api.User["role"] | string | undefined): "#/teacher-dashboard" | "#/student-dashboard" {
   return role?.toString().toLowerCase() === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
 }

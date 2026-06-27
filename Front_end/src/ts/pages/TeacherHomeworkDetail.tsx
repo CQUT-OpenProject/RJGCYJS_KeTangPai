@@ -1,12 +1,24 @@
 import React from "react";
 import {
+  Check,
   ChevronDown,
+  Circle,
   Download,
   FileText,
+  Highlighter,
+  HelpCircle,
+  MessageSquare,
   MoreHorizontal,
+  MousePointer2,
+  PenLine,
+  RotateCw,
   Search,
+  Share2,
   Sparkles,
+  Square,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import * as api from "../api";
 import { getCurrentRouteHash } from "../utils/navigation";
@@ -490,21 +502,41 @@ function HomeworkReviewModal({
   onReviewed: (submission: api.HomeworkSubmission) => void;
 }) {
   const maxScore = row.totalScore ?? totalScore ?? 100;
-  const previewableAttachments = (row.attachments || []).filter((attachment) => attachment.previewable && attachment.previewUrl);
-  const [selectedAttachmentId, setSelectedAttachmentId] = React.useState(previewableAttachments[0]?.id || "");
+  const attachments = React.useMemo(() => row.attachments || [], [row.attachments]);
+  const [selectedAttachmentId, setSelectedAttachmentId] = React.useState(attachments[0]?.id || "");
   const [previewObjectUrl, setPreviewObjectUrl] = React.useState("");
   const [previewLoading, setPreviewLoading] = React.useState(false);
   const [score, setScore] = React.useState(row.score == null ? "" : String(row.score));
   const [feedback, setFeedback] = React.useState(row.feedback || "");
   const [saving, setSaving] = React.useState(false);
+  const [fileMenuOpen, setFileMenuOpen] = React.useState(false);
+  const [downloadMenuOpen, setDownloadMenuOpen] = React.useState(false);
+  const [shareOpen, setShareOpen] = React.useState(false);
+  const [returnOpen, setReturnOpen] = React.useState(false);
+  const [shareReviewedOnly, setShareReviewedOnly] = React.useState(true);
+  const [shareAnonymous, setShareAnonymous] = React.useState(true);
+  const [returnReason, setReturnReason] = React.useState("");
+  const [returning, setReturning] = React.useState(false);
+  const [activeTool, setActiveTool] = React.useState("pen");
+  const [textMark, setTextMark] = React.useState("高亮");
+  const [textMarkOpen, setTextMarkOpen] = React.useState(false);
+  const [continuous, setContinuous] = React.useState(false);
+  const [markedReviewed, setMarkedReviewed] = React.useState(getStatusBucket(row.status) === "reviewed");
 
-  const selectedAttachment = previewableAttachments.find((attachment) => attachment.id === selectedAttachmentId) || null;
+  const selectedAttachment = attachments.find((attachment) => attachment.id === selectedAttachmentId) || attachments[0] || null;
+  const previewable = Boolean(selectedAttachment?.previewable && selectedAttachment.previewUrl);
+
+  React.useEffect(() => {
+    setSelectedAttachmentId((current) => (
+      attachments.some((attachment) => attachment.id === current) ? current : attachments[0]?.id || ""
+    ));
+  }, [attachments]);
 
   React.useEffect(() => {
     let cancelled = false;
     let objectUrl = "";
 
-    if (!selectedAttachment?.previewUrl) {
+    if (!previewable || !selectedAttachment?.previewUrl) {
       setPreviewObjectUrl("");
       return () => {};
     }
@@ -527,7 +559,7 @@ function HomeworkReviewModal({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [selectedAttachment?.previewUrl, onNotice]);
+  }, [previewable, selectedAttachment?.previewUrl, onNotice]);
 
   const downloadAttachment = async (attachment: api.HomeworkAttachment) => {
     try {
@@ -542,6 +574,17 @@ function HomeworkReviewModal({
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 500);
     } catch (error) {
       onNotice(getErrorMessage(error, "附件下载失败"));
+    }
+  };
+
+  const downloadAllAttachments = async () => {
+    const downloadable = attachments.filter((attachment) => attachment.downloadable);
+    if (downloadable.length === 0) {
+      onNotice("暂无可下载文件");
+      return;
+    }
+    for (const attachment of downloadable) {
+      await downloadAttachment(attachment);
     }
   };
 
@@ -566,89 +609,289 @@ function HomeworkReviewModal({
     }
   };
 
+  const returnHomework = async () => {
+    setReturning(true);
+    try {
+      const result = await api.returnHomeworkSubmission(courseId, homeworkId, row.id, {
+        feedback: returnReason.trim() || undefined,
+      });
+      setReturnOpen(false);
+      onReviewed(result.data);
+      onNotice("作业已打回，学生重新提交后可继续批阅");
+    } catch (error) {
+      onNotice(getErrorMessage(error, "打回作业失败"));
+    } finally {
+      setReturning(false);
+    }
+  };
+
   return (
     <div className="homework-review-modal-overlay" role="dialog" aria-modal="true" aria-label={`${row.studentName}作业批阅`}>
-      <div className="homework-review-modal">
-        <header className="homework-review-modal-header">
-          <div>
-            <h2>{row.studentName || "学生作业"}</h2>
-            <span>{formatSubmitState(row)}</span>
+      <div className="ktp-review-workspace">
+        <header className="ktp-review-header">
+          <div className="ktp-review-header-left">
+            <p>{row.studentName || "学生作业"}</p>
+            <div className="ktp-review-file-select">
+              <button type="button" onClick={() => setFileMenuOpen((open) => !open)}>
+                <span>{selectedAttachment?.fileName || "暂无文件"}</span>
+                <ChevronDown size={17} />
+              </button>
+              <em>1/1</em>
+              {fileMenuOpen ? (
+                <div className="ktp-review-file-menu">
+                  {attachments.length === 0 ? (
+                    <span>暂无文件</span>
+                  ) : attachments.map((attachment) => (
+                    <button
+                      key={attachment.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedAttachmentId(attachment.id);
+                        setFileMenuOpen(false);
+                      }}
+                    >
+                      {attachment.fileName}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
-          <button type="button" aria-label="关闭批阅弹窗" onClick={onClose}>
-            <X size={20} />
-          </button>
+
+          <div className="ktp-review-header-center">
+            <button type="button" aria-label="分享作业" onClick={() => setShareOpen(true)}>
+              <Share2 size={22} />
+            </button>
+            <button type="button" aria-label="私信" onClick={() => onNotice("私信接口暂未接入")}>
+              <MessageSquare size={21} />
+            </button>
+            <div className="ktp-review-download-wrap">
+              <button type="button" aria-label="下载" onClick={() => setDownloadMenuOpen((open) => !open)}>
+                <Download size={22} />
+              </button>
+              {downloadMenuOpen ? (
+                <div className="ktp-review-download-menu">
+                  <button type="button" onClick={() => selectedAttachment && downloadAttachment(selectedAttachment)}>下载当前文件</button>
+                  <button type="button" onClick={downloadAllAttachments}>下载所有文件</button>
+                  <button type="button" onClick={() => onNotice("下载所有文件批注接口暂未接入")}>
+                    下载所有文件批注 <strong>VIP</strong>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="ktp-review-header-right">
+            <button type="button" className="ktp-review-return-btn" onClick={() => setReturnOpen(true)}>
+              打回作业
+            </button>
+            <label className="ktp-review-score-input">
+              <span>成绩：</span>
+              <input
+                type="number"
+                min="0"
+                max={maxScore}
+                step="0.5"
+                value={score}
+                onChange={(event) => setScore(event.target.value)}
+              />
+            </label>
+            <div className="ktp-review-student-nav">
+              <button type="button" disabled>〈</button>
+              <button type="button" disabled>〉</button>
+            </div>
+            <button type="button" className="ktp-review-close" aria-label="关闭批阅页" onClick={onClose}>
+              <X size={22} />
+            </button>
+          </div>
         </header>
 
-        <div className="homework-review-modal-body">
-          <section className="homework-review-preview">
-            <div className="homework-review-attachment-list" aria-label="学生提交附件">
-              {(row.attachments || []).length === 0 ? (
-                <p>该学生暂无附件</p>
-              ) : (
-                row.attachments?.map((attachment) => (
-                  <button
-                    key={attachment.id}
-                    type="button"
-                    className={selectedAttachmentId === attachment.id ? "active" : ""}
-                    onClick={() => {
-                      if (attachment.previewable && attachment.previewUrl) setSelectedAttachmentId(attachment.id);
-                      else downloadAttachment(attachment);
-                    }}
-                  >
-                    <FileText size={16} />
-                    <span>{attachment.fileName}</span>
-                    {attachment.fileKind === "zip" ? <em>下载</em> : <em>{attachment.fileKind}</em>}
-                  </button>
-                ))
-              )}
-            </div>
-
-            <div className="homework-review-preview-frame">
+        <main className="ktp-review-main">
+          <section className="ktp-review-canvas" aria-label="学生文件预览">
+            <div className="ktp-review-paper">
               {previewLoading ? (
-                <p>附件预览加载中...</p>
+                <p className="ktp-review-loading">附件预览加载中...</p>
               ) : previewObjectUrl ? (
                 <iframe title="学生作业附件预览" src={previewObjectUrl} />
               ) : (
-                <div className="homework-review-download-only">
-                  <p>{(row.attachments || []).length === 0 ? "该学生暂无可预览附件。" : "zip 压缩包不支持在线预览，请下载后查看。"}</p>
-                  {(row.attachments || []).filter((attachment) => attachment.downloadable).map((attachment) => (
-                    <button key={attachment.id} type="button" onClick={() => downloadAttachment(attachment)}>
-                      <Download size={15} />
-                      下载{attachment.fileName}
-                    </button>
-                  ))}
+                <div className="ktp-review-download-only">
+                  <FileText size={148} />
+                  {selectedAttachment ? (
+                    <div>
+                      <button type="button" onClick={() => downloadAttachment(selectedAttachment)}>
+                        {selectedAttachment.fileName}
+                      </button>
+                      <span>{formatFileSize(selectedAttachment.sizeBytes)}</span>
+                    </div>
+                  ) : (
+                    <p>该学生暂无作业附件。</p>
+                  )}
                 </div>
               )}
             </div>
           </section>
 
-          <aside className="homework-review-score-panel">
-            <label>
-              <span>作业得分</span>
-              <div>
-                <input
-                  type="number"
-                  min="0"
-                  max={maxScore}
-                  step="0.5"
-                  value={score}
-                  onChange={(event) => setScore(event.target.value)}
-                />
-                <em>/{maxScore}</em>
-              </div>
+          <aside className="ktp-review-side">
+            <div className="ktp-review-side-status">
+              <p>提交状态：{formatSubmitState(row)}</p>
+              <p>查重： {formatSimilarity(row.similarity)}</p>
+            </div>
+            <button
+              type="button"
+              className={markedReviewed ? "active" : ""}
+              onClick={() => setMarkedReviewed((value) => !value)}
+            >
+              成绩标为已阅
+            </button>
+            <label className="ktp-review-feedback">
+              <span>老师评语（选填）</span>
+              <textarea
+                value={feedback}
+                onChange={(event) => setFeedback(event.target.value)}
+                placeholder="请输入老师评语..."
+              />
             </label>
-            <label>
-              <span>批阅评语</span>
-              <textarea value={feedback} onChange={(event) => setFeedback(event.target.value)} placeholder="输入给学生的批阅意见" />
-            </label>
-            <button type="button" onClick={saveReview} disabled={saving}>
+            <button type="button" className="ktp-review-save" onClick={saveReview} disabled={saving}>
               {saving ? "保存中..." : "保存评分"}
             </button>
           </aside>
-        </div>
+        </main>
+
+        <footer className="ktp-review-footer">
+          <nav className="ktp-review-tools" aria-label="批注工具">
+            {[
+              ["arrow", "箭头"],
+              ["check", "打钩"],
+              ["cross", "打叉"],
+              ["half", "对一半"],
+              ["doubt", "疑问"],
+              ["pen", "涂写"],
+              ["rect", "矩形"],
+              ["ellipse", "椭圆"],
+              ["comment", "批注"],
+            ].map(([key, label], index) => (
+              <React.Fragment key={key}>
+                {index === 6 ? <span className="ktp-review-separator">|</span> : null}
+                <button
+                  type="button"
+                  className={activeTool === key ? "active" : ""}
+                  title={label}
+                  onClick={() => setActiveTool(key)}
+                >
+                  {renderReviewToolIcon(key)}
+                </button>
+              </React.Fragment>
+            ))}
+            <span className="ktp-review-separator">|</span>
+            <button
+              type="button"
+              className={activeTool === "mark" ? "active" : ""}
+              title={textMark}
+              onClick={() => setActiveTool("mark")}
+            >
+              <Highlighter size={18} />
+            </button>
+            <span className="ktp-review-mark-wrap">
+              <button type="button" className="ktp-review-mark-arrow" aria-label="展开文本标注菜单" onClick={() => setTextMarkOpen((open) => !open)}>
+                <ChevronDown size={14} />
+              </button>
+              {textMarkOpen ? (
+                <span className="ktp-review-mark-menu">
+                  {["下划线", "删除线", "高亮"].map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={textMark === item ? "active" : ""}
+                      onClick={() => {
+                        setTextMark(item);
+                        setActiveTool("mark");
+                        setTextMarkOpen(false);
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </span>
+              ) : null}
+            </span>
+            <span className="ktp-review-separator">|</span>
+            <label className="ktp-review-continuous">
+              <span>连续批注</span>
+              <input type="checkbox" checked={continuous} onChange={(event) => setContinuous(event.target.checked)} />
+              <i aria-hidden="true" />
+            </label>
+          </nav>
+          <label className="ktp-review-page-jump">
+            <input value="1" readOnly />
+            <span>/1</span>
+          </label>
+          <div className="ktp-review-zoom">
+            <button type="button" aria-label="缩小" onClick={() => onNotice("缩放预览由浏览器处理")}>
+              <ZoomOut size={15} />
+            </button>
+            <span />
+            <button type="button" aria-label="放大" onClick={() => onNotice("缩放预览由浏览器处理")}>
+              <ZoomIn size={15} />
+            </button>
+          </div>
+        </footer>
+
+        {shareOpen ? (
+          <div className="ktp-review-dialog-layer">
+            <section className="ktp-review-dialog share" aria-label="分享作业">
+              <h3>确定要分享该生作业吗？</h3>
+              <label>
+                <input type="checkbox" checked={shareReviewedOnly} onChange={(event) => setShareReviewedOnly(event.target.checked)} />
+                <span>已批阅的同学才能看见，防止抄袭。</span>
+              </label>
+              <label>
+                <input type="checkbox" checked={shareAnonymous} onChange={(event) => setShareAnonymous(event.target.checked)} />
+                <span>匿名分享，显示该生名字为『***学生』</span>
+              </label>
+              <input type="text" placeholder="分享理由（选填）..." />
+              <footer>
+                <button type="button" onClick={() => setShareOpen(false)}>取消</button>
+                <button type="button" className="primary" onClick={() => onNotice("分享作业接口暂未接入")}>分享</button>
+              </footer>
+            </section>
+          </div>
+        ) : null}
+
+        {returnOpen ? (
+          <div className="ktp-review-dialog-layer">
+            <section className="ktp-review-dialog return" aria-label="打回作业">
+              <h3>确定要打回作业？</h3>
+              <p>该学生需要重新提交作业以便批阅成绩</p>
+              <input
+                type="text"
+                value={returnReason}
+                onChange={(event) => setReturnReason(event.target.value)}
+                placeholder="打回作业理由（选填）..."
+              />
+              <footer>
+                <button type="button" onClick={() => setReturnOpen(false)}>取消</button>
+                <button type="button" className="primary" onClick={returnHomework} disabled={returning}>
+                  {returning ? "打回中..." : "确定"}
+                </button>
+              </footer>
+            </section>
+          </div>
+        ) : null}
       </div>
     </div>
   );
+}
+
+function renderReviewToolIcon(tool: string) {
+  if (tool === "arrow") return <MousePointer2 size={18} />;
+  if (tool === "check") return <Check size={18} />;
+  if (tool === "cross") return <X size={18} />;
+  if (tool === "half") return <RotateCw size={18} />;
+  if (tool === "doubt") return <HelpCircle size={18} />;
+  if (tool === "pen") return <PenLine size={18} />;
+  if (tool === "rect") return <Square size={18} />;
+  if (tool === "ellipse") return <Circle size={18} />;
+  return <MessageSquare size={18} />;
 }
 
 // 解析URL参数
@@ -821,9 +1064,11 @@ function getStatusBucket(status: string | undefined): ReviewFilter | "unknown" {
 // 解析提交状态
 function formatSubmitState(row: api.HomeworkSubmission) {
   const bucket = getStatusBucket(row.status);
+  const status = (row.status || "").toLowerCase();
   if (bucket === "unsubmitted") return "未交";
-  if (row.submittedAt) return `${formatShortDateTime(row.submittedAt)} 提交`;
+  if (status === "returned" || status === "被打回") return "已打回";
   if (bucket === "reviewed") return "已批";
+  if (row.submittedAt) return `${formatShortDateTime(row.submittedAt)} 提交`;
   if (bucket === "unreviewed") return "提交";
   return "--";
 }
@@ -873,6 +1118,13 @@ function formatCount(value?: number) {
 // 可选数值格式
 function formatOptionalNumber(value?: number) {
   return typeof value === "number" ? String(value) : "--";
+}
+
+function formatFileSize(value?: number) {
+  if (typeof value !== "number") return "";
+  if (value < 1024) return `${value}B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`;
+  return `${(value / 1024 / 1024).toFixed(1)}MB`;
 }
 
 // 完整时间格式

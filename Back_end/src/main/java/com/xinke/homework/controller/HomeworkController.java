@@ -3,6 +3,7 @@ package com.xinke.homework.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
+import com.xinke.homework.dto.ReturnHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
 import com.xinke.homework.service.HomeworkService;
 import com.xinke.homework.vo.HomeworkAttachmentVO;
@@ -90,6 +91,18 @@ public class HomeworkController {
             @Valid @RequestBody ReviewHomeworkRequest request
     ) {
         return homeworkService.review(authorization, courseId, homeworkId, submissionId, request);
+    }
+
+    @PutMapping("/submissions/{submissionId}/return")
+    @SaCheckRole("teacher")
+    public HomeworkSubmissionVO returnSubmission(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String homeworkId,
+            @PathVariable String submissionId,
+            @RequestBody(required = false) ReturnHomeworkRequest request
+    ) {
+        return homeworkService.returnSubmission(authorization, courseId, homeworkId, submissionId, request);
     }
 
     @GetMapping("/submissions/{submissionId}/attachments/{attachmentId}/download")

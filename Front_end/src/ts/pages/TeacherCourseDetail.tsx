@@ -147,6 +147,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
 
   const memberCount = members.length || course.members || 0;
   const visibleActivities = getVisibleActivities(activities, teachingTab);
+  const catalogActivities = getCatalogActivities(activities);
   const topActions = [
     { label: "课程容量", icon: <UsersRound size={15} /> },
     { label: "课程设置", icon: <Settings size={15} /> },
@@ -292,7 +293,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 <div className="teacher-course-toolbar">
                   <div className="teacher-course-toolbar-left">
                     <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
-                    <span className="teacher-course-activity-count">{activities.length}个活动</span>
+                    <span className="teacher-course-activity-count">{visibleActivities.length}个活动</span>
                   </div>
 
                   <div className="teacher-course-toolbar-center">
@@ -343,7 +344,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 course={course}
                 chapters={chapters}
                 activities={visibleActivities}
-                allActivities={activities}
+                allActivities={catalogActivities}
                 memberCount={memberCount}
                 loading={contentLoading}
                 error={contentError}
@@ -565,6 +566,8 @@ function ModulePlaceholder({ title }: { title: string }) {
 }
 
 function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
+  if (tab === "目录") return getCatalogActivities(activities);
+
   const typeMap: Partial<Record<TeachingTab, api.Activity["type"]>> = {
     "互动课件": "courseware",
     "作业": "homework",
@@ -572,8 +575,12 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
     "互动答题": "interaction",
   };
   const type = typeMap[tab];
-  if (!type || tab === "目录") return activities;
+  if (!type) return [];
   return activities.filter((activity) => activity.type === type);
+}
+
+function getCatalogActivities(activities: api.Activity[]) {
+  return activities.filter((activity) => activity.type !== "homework");
 }
 
 function getActivityTypeLabel(type: api.Activity["type"]) {

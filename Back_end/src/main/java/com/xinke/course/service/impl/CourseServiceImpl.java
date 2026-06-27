@@ -1,5 +1,8 @@
 package com.xinke.course.service.impl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.xinke.auth.entity.User;
@@ -15,6 +18,7 @@ import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.course.dto.AddChapterRequest;
 import com.xinke.course.dto.AddContentRequest;
+import com.xinke.course.dto.AddMaterialLinkRequest;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
@@ -40,13 +44,19 @@ import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
 import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
+import com.xinke.course.vo.CourseMaterialFileResource;
 import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
 import com.xinke.course.vo.TopicCommentVO;
 import com.xinke.course.vo.TopicDetailVO;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -54,9 +64,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class CourseServiceImpl implements CourseService {
@@ -68,6 +81,10 @@ public class CourseServiceImpl implements CourseService {
     private static final String ROLE_ASSISTANT = "assistant";
     private static final String ROLE_STUDENT = "student";
     private static final String TYPE_TOPIC = "topic";
+    private static final String TYPE_MATERIAL = "material";
+    private static final String MATERIAL_STATUS_DRAFT = "draft";
+    private static final String MATERIAL_STATUS_PUBLISHED = "published";
+    private static final String MATERIAL_UPLOAD_DIR = "uploads/materials";
     private static final String JOIN_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String DISABLED_JOIN_CODE_PREFIX = "~";
 
@@ -81,6 +98,7 @@ public class CourseServiceImpl implements CourseService {
     private final CoursePackageMapper coursePackageMapper;
     private final TopicCommentMapper topicCommentMapper;
     private final SecureRandom secureRandom = new SecureRandom();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public CourseServiceImpl(
             AuthTokenService authTokenService,
@@ -441,13 +459,14 @@ public class CourseServiceImpl implements CourseService {
     public List<ActivityVO> listActivities(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
-        requireMember(course.getId(), authUser.getId());
+        CourseMember member = requireMember(course.getId(), authUser.getId());
         return courseActivityMapper.selectList(new LambdaQueryWrapper<CourseActivity>()
                         .eq(CourseActivity::getDeleted, 0)
                         .eq(CourseActivity::getCourseId, course.getId())
                         .orderByAsc(CourseActivity::getDisplayOrder)
                         .orderByDesc(CourseActivity::getCreatedAt))
                 .stream()
+                .filter(activity -> !ROLE_STUDENT.equals(member.getRole()) || isStudentVisibleActivity(activity))
                 .map(ActivityVO::from)
                 .toList();
     }
@@ -492,13 +511,7 @@ public class CourseServiceImpl implements CourseService {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
-        if (StringUtils.hasText(request.chapterId()) && courseChapterMapper.selectOne(new LambdaQueryWrapper<CourseChapter>()
-                .eq(CourseChapter::getDeleted, 0)
-                .eq(CourseChapter::getCourseId, course.getId())
-                .eq(CourseChapter::getId, request.chapterId())
-                .last("LIMIT 1")) == null) {
-            throw new BusinessException(ResponseCode.NOT_FOUND, "章节不存在");
-        }
+        requireChapterExists(course, request.chapterId());
         LocalDateTime now = DateTimeUtils.now();
         CourseActivity activity = new CourseActivity();
         activity.setId(IdUtils.uuid());
@@ -512,6 +525,8 @@ public class CourseServiceImpl implements CourseService {
             activity.setAssignmentType(StringUtils.hasText(request.assignmentType()) ? request.assignmentType() : "个人作业");
             activity.setTotalScore(request.totalScore() == null ? BigDecimal.valueOf(100) : request.totalScore());
             activity.setStatus(StringUtils.hasText(request.status()) ? request.status() : "进行中");
+        } else if (TYPE_MATERIAL.equals(request.type())) {
+            activity.setStatus(normalizeMaterialStatus(request.status()));
         }
         activity.setDisplayOrder(nextActivityOrder(course.getId()));
         activity.setDeleted(0);
@@ -575,6 +590,145 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public IdVO addMaterialLink(String authorization, String courseId, AddMaterialLinkRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        requireChapterExists(course, request.chapterId());
+        String url = normalizeExternalUrl(request.url());
+
+        String activityId = IdUtils.uuid();
+        Map<String, Object> content = materialBaseContent("link", request.stage(), request.materialType(), request.copyright(), request.category());
+        content.put("url", url);
+
+        CourseActivity activity = newMaterialActivity(
+                course.getId(),
+                activityId,
+                request.chapterId(),
+                request.title(),
+                content,
+                Boolean.TRUE.equals(request.publish())
+        );
+        courseActivityMapper.insert(activity);
+        return new IdVO(activity.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public IdVO uploadMaterial(
+            String authorization,
+            String courseId,
+            MultipartFile file,
+            String title,
+            String chapterId,
+            String stage,
+            String materialType,
+            String copyright,
+            String category,
+            Boolean publish
+    ) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "上传文件不能为空");
+        }
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        requireChapterExists(course, chapterId);
+
+        String activityId = IdUtils.uuid();
+        String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "material-file";
+        String kind = materialFileKind(originalName, file.getContentType());
+        if ("other".equals(kind)) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "仅支持上传图片、文本、PDF、Office 或 ZIP 资料文件");
+        }
+        String storedName = activityId + "-" + sanitizeFileName(originalName);
+        Path targetPath = buildMaterialStoragePath(course.getId(), activityId, storedName);
+
+        try {
+            Files.createDirectories(targetPath.getParent());
+            file.transferTo(targetPath);
+        } catch (IOException exception) {
+            throw new BusinessException(ResponseCode.INTERNAL_ERROR, "资料文件保存失败");
+        }
+
+        Map<String, Object> content = materialBaseContent("file", stage, materialType, copyright, category);
+        content.put("fileName", originalName);
+        content.put("storedName", storedName);
+        content.put("contentType", file.getContentType());
+        content.put("sizeBytes", file.getSize());
+        content.put("fileKind", kind);
+        content.put("downloadUrl", "/api/v1/courses/" + course.getId() + "/materials/" + activityId + "/file");
+        content.put("previewUrl", "/api/v1/courses/" + course.getId() + "/materials/" + activityId + "/file?inline=true");
+
+        CourseActivity activity = newMaterialActivity(
+                course.getId(),
+                activityId,
+                chapterId,
+                StringUtils.hasText(title) ? title : originalName,
+                content,
+                Boolean.TRUE.equals(publish)
+        );
+        courseActivityMapper.insert(activity);
+        return new IdVO(activity.getId());
+    }
+
+    @Override
+    public CourseMaterialFileResource downloadMaterial(String authorization, String courseId, String activityId, boolean inline) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        CourseActivity activity = resolveMaterialActivity(course.getId(), activityId);
+        if (ROLE_STUDENT.equals(member.getRole()) && !isPublishedMaterial(activity)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
+
+        JsonNode content = materialContentNode(activity);
+        if (!"file".equals(content.path("source").asText())) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "该资料不是本机上传文件");
+        }
+        String storedName = content.path("storedName").asText();
+        if (!StringUtils.hasText(storedName)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料文件不存在");
+        }
+        Path path = buildMaterialStoragePath(course.getId(), activity.getId(), storedName);
+        if (!Files.exists(path) || !Files.isRegularFile(path)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料文件不存在");
+        }
+        Resource resource = new FileSystemResource(path);
+        String fileName = content.path("fileName").asText(activity.getTitle());
+        String contentType = inline ? materialPreviewContentType(fileName, content.path("contentType").asText()) : materialDownloadContentType(content.path("contentType").asText());
+        long contentLength = content.path("sizeBytes").asLong(0L);
+        return new CourseMaterialFileResource(resource, fileName, contentType, contentLength);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO setMaterialPublished(String authorization, String courseId, String activityId, boolean published) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        CourseActivity activity = resolveMaterialActivity(course.getId(), activityId);
+        activity.setStatus(published ? MATERIAL_STATUS_PUBLISHED : MATERIAL_STATUS_DRAFT);
+        activity.setUpdatedAt(DateTimeUtils.now());
+        courseActivityMapper.updateById(activity);
+        return new SuccessVO(true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO deleteMaterial(String authorization, String courseId, String activityId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        CourseActivity activity = resolveMaterialActivity(course.getId(), activityId);
+        activity.setDeleted(1);
+        activity.setUpdatedAt(DateTimeUtils.now());
+        courseActivityMapper.updateById(activity);
+        return new SuccessVO(true);
+    }
+
+    @Override
     public List<CalendarEventVO> listCalendar(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -603,6 +757,159 @@ public class CourseServiceImpl implements CourseService {
         coursePackage.setUpdatedAt(now);
         coursePackageMapper.insert(coursePackage);
         return new CoursePackageVO(coursePackage.getDownloadUrl());
+    }
+
+    private boolean isStudentVisibleActivity(CourseActivity activity) {
+        return !TYPE_MATERIAL.equals(activity.getType()) || isPublishedMaterial(activity);
+    }
+
+    private boolean isPublishedMaterial(CourseActivity activity) {
+        return TYPE_MATERIAL.equals(activity.getType()) && MATERIAL_STATUS_PUBLISHED.equals(activity.getStatus());
+    }
+
+    private String normalizeMaterialStatus(String status) {
+        return MATERIAL_STATUS_PUBLISHED.equals(status) || "published".equalsIgnoreCase(status) || "已发布".equals(status)
+                ? MATERIAL_STATUS_PUBLISHED
+                : MATERIAL_STATUS_DRAFT;
+    }
+
+    private CourseActivity newMaterialActivity(
+            String courseId,
+            String activityId,
+            String chapterId,
+            String title,
+            Map<String, Object> content,
+            boolean publish
+    ) {
+        LocalDateTime now = DateTimeUtils.now();
+        CourseActivity activity = new CourseActivity();
+        activity.setId(activityId);
+        activity.setCourseId(courseId);
+        activity.setChapterId(StringUtils.hasText(chapterId) ? chapterId : null);
+        activity.setTitle(title);
+        activity.setType(TYPE_MATERIAL);
+        activity.setContent(materialContent(content));
+        activity.setStatus(publish ? MATERIAL_STATUS_PUBLISHED : MATERIAL_STATUS_DRAFT);
+        activity.setDisplayOrder(nextActivityOrder(courseId));
+        activity.setDeleted(0);
+        activity.setCreatedAt(now);
+        activity.setUpdatedAt(now);
+        return activity;
+    }
+
+    private Map<String, Object> materialBaseContent(String source, String stage, String materialType, String copyright, String category) {
+        Map<String, Object> content = new HashMap<>();
+        content.put("source", source);
+        content.put("category", StringUtils.hasText(category) ? category : "learning");
+        if (StringUtils.hasText(stage)) content.put("stage", stage);
+        if (StringUtils.hasText(materialType)) content.put("materialType", materialType);
+        if (StringUtils.hasText(copyright)) content.put("copyright", copyright);
+        return content;
+    }
+
+    private String materialContent(Map<String, Object> content) {
+        try {
+            return objectMapper.writeValueAsString(content);
+        } catch (JsonProcessingException exception) {
+            throw new BusinessException(ResponseCode.INTERNAL_ERROR, "资料信息保存失败");
+        }
+    }
+
+    private JsonNode materialContentNode(CourseActivity activity) {
+        try {
+            return objectMapper.readTree(StringUtils.hasText(activity.getContent()) ? activity.getContent() : "{}");
+        } catch (JsonProcessingException exception) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "资料信息格式错误");
+        }
+    }
+
+    private void requireChapterExists(Course course, String chapterId) {
+        if (!StringUtils.hasText(chapterId)) {
+            return;
+        }
+        CourseChapter chapter = courseChapterMapper.selectOne(new LambdaQueryWrapper<CourseChapter>()
+                .eq(CourseChapter::getDeleted, 0)
+                .eq(CourseChapter::getCourseId, course.getId())
+                .eq(CourseChapter::getId, chapterId)
+                .last("LIMIT 1"));
+        if (chapter == null) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "章节不存在");
+        }
+    }
+
+    private CourseActivity resolveMaterialActivity(String courseId, String activityId) {
+        CourseActivity activity = courseActivityMapper.selectOne(new LambdaQueryWrapper<CourseActivity>()
+                .eq(CourseActivity::getDeleted, 0)
+                .eq(CourseActivity::getCourseId, courseId)
+                .eq(CourseActivity::getId, activityId)
+                .eq(CourseActivity::getType, TYPE_MATERIAL)
+                .last("LIMIT 1"));
+        if (activity == null) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
+        return activity;
+    }
+
+    private String normalizeExternalUrl(String rawUrl) {
+        String trimmed = rawUrl == null ? "" : rawUrl.trim();
+        try {
+            URI uri = new URI(trimmed);
+            String scheme = uri.getScheme();
+            if (("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && StringUtils.hasText(uri.getHost())) {
+                return uri.toString();
+            }
+        } catch (URISyntaxException ignored) {
+            // fall through
+        }
+        throw new BusinessException(ResponseCode.BAD_REQUEST, "请输入有效的 http(s) 外链地址");
+    }
+
+    private Path buildMaterialStoragePath(String courseId, String activityId, String fileName) {
+        return Path.of(MATERIAL_UPLOAD_DIR)
+                .toAbsolutePath()
+                .normalize()
+                .resolve(courseId)
+                .resolve(activityId)
+                .resolve(fileName)
+                .normalize();
+    }
+
+    private String sanitizeFileName(String fileName) {
+        return fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    private String materialFileKind(String fileName, String contentType) {
+        String normalizedName = fileName == null ? "" : fileName.toLowerCase();
+        String normalizedContentType = contentType == null ? "" : contentType.toLowerCase();
+        if (normalizedName.endsWith(".svg") || normalizedName.endsWith(".html") || normalizedName.endsWith(".htm")) return "other";
+        if (normalizedContentType.startsWith("image/")
+                || normalizedName.endsWith(".png")
+                || normalizedName.endsWith(".jpg")
+                || normalizedName.endsWith(".jpeg")
+                || normalizedName.endsWith(".gif")
+                || normalizedName.endsWith(".webp")
+                || normalizedName.endsWith(".bmp")) return "image";
+        if (normalizedName.endsWith(".txt") || normalizedContentType.startsWith("text/plain")) return "text";
+        if (normalizedName.endsWith(".pdf") || "application/pdf".equals(normalizedContentType)) return "pdf";
+        if (normalizedName.endsWith(".docx")) return "docx";
+        if (normalizedName.endsWith(".doc")) return "doc";
+        if (normalizedName.endsWith(".pptx")) return "pptx";
+        if (normalizedName.endsWith(".ppt")) return "ppt";
+        if (normalizedName.endsWith(".xlsx")) return "xlsx";
+        if (normalizedName.endsWith(".xls")) return "xls";
+        if (normalizedName.endsWith(".zip") || "application/zip".equals(normalizedContentType)) return "zip";
+        return "other";
+    }
+
+    private String materialPreviewContentType(String fileName, String contentType) {
+        String kind = materialFileKind(fileName, contentType);
+        if ("image".equals(kind) || "text".equals(kind)) return materialDownloadContentType(contentType);
+        if ("pdf".equals(kind)) return "application/pdf";
+        return materialDownloadContentType(contentType);
+    }
+
+    private String materialDownloadContentType(String contentType) {
+        return StringUtils.hasText(contentType) ? contentType : "application/octet-stream";
     }
 
     private PageResponse<CourseVO> listByMembership(

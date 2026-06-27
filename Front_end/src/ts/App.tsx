@@ -37,7 +37,10 @@ export default function App() {
   const hashStudentDashboard = routeHash === "#/student-dashboard";
   const hashUserSetting = routeHash === "#/main/UserSetting";
   const hashTeacherCourse = routeHash.startsWith("#/teacher-course/");
-  const hashTeacherOfficialCourse = routeHash.startsWith("#/main/classDetail");
+  const officialCourseRole = getOfficialCourseRouteRole(routeHash);
+  const hashOfficialCourse = routeHash.startsWith("#/main/classDetail");
+  const hashTeacherOfficialCourse = hashOfficialCourse && officialCourseRole !== "0";
+  const hashStudentOfficialCourse = hashOfficialCourse && officialCourseRole === "0";
   const hashTeacherMember = routeHash.startsWith("#/main/member");
   const hashStudentCourse = routeHash.startsWith("#/course/");
   const hashTeacherHomework = routeHash.startsWith("#/homework");
@@ -50,6 +53,7 @@ export default function App() {
     hashUserSetting ||
     hashTeacherCourse ||
     hashTeacherOfficialCourse ||
+    hashStudentOfficialCourse ||
     hashTeacherMember ||
     hashStudentCourse ||
     hashTeacherHomework ||
@@ -130,13 +134,13 @@ export default function App() {
     page = <TopicDetailPage />;
   } else if (hashTeacherCourse || (hashTeacherOfficialCourse && authRole !== "student")) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
-  } else if (hashTeacherOfficialCourse || hashStudentCourse) {
+  } else if (hashTeacherOfficialCourse || hashStudentOfficialCourse || hashStudentCourse) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashTeacherHomework) {
     if (shouldShowStudentHomework) {
       page = <StudentHomeworkDetail />;
     } else {
-    page = <TeacherHomeworkDetail />;
+      page = <TeacherHomeworkDetail />;
     }
   } else if (hashUserSetting) {
     page = <UserSettingPage />;
@@ -185,6 +189,15 @@ export default function App() {
 
 function getHomeworkRouteRole(routeHash: string) {
   if (!routeHash.startsWith("#/homework")) return "";
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "";
+
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("courserole") || params.get("courseRole") || "";
+}
+
+function getOfficialCourseRouteRole(routeHash: string) {
+  if (!routeHash.startsWith("#/main/classDetail")) return "";
   const queryIndex = routeHash.indexOf("?");
   if (queryIndex < 0) return "";
 

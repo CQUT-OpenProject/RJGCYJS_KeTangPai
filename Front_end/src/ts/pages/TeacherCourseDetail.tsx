@@ -30,6 +30,7 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import CourseAssignmentPanel from "../components/CourseAssignmentPanel";
+import CourseMaterialPanel from "../components/CourseMaterialPanel";
 import { getCurrentRouteHash, navigateToHash } from "../utils/navigation";
 
 interface TeacherCourseDetailProps {
@@ -94,6 +95,10 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
 
     return () => window.clearTimeout(timer);
   }, [contentNotice]);
+
+  React.useEffect(() => {
+    setTeachingTab(getInitialTeachingTab(hash));
+  }, [hash]);
 
   React.useEffect(() => {
     let active = true;
@@ -336,7 +341,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 </button>
               </div>
 
-              {teachingTab !== "作业" ? (
+              {teachingTab !== "作业" && teachingTab !== "资料" ? (
                 <div className="teacher-course-toolbar">
                   <div className="teacher-course-toolbar-left">
                     <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
@@ -548,6 +553,18 @@ function TeachingContent({
         courseId={course.id}
         topics={activities}
         onNotice={onNotice}
+      />
+    );
+  }
+  if (activeTab === "资料") {
+    return (
+      <CourseMaterialPanel
+        role="teacher"
+        courseId={course.id}
+        chapters={chapters}
+        activities={activities}
+        onNotice={onNotice}
+        onContentChanged={onContentChanged}
       />
     );
   }
@@ -899,8 +916,11 @@ function getInitialTeachingTab(routeHash: string): TeachingTab {
   if (!routeHash.startsWith("#/main/classDetail")) return "目录";
   const queryIndex = routeHash.indexOf("?");
   if (queryIndex < 0) return "目录";
+
   const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
-  return params.get("submodulename") === "5" || params.get("modulename") === "Topic" ? "话题" : "目录";
+  if (params.get("submodulename") === "5" || params.get("modulename") === "Topic") return "话题";
+  if (params.get("submodulename") === "2,8") return "资料";
+  return "目录";
 }
 
 // 成员页官方风格地址

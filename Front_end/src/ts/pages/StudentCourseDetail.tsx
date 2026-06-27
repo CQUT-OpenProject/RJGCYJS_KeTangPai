@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import CourseMaterialPanel from "../components/CourseMaterialPanel";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 interface StudentCourseDetailProps {
@@ -103,6 +104,10 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
     };
   }, [courseKey]);
 
+  React.useEffect(() => {
+    setTeachingTab(getInitialTeachingTab(hash));
+  }, [hash]);
+
   if (loading) {
     return <CourseState text="课程加载中..." />;
   }
@@ -183,27 +188,29 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
                 </button>
               </div>
 
-              <div className="teacher-course-toolbar">
-                <div className="teacher-course-toolbar-left">
-                  <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
-                  <span className="teacher-course-activity-count">{visibleActivities.length}个活动</span>
-                </div>
+              {teachingTab !== "资料" ? (
+                <div className="teacher-course-toolbar">
+                  <div className="teacher-course-toolbar-left">
+                    <span className="teacher-course-activity-count">共{chapters.length}个章节</span>
+                    <span className="teacher-course-activity-count">{visibleActivities.length}个活动</span>
+                  </div>
 
-                <div className="teacher-course-toolbar-center">
-                  {(["目录", "学习计划"] as ContentMode[]).map((mode) => (
-                    <button key={mode} type="button" className={mode === contentMode ? "active" : ""} onClick={() => setContentMode(mode)}>
-                      {mode}
+                  <div className="teacher-course-toolbar-center">
+                    {(["目录", "学习计划"] as ContentMode[]).map((mode) => (
+                      <button key={mode} type="button" className={mode === contentMode ? "active" : ""} onClick={() => setContentMode(mode)}>
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="teacher-course-toolbar-right">
+                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
+                      <CalendarDays size={15} />
+                      <span>教学日历</span>
                     </button>
-                  ))}
+                  </div>
                 </div>
-
-                <div className="teacher-course-toolbar-right">
-                  <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
-                    <CalendarDays size={15} />
-                    <span>教学日历</span>
-                  </button>
-                </div>
-              </div>
+              ) : null}
 
               <TeachingContent
                 contentMode={contentMode}
@@ -278,6 +285,17 @@ function TeachingContent({
 }) {
   if (loading) return <section className="teacher-course-list"><div className="teacher-course-empty-state">课程内容加载中...</div></section>;
   if (error) return <section className="teacher-course-list"><div className="teacher-course-empty-state">{error}</div></section>;
+  if (activeTab === "资料") {
+    return (
+      <CourseMaterialPanel
+        role="student"
+        courseId={course.id}
+        chapters={chapters}
+        activities={activities}
+        onNotice={() => undefined}
+      />
+    );
+  }
   if (contentMode === "学习计划") {
     return (
       <section className="teacher-course-plan">
@@ -476,7 +494,9 @@ function getInitialTeachingTab(routeHash: string): TeachingTab {
   const queryIndex = routeHash.indexOf("?");
   if (queryIndex < 0) return "目录";
   const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
-  return params.get("submodulename") === "5" || params.get("modulename") === "Topic" ? "话题" : "目录";
+  if (params.get("submodulename") === "5" || params.get("modulename") === "Topic") return "话题";
+  if (params.get("submodulename") === "2,8") return "资料";
+  return "目录";
 }
 
 // 日期时间格式

@@ -21,6 +21,7 @@ import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.homework.HomeworkStorageProperties;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
+import com.xinke.homework.dto.ReturnHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
 import com.xinke.homework.entity.HomeworkAttachment;
 import com.xinke.homework.entity.HomeworkContentAttachment;
@@ -67,6 +68,7 @@ public class HomeworkServiceImpl implements HomeworkService {
     private static final String STATUS_DRAFT = "draft";
     private static final String STATUS_SUBMITTED = "submitted";
     private static final String STATUS_REVIEWED = "reviewed";
+    private static final String STATUS_RETURNED = "returned";
     private static final String STATUS_UNSUBMITTED = "unsubmitted";
     private static final BigDecimal DEFAULT_TOTAL_SCORE = BigDecimal.valueOf(100);
 
@@ -283,13 +285,14 @@ public class HomeworkServiceImpl implements HomeworkService {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "学生尚未确认提交");
         }
 
+        BigDecimal score = request.score();
         BigDecimal totalScore = request.totalScore() == null ? homeworkTotalScore(activity) : request.totalScore();
-        if (request.score().compareTo(totalScore) > 0) {
+        if (score != null && score.compareTo(totalScore) > 0) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "分数不能超过满分");
         }
         LocalDateTime now = DateTimeUtils.now();
         submission.setStatus(STATUS_REVIEWED);
-        submission.setScore(request.score());
+        submission.setScore(score);
         submission.setTotalScore(totalScore);
         submission.setFeedback(request.feedback());
         submission.setReviewedBy(authUser.getId());
@@ -297,7 +300,39 @@ public class HomeworkServiceImpl implements HomeworkService {
         submission.setReviewCount(submission.getReviewCount() == null ? 1 : submission.getReviewCount() + 1);
         submission.setUpdatedAt(now);
         homeworkSubmissionMapper.updateById(submission);
-        upsertGrade(course.getId(), activity.getId(), submission, now);
+        if (score == null) {
+            deleteGrade(course.getId(), activity.getId(), submission.getStudentId());
+        } else {
+            upsertGrade(course.getId(), activity.getId(), submission, now);
+        }
+        return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public HomeworkSubmissionVO returnSubmission(String authorization, String courseId, String homeworkId, String submissionId, ReturnHomeworkRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
+        HomeworkSubmission submission = homeworkSubmissionMapper.selectById(submissionId);
+        if (submission == null || !course.getId().equals(submission.getCourseId()) || !activity.getId().equals(submission.getHomeworkId())) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "作业提交不存在");
+        }
+        if (STATUS_DRAFT.equals(submission.getStatus()) || STATUS_UNSUBMITTED.equals(submission.getStatus())) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "学生尚未提交作业");
+        }
+
+        LocalDateTime now = DateTimeUtils.now();
+        submission.setStatus(STATUS_RETURNED);
+        submission.setScore(null);
+        submission.setFeedback(request == null ? null : request.feedback());
+        submission.setReviewedBy(authUser.getId());
+        submission.setReviewedAt(now);
+        submission.setReviewCount(submission.getReviewCount() == null ? 1 : submission.getReviewCount() + 1);
+        submission.setUpdatedAt(now);
+        homeworkSubmissionMapper.updateById(submission);
+        deleteGrade(course.getId(), activity.getId(), submission.getStudentId());
         return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
     }
 
@@ -608,8 +643,8 @@ public class HomeworkServiceImpl implements HomeworkService {
 
     private HomeworkStatsVO buildStats(long studentCount, List<HomeworkSubmission> submissions) {
         long reviewed = submissions.stream().filter(item -> STATUS_REVIEWED.equals(item.getStatus())).count();
-        long submitted = submissions.stream().filter(item -> STATUS_SUBMITTED.equals(item.getStatus()) || STATUS_REVIEWED.equals(item.getStatus())).count();
-        long unreviewed = submissions.stream().filter(item -> STATUS_SUBMITTED.equals(item.getStatus())).count();
+        long submitted = submissions.stream().filter(item -> STATUS_SUBMITTED.equals(item.getStatus()) || STATUS_REVIEWED.equals(item.getStatus()) || STATUS_RETURNED.equals(item.getStatus())).count();
+        long unreviewed = submissions.stream().filter(item -> STATUS_SUBMITTED.equals(item.getStatus()) || STATUS_RETURNED.equals(item.getStatus())).count();
         long unsubmitted = Math.max(studentCount - submitted, 0);
         return new HomeworkStatsVO(studentCount, reviewed, unreviewed, unsubmitted, submitted);
     }
@@ -733,5 +768,13 @@ public class HomeworkServiceImpl implements HomeworkService {
         } else {
             gradeMapper.updateById(grade);
         }
+    }
+
+    private void deleteGrade(String courseId, String homeworkId, String studentId) {
+        gradeMapper.delete(new LambdaQueryWrapper<Grade>()
+                .eq(Grade::getCourseId, courseId)
+                .eq(Grade::getStudentId, studentId)
+                .eq(Grade::getType, TYPE_HOMEWORK)
+                .eq(Grade::getSourceId, homeworkId));
     }
 }

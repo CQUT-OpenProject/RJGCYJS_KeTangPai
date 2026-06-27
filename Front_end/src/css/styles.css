@@ -4199,6 +4199,532 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   background: #4285f4;
   color: #fff;
 }
+.ktp-material-panel {
+  margin-top: 16px;
+  color: #303133;
+}
+.ktp-material-head,
+.ktp-material-actions,
+.ktp-material-toolbar,
+.ktp-material-batchbar,
+.ktp-material-tabs,
+.ktp-material-row {
+  display: flex;
+  align-items: center;
+}
+.ktp-material-head {
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 16px;
+}
+.ktp-material-head h3 {
+  margin: 0;
+  color: #303133;
+  font-size: 18px;
+  font-weight: 500;
+}
+.ktp-material-actions {
+  gap: 14px;
+}
+.ktp-material-btn,
+.ktp-material-toolbar button,
+.ktp-material-batchbar button,
+.ktp-material-row-action {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px;
+  border: 1px solid #dcdfe6;
+  border-radius: 18px;
+  background: #fff;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-btn.outline {
+  border-color: #409eff;
+  color: #409eff;
+}
+.ktp-material-btn.success {
+  border-color: #67c23a;
+  background: #67c23a;
+  color: #fff;
+}
+.ktp-material-icon-btn {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #606266;
+}
+.ktp-material-more-wrap,
+.ktp-material-row-menu {
+  position: relative;
+}
+.ktp-material-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  width: 134px;
+  padding: 6px 0;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+.ktp-material-dropdown.small {
+  width: 132px;
+}
+.ktp-material-dropdown::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 18px;
+  width: 9px;
+  height: 9px;
+  border-left: 1px solid #ebeef5;
+  border-top: 1px solid #ebeef5;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.ktp-material-dropdown button {
+  width: 100%;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #606266;
+  font-size: 13px;
+  text-align: left;
+}
+.ktp-material-dropdown button:hover {
+  background: #ecf5ff;
+  color: #409eff;
+}
+.ktp-material-dropdown button.danger:hover {
+  color: #f56c6c;
+  background: #fef0f0;
+}
+.ktp-material-tabs {
+  gap: 36px;
+  min-height: 52px;
+  margin-top: 16px;
+  border-bottom: 1px solid #ebeef5;
+  background: #fff;
+}
+.ktp-material-tabs button {
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #606266;
+  font-size: 15px;
+}
+.ktp-material-tabs button.active {
+  border-bottom-color: #409eff;
+  color: #409eff;
+}
+.ktp-material-toolbar,
+.ktp-material-batchbar {
+  justify-content: flex-end;
+  gap: 18px;
+  min-height: 48px;
+  padding: 8px 0;
+}
+.ktp-material-toolbar button {
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #409eff;
+}
+.ktp-material-batchbar {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  background: #fff;
+}
+.ktp-material-batchbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-batchbar button {
+  height: 32px;
+  border-radius: 4px;
+  padding: 0 10px;
+  color: #409eff;
+}
+.ktp-material-batchbar button:disabled {
+  color: #c0c4cc;
+  cursor: not-allowed;
+}
+.ktp-material-batchbar button.plain {
+  margin-left: auto;
+}
+.ktp-material-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 10px;
+  color: #409eff;
+  font-size: 14px;
+}
+.ktp-material-empty {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border: 1px solid #ebeef5;
+  background: #fff;
+  color: #909399;
+  font-size: 14px;
+}
+.ktp-material-list {
+  display: grid;
+  border: 1px solid #ebeef5;
+  border-bottom: 0;
+  background: #fff;
+}
+.ktp-material-row {
+  min-height: 92px;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #ebeef5;
+  background: #fff;
+}
+.ktp-material-kind {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: #ecf5ff;
+  color: #409eff;
+  flex: 0 0 auto;
+}
+.ktp-material-kind.folder {
+  background: #fdf6ec;
+  color: #e6a23c;
+}
+.ktp-material-copy {
+  min-width: 0;
+  flex: 1;
+}
+.ktp-material-copy span {
+  display: block;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ktp-material-copy h6 {
+  margin: 3px 0 4px;
+  color: #303133;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ktp-material-copy p {
+  margin: 0;
+  color: #909399;
+  font-size: 13px;
+}
+.ktp-material-row strong {
+  min-width: 54px;
+  color: #f56c6c;
+  font-size: 13px;
+  font-weight: 400;
+}
+.ktp-material-row strong.published {
+  color: #67c23a;
+}
+.ktp-material-row-action {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #409eff;
+}
+.ktp-material-modal-mask,
+.ktp-material-message-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 86px;
+  background: rgba(0, 0, 0, 0.38);
+}
+.ktp-material-message-mask {
+  z-index: 4100;
+}
+.ktp-material-source-modal,
+.ktp-material-config-dialog,
+.ktp-material-folder-dialog,
+.ktp-material-message {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.ktp-material-source-modal {
+  width: 850px;
+}
+.ktp-material-source-modal > header,
+.ktp-material-config-dialog > header,
+.ktp-material-folder-dialog > header,
+.ktp-material-message > header {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid #ebeef5;
+}
+.ktp-material-source-modal h4,
+.ktp-material-config-dialog h4,
+.ktp-material-folder-dialog h4,
+.ktp-material-message h4 {
+  margin: 0;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 500;
+}
+.ktp-material-source-modal header button,
+.ktp-material-config-dialog header button,
+.ktp-material-folder-dialog header button,
+.ktp-material-message header button {
+  border: 0;
+  background: transparent;
+  color: #909399;
+  font-size: 24px;
+  line-height: 1;
+}
+.ktp-material-source-tabs {
+  display: flex;
+  gap: 32px;
+  padding: 0 24px;
+  border-bottom: 1px solid #ebeef5;
+}
+.ktp-material-source-tabs button {
+  height: 46px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-source-tabs button.active {
+  border-bottom-color: #409eff;
+  color: #409eff;
+}
+.ktp-material-source-body {
+  height: 342px;
+  display: grid;
+  grid-template-columns: 180px 1fr;
+}
+.ktp-material-source-body aside {
+  padding: 20px;
+  border-right: 1px solid #ebeef5;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-source-body main {
+  padding: 18px 22px;
+}
+.ktp-material-source-body main.wide {
+  grid-column: 1 / -1;
+}
+.ktp-material-source-body p {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  margin: 0;
+  color: #909399;
+}
+.ktp-material-source-body label {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #f2f4f7;
+  color: #303133;
+  font-size: 14px;
+}
+.ktp-material-source-body label span {
+  margin-left: auto;
+  color: #909399;
+}
+.ktp-material-source-table-head {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  padding-bottom: 10px;
+  color: #909399;
+  font-size: 13px;
+}
+.ktp-material-source-modal footer {
+  height: 79px;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  border-top: 1px solid #ebeef5;
+}
+.ktp-material-source-modal footer button,
+.ktp-material-folder-dialog footer button,
+.ktp-material-message footer button,
+.ktp-material-config-dialog footer button {
+  height: 35px;
+  min-width: 69px;
+  padding: 0 16px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-source-modal footer button.primary,
+.ktp-material-folder-dialog footer button.primary,
+.ktp-material-message footer button.primary,
+.ktp-material-config-dialog footer button.primary {
+  border-color: #409eff;
+  background: #409eff;
+  color: #fff;
+}
+.ktp-material-source-modal footer .link-action {
+  border: 0;
+  color: #409eff;
+  gap: 6px;
+  padding: 0;
+}
+.ktp-material-message {
+  width: 420px;
+}
+.ktp-material-message p {
+  margin: 20px 24px 8px;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-message input {
+  width: calc(100% - 48px);
+  height: 36px;
+  margin: 0 24px 18px;
+  padding: 0 10px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+}
+.ktp-material-message footer,
+.ktp-material-folder-dialog footer,
+.ktp-material-config-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid #ebeef5;
+}
+.ktp-material-config-dialog {
+  width: 850px;
+  min-height: 520px;
+}
+.ktp-material-config-dialog > label.required {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 30px 10px;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-config-dialog input,
+.ktp-material-config-dialog select,
+.ktp-material-folder-dialog input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+  color: #303133;
+  font-size: 14px;
+}
+.ktp-material-picked {
+  margin: 8px 30px 20px 120px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  background: #fafafa;
+}
+.ktp-material-picked h3 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #303133;
+  font-size: 15px;
+  font-weight: 500;
+}
+.ktp-material-picked button {
+  border: 0;
+  background: transparent;
+  color: #409eff;
+}
+.ktp-material-config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+  padding: 0 30px 16px;
+}
+.ktp-material-config-grid label {
+  display: grid;
+  grid-template-columns: 104px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  color: #606266;
+  font-size: 14px;
+}
+.ktp-material-config-grid small {
+  color: #909399;
+}
+.ktp-material-publish-switch {
+  margin: 0 30px 22px;
+}
+.ktp-material-folder-dialog {
+  width: 410px;
+}
+.ktp-material-folder-dialog > input {
+  width: calc(100% - 30px);
+  margin: 20px 15px 6px;
+}
+.ktp-material-counter {
+  padding: 0 15px 14px;
+  text-align: right;
+  color: #909399;
+  font-size: 12px;
+}
 .teacher-course-card-row.compact {
   min-height: 76px;
   padding: 12px 0;
@@ -4802,6 +5328,58 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   .teacher-course-floating-tools button {
     width: auto;
     min-height: 52px;
+  }
+  .ktp-material-head,
+  .ktp-material-actions,
+  .ktp-material-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ktp-material-tabs {
+    gap: 22px;
+    overflow-x: auto;
+  }
+  .ktp-material-batchbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ktp-material-batchbar button.plain {
+    margin-left: 0;
+  }
+  .ktp-material-source-modal,
+  .ktp-material-config-dialog {
+    width: calc(100vw - 16px);
+  }
+  .ktp-material-source-body {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 280px;
+  }
+  .ktp-material-source-body aside {
+    border-right: 0;
+    border-bottom: 1px solid #ebeef5;
+  }
+  .ktp-material-source-modal footer {
+    height: auto;
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  .ktp-material-config-dialog > label.required,
+  .ktp-material-config-grid {
+    grid-template-columns: 1fr;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .ktp-material-config-grid label {
+    grid-template-columns: 1fr;
+  }
+  .ktp-material-picked {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .ktp-material-message,
+  .ktp-material-folder-dialog {
+    width: calc(100vw - 32px);
   }
 }
 

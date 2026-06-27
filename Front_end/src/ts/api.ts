@@ -288,6 +288,11 @@ export interface CreateCourseParams {
   description?: string;
 }
 
+export type UpdateCourseParams = Partial<Pick<Course, "name" | "classInfo" | "semester" | "type" | "status">> & {
+  description?: string;
+  schedule?: string;
+};
+
 export interface JoinCourseParams {
   joinCode: string;
 }
@@ -702,7 +707,7 @@ export async function getCourseDetail(courseId: string): Promise<ApiResponse<Cou
 
 // 更新课程
 
-export async function updateCourse(courseId: string, data: Partial<Course>): Promise<ApiResponse<Course>> {
+export async function updateCourse(courseId: string, data: UpdateCourseParams): Promise<ApiResponse<Course>> {
   return request(`/courses/${encodeURIComponent(courseId)}`, {
     method: "PUT",
     body: createJsonBody(data),

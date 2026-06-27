@@ -43,6 +43,7 @@ export interface Course {
   instructorId: string;
   semester: string;
   type: "mixed" | "student" | "teacher";
+  memberRole?: "teacher" | "student" | "assistant";
   status: "active" | "archived" | "closed";
   members: number;
   isPinned: boolean;

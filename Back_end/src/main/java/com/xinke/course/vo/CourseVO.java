@@ -11,11 +11,16 @@ public record CourseVO(
         String instructorId,
         String semester,
         String type,
+        String memberRole,
         String status,
         long members,
         boolean isPinned
 ) {
     public static CourseVO of(Course course, long members, boolean pinned) {
+        return of(course, members, pinned, null);
+    }
+
+    public static CourseVO of(Course course, long members, boolean pinned, String memberRole) {
         return new CourseVO(
                 course.getId(),
                 course.getName(),
@@ -25,6 +30,7 @@ public record CourseVO(
                 course.getInstructorId(),
                 course.getSemester(),
                 course.getType(),
+                memberRole,
                 course.getStatus(),
                 members,
                 pinned

@@ -576,7 +576,12 @@ public class CourseServiceImpl implements CourseService {
             if (StringUtils.hasText(search) && !course.getName().contains(search)) {
                 continue;
             }
-            all.add(CourseVO.of(course, countMembers(course.getId()), membership.getPinned() != null && membership.getPinned() == 1));
+            all.add(CourseVO.of(
+                    course,
+                    countMembers(course.getId()),
+                    membership.getPinned() != null && membership.getPinned() == 1,
+                    membership.getRole()
+            ));
         }
         all.sort(Comparator.comparing(CourseVO::isPinned).reversed());
         int from = Math.min((normalizedPage - 1) * normalizedPageSize, all.size());

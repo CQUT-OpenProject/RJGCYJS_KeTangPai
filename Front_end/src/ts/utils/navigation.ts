@@ -1,0 +1,57 @@
+export function normalizeRouteHash(route: string) {
+  const value = route.trim();
+  if (!value) return "#/";
+  if (value.startsWith("#/")) return value;
+  if (value.startsWith("/")) return `#${value}`;
+  if (value.startsWith("#")) return `#/${value.slice(1).replace(/^\/+/, "")}`;
+  return `#/${value.replace(/^\/+/, "")}`;
+}
+
+export function getRouteHref(route: string) {
+  return `/${normalizeRouteHash(route)}`;
+}
+
+export function getHashRoute(hash: string) {
+  return hash.startsWith("#/") ? hash : "";
+}
+
+export function getPathRouteHash(pathname: string) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+
+  if (path === "/login") return "#/login";
+  if (path === "/regist") return "#/regist";
+  if (path === "/teacher-dashboard") return "#/teacher-dashboard";
+  if (path === "/student-dashboard") return "#/student-dashboard";
+  if (path === "/main/UserSetting") return "#/main/UserSetting";
+  if (path.startsWith("/teacher-course/")) return `#${path}`;
+  if (path.startsWith("/course/")) return `#${path}`;
+
+  return "";
+}
+
+export function getCurrentRouteHash(pathname: string, hash: string) {
+  return getHashRoute(hash) || getPathRouteHash(pathname);
+}
+
+export function canonicalizeRouteUrl(pathname: string, hash: string) {
+  const routeHash = getCurrentRouteHash(pathname, hash);
+  if (!routeHash) return false;
+
+  const target = getRouteHref(routeHash);
+  if (`${pathname}${hash}` === target) return false;
+
+  window.history.replaceState(null, "", target);
+  return true;
+}
+
+export function navigateToHash(route: string, options: { replace?: boolean } = {}) {
+  const target = getRouteHref(route);
+  if (`${window.location.pathname}${window.location.hash}` === target) return;
+
+  if (options.replace) {
+    window.history.replaceState(null, "", target);
+  } else {
+    window.history.pushState(null, "", target);
+  }
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}

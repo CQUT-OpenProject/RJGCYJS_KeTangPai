@@ -1,6 +1,7 @@
 import React from "react";
 import { Building2, Crown, Languages, LogOut, UserCog } from "lucide-react";
 import * as api from "../api";
+import { navigateToHash } from "../utils/navigation";
 
 type UserMenuProps = {
   avatarAlt: string;
@@ -35,7 +36,7 @@ export default function UserMenu({ avatarAlt, avatarSrc }: UserMenuProps) {
 
   const handleProfile = () => {
     closeMenu();
-    window.location.hash = "#/main/UserSetting";
+    navigateToHash("#/main/UserSetting");
   };
 
   const handleLogout = () => {
@@ -43,7 +44,7 @@ export default function UserMenu({ avatarAlt, avatarSrc }: UserMenuProps) {
     api.logout()
       .catch(() => {})
       .finally(() => {
-        window.location.hash = "#/login";
+        navigateToHash("#/login");
       });
   };
 

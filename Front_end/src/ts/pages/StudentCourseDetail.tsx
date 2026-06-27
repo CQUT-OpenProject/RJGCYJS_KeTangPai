@@ -10,13 +10,14 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import { getCurrentRouteHash } from "../utils/navigation";
 
 interface StudentCourseDetailProps {
   showAiAssistant?: boolean;
 }
 
 export default function StudentCourseDetail({ showAiAssistant = true }: StudentCourseDetailProps) {
-  const hash = window.location.hash;
+  const hash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseKey = decodeURIComponent(hash.replace("#/course/", ""));
   const [activeTab, setActiveTab] = React.useState("课程学习");
   const [contentMode, setContentMode] = React.useState("目录");

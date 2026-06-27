@@ -3,6 +3,7 @@ import * as api from "../api";
 import ImageCaptchaField from "../components/ImageCaptchaField";
 import { useImageCaptcha } from "../hooks/useImageCaptcha";
 import { getErrorMessage, validateAccountInput } from "../utils/authForms";
+import { navigateToHash } from "../utils/navigation";
 
 type RegisterRole = "teacher" | "student";
 
@@ -83,7 +84,7 @@ export default function RegisterPage() {
         captchaId: captcha.captcha.captchaId,
         captchaCode,
       });
-      window.location.hash = "#/login";
+      navigateToHash("#/login");
     } catch (err) {
       setError(getErrorMessage(err, "注册失败"));
       updateForm("captchaCode", "");

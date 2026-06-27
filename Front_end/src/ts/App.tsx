@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import StudentCourseDetail from "./pages/StudentCourseDetail";
 import StudentDashboard from "./pages/StudentDashboard";
+import StudentHomeworkDetail from "./pages/StudentHomeworkDetail";
 import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherHomeworkDetail from "./pages/TeacherHomeworkDetail";
@@ -36,6 +37,8 @@ export default function App() {
   const hashTeacherCourse = routeHash.startsWith("#/teacher-course/");
   const hashStudentCourse = routeHash.startsWith("#/course/");
   const hashTeacherHomework = routeHash.startsWith("#/homework");
+  const homeworkRole = getHomeworkRouteRole(routeHash);
+  const shouldShowStudentHomework = hashTeacherHomework && (homeworkRole === "0" || (!homeworkRole && authRole === "student"));
   const isProtectedRoute =
     hashTeacherDashboard || hashStudentDashboard || hashUserSetting || hashTeacherCourse || hashStudentCourse || hashTeacherHomework;
   const requestedDashboard = hashTeacherDashboard
@@ -111,7 +114,11 @@ export default function App() {
   } else if (hashTeacherCourse) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
   } else if (hashTeacherHomework) {
+    if (shouldShowStudentHomework) {
+      page = <StudentHomeworkDetail />;
+    } else {
     page = <TeacherHomeworkDetail />;
+    }
   } else if (hashStudentCourse) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashUserSetting) {
@@ -157,4 +164,13 @@ export default function App() {
       ) : null}
     </>
   );
+}
+
+function getHomeworkRouteRole(routeHash: string) {
+  if (!routeHash.startsWith("#/homework")) return "";
+  const queryIndex = routeHash.indexOf("?");
+  if (queryIndex < 0) return "";
+
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  return params.get("courserole") || params.get("courseRole") || "";
 }

@@ -157,10 +157,18 @@ function getNavItems(
   }
 
   if (mode === "homework") {
-    const courseId = getHomeworkCourseId(routeHash);
+    const { courseId, courseRole } = getHomeworkRouteMeta(routeHash);
+    const isStudentHomework = courseRole === "0" || (!courseRole && role === "student");
+    const dashboardHref = isStudentHomework ? "#/student-dashboard" : "#/teacher-dashboard";
+    const courseHref = courseId
+      ? isStudentHomework
+        ? `#/course/${encodeURIComponent(courseId)}`
+        : `#/teacher-course/${encodeURIComponent(courseId)}`
+      : dashboardHref;
+
     return [
-      { label: "我的课堂", href: "#/teacher-dashboard" },
-      { label: "课程内容", href: courseId ? `#/teacher-course/${encodeURIComponent(courseId)}` : "#/teacher-dashboard" },
+      { label: "我的课堂", href: dashboardHref },
+      { label: "课程内容", href: courseHref },
       { label: "作业详情" },
     ];
   }
@@ -178,11 +186,14 @@ function getNavItems(
   ];
 }
 
-/** 从作业路由读取课程ID */
-function getHomeworkCourseId(routeHash: string) {
+/** 从作业路由读取课程元信息 */
+function getHomeworkRouteMeta(routeHash: string) {
   const queryIndex = routeHash.indexOf("?");
-  if (queryIndex < 0) return "";
+  if (queryIndex < 0) return { courseId: "", courseRole: "" };
 
   const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
-  return params.get("courseid") || params.get("courseId") || "";
+  return {
+    courseId: params.get("courseid") || params.get("courseId") || "",
+    courseRole: params.get("courserole") || params.get("courseRole") || "",
+  };
 }

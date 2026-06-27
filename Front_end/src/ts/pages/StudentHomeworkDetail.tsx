@@ -1,0 +1,489 @@
+import React from "react";
+import { FileText, Paperclip, Send, Upload, Users } from "lucide-react";
+import * as api from "../api";
+import { getCurrentRouteHash } from "../utils/navigation";
+
+type StudentHomeworkTab = "detail" | "submit";
+
+type StudentHomeworkState = {
+  loading: boolean;
+  error: string;
+  detail: api.HomeworkDetail | null;
+  fallbackMode: boolean;
+};
+
+const initialState: StudentHomeworkState = {
+  loading: true,
+  error: "",
+  detail: null,
+  fallbackMode: false,
+};
+
+export default function StudentHomeworkDetail() {
+  const route = getHomeworkRouteParams();
+  const [state, setState] = React.useState<StudentHomeworkState>(initialState);
+  const [activeTab, setActiveTab] = React.useState<StudentHomeworkTab>("detail");
+  const [realName, setRealName] = React.useState(true);
+  const [comment, setComment] = React.useState("");
+  const [message, setMessage] = React.useState("");
+  const [submitNote, setSubmitNote] = React.useState("");
+
+  React.useEffect(() => {
+    let active = true;
+
+    if (!route.courseId || !route.homeworkId) {
+      setState({
+        loading: false,
+        error: "作业参数缺失",
+        detail: null,
+        fallbackMode: false,
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    if (import.meta.env.DEV && api.getAuthToken() === "codex-dev-token") {
+      setState({
+        loading: false,
+        error: "",
+        detail: buildDemoHomeworkDetail(route.courseId, route.homeworkId),
+        fallbackMode: true,
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    setState(initialState);
+    setMessage("");
+
+    api.getHomeworkDetail(route.courseId, route.homeworkId)
+      .then((res) => {
+        if (!active) return;
+        setState({
+          loading: false,
+          error: "",
+          detail: normalizeHomeworkDetail(res.data),
+          fallbackMode: false,
+        });
+      })
+      .catch(async () => {
+        try {
+          const fallback = await loadFallbackHomeworkDetail(route.courseId, route.homeworkId);
+          if (!active) return;
+          setState({
+            loading: false,
+            error: "",
+            detail: fallback,
+            fallbackMode: true,
+          });
+        } catch (error) {
+          if (!active) return;
+          if (import.meta.env.DEV) {
+            setState({
+              loading: false,
+              error: "",
+              detail: buildDemoHomeworkDetail(route.courseId, route.homeworkId),
+              fallbackMode: true,
+            });
+            return;
+          }
+          setState({
+            loading: false,
+            error: getErrorMessage(error, "作业详情加载失败"),
+            detail: null,
+            fallbackMode: false,
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [route.courseId, route.homeworkId]);
+
+  const detail = state.detail;
+  const activity = detail?.activity || null;
+  const courseHref = route.courseId ? `/#/course/${encodeURIComponent(route.courseId)}` : "/#/student-dashboard";
+
+  const title = activity?.title || "作业详情";
+  const meta = buildHomeworkMeta(activity);
+
+  const showNotice = (nextMessage: string) => {
+    setMessage(nextMessage);
+    window.setTimeout(() => {
+      setMessage((current) => (current === nextMessage ? "" : current));
+    }, 2200);
+  };
+
+  return (
+    <div className="student-homework-page">
+      <main className="student-homework-view">
+        <div className="student-homework-workbench">
+          <div className="student-homework-tabs" role="tablist" aria-label="学生作业详情菜单">
+            <button
+              type="button"
+              className={activeTab === "detail" ? "active" : ""}
+              aria-selected={activeTab === "detail"}
+              onClick={() => setActiveTab("detail")}
+            >
+              详情
+            </button>
+            <button
+              type="button"
+              className={activeTab === "submit" ? "active" : ""}
+              aria-selected={activeTab === "submit"}
+              onClick={() => setActiveTab("submit")}
+            >
+              提交作业
+            </button>
+          </div>
+
+          {message ? <div className="student-homework-toast" role="status">{message}</div> : null}
+
+          {state.loading ? (
+            <StudentHomeworkStateView text="作业详情加载中..." />
+          ) : state.error || !detail || !activity ? (
+            <StudentHomeworkStateView text={state.error || "作业未找到"} href={courseHref} />
+          ) : activeTab === "detail" ? (
+            <StudentHomeworkDetailPanel
+              title={title}
+              content={activity.content}
+              meta={meta}
+              fallbackMode={state.fallbackMode}
+              comment={comment}
+              realName={realName}
+              onCommentChange={setComment}
+              onRealNameChange={setRealName}
+              onNotice={showNotice}
+            />
+          ) : (
+            <StudentHomeworkSubmitPanel
+              title={title}
+              meta={meta}
+              submitNote={submitNote}
+              fallbackMode={state.fallbackMode}
+              onSubmitNoteChange={setSubmitNote}
+              onNotice={showNotice}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function StudentHomeworkStateView({ text, href }: { text: string; href?: string }) {
+  return (
+    <section className="student-homework-state">
+      <FileText size={34} />
+      <h1>{text}</h1>
+      {href ? <a href={href}>返回课程内容</a> : null}
+    </section>
+  );
+}
+
+function StudentHomeworkDetailPanel({
+  title,
+  content,
+  meta,
+  fallbackMode,
+  comment,
+  realName,
+  onCommentChange,
+  onRealNameChange,
+  onNotice,
+}: {
+  title: string;
+  content: string;
+  meta: string[];
+  fallbackMode: boolean;
+  comment: string;
+  realName: boolean;
+  onCommentChange: (value: string) => void;
+  onRealNameChange: (value: boolean) => void;
+  onNotice: (message: string) => void;
+}) {
+  return (
+    <section className="student-homework-panel" aria-label="作业详情">
+      <HomeworkSummary title={title} meta={meta} />
+
+      <article className="student-homework-richtext">
+        <p>{content || "暂无作业说明"}</p>
+        <div className="student-homework-license">
+          <span>知识共享协议:</span>
+        </div>
+      </article>
+
+      {fallbackMode ? (
+        <div className="student-homework-inline-tip">
+          当前使用课程活动数据展示，提交记录和评论接口待后端接入。
+        </div>
+      ) : null}
+
+      <section className="student-homework-comment-box" aria-label="发表评论">
+        <div className="student-homework-comment-avatar">
+          <img src="/assets/teacher-avatar.png" alt="" />
+        </div>
+        <textarea
+          value={comment}
+          onChange={(event) => onCommentChange(event.target.value)}
+          placeholder="说点什么吧"
+        />
+        <footer>
+          <label>
+            <input
+              type="checkbox"
+              checked={realName}
+              onChange={(event) => onRealNameChange(event.target.checked)}
+            />
+            <span>实名发表</span>
+          </label>
+          <button type="button" className="text" onClick={() => onNotice("添加附件接口暂未接入")}>
+            <Paperclip size={16} />
+            添加附件
+          </button>
+          <button type="button" className="primary" onClick={() => onNotice("发表评论接口暂未接入")}>
+            <Send size={15} />
+            发表评论
+          </button>
+        </footer>
+      </section>
+
+      <section className="student-homework-comments" aria-label="全部评论">
+        <h2>
+          全部评论
+          <span>共0条</span>
+        </h2>
+        <div className="student-homework-empty-comments">暂无数据</div>
+      </section>
+    </section>
+  );
+}
+
+function StudentHomeworkSubmitPanel({
+  title,
+  meta,
+  submitNote,
+  fallbackMode,
+  onSubmitNoteChange,
+  onNotice,
+}: {
+  title: string;
+  meta: string[];
+  submitNote: string;
+  fallbackMode: boolean;
+  onSubmitNoteChange: (value: string) => void;
+  onNotice: (message: string) => void;
+}) {
+  return (
+    <section className="student-homework-panel submit" aria-label="提交作业">
+      <HomeworkSummary title={title} meta={meta.filter((item) => item !== "课前" && item !== "允许超时提交")} />
+
+      <div className="student-homework-submit-top">
+        <button type="button" onClick={() => onNotice("查看提交名单接口暂未接入")}>
+          <Users size={16} />
+          查看谁交了
+        </button>
+      </div>
+
+      <section className="student-homework-submit-content">
+        <header>
+          <h2>提交内容</h2>
+          <button type="button" onClick={() => onNotice("确认提交接口暂未接入")}>确认提交</button>
+        </header>
+
+        <div className="student-homework-upload-card">
+          <h3>作业附件</h3>
+          <label className="student-homework-upload-area">
+            <input type="file" accept=".doc,.docx,.pdf" onChange={() => onNotice("文件上传接口暂未接入")} />
+            <Upload size={44} />
+            <strong>点击上传添加作业文件</strong>
+            <span>支持doc、docx、pdf格式</span>
+          </label>
+
+          <label className="student-homework-message-field">
+            <span>
+              作业留言
+              <em>选填</em>
+            </span>
+            <textarea
+              value={submitNote}
+              onChange={(event) => onSubmitNoteChange(event.target.value)}
+              placeholder="作业以附件形式提交，留言仅作备注使用哦！"
+            />
+          </label>
+        </div>
+
+        {fallbackMode ? (
+          <div className="student-homework-inline-tip">
+            提交状态、附件和留言接口待后端接入。
+          </div>
+        ) : null}
+      </section>
+    </section>
+  );
+}
+
+function HomeworkSummary({ title, meta }: { title: string; meta: string[] }) {
+  return (
+    <header className="student-homework-summary">
+      <div className="student-homework-type-mark">
+        <div>
+          <FileText size={21} />
+        </div>
+        <span>作业</span>
+      </div>
+      <div className="student-homework-summary-main">
+        <h1>{title}</h1>
+        <div className="student-homework-meta">
+          {meta.map((item, index) => (
+            <span key={`${item}-${index}`}>{item}</span>
+          ))}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function getHomeworkRouteParams() {
+  const routeHash = getCurrentRouteHash(window.location.pathname, window.location.hash);
+  const queryIndex = routeHash.indexOf("?");
+  const query = queryIndex >= 0 ? routeHash.slice(queryIndex + 1) : "";
+  const params = new URLSearchParams(query);
+
+  return {
+    courseId: params.get("courseid") || params.get("courseId") || "",
+    homeworkId: params.get("homeworkId") || params.get("homeworkid") || "",
+  };
+}
+
+async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) {
+  const [courseResult, activitiesResult] = await Promise.all([
+    api.getCourseDetail(courseId),
+    api.getCourseActivities(courseId),
+  ]);
+  const activity = activitiesResult.data.find((item) => item.id === homeworkId && item.type === "homework")
+    || activitiesResult.data.find((item) => item.type === "homework");
+
+  if (!activity) {
+    throw new Error("未从课程活动接口找到该作业");
+  }
+
+  return normalizeHomeworkDetail({
+    course: courseResult.data,
+    activity,
+    stats: {},
+    submissions: [],
+  });
+}
+
+function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail {
+  return {
+    ...detail,
+    submissions: detail.submissions || [],
+  };
+}
+
+function buildDemoHomeworkDetail(courseId: string, homeworkId: string): api.HomeworkDetail {
+  return {
+    course: {
+      id: courseId,
+      name: "课堂派课程",
+      classInfo: "",
+      joinCode: "",
+      instructor: "",
+      instructorId: "",
+      semester: "",
+      type: "student",
+      status: "active",
+      members: 0,
+      isPinned: false,
+      description: "",
+      schedule: "",
+    },
+    activity: {
+      id: homeworkId,
+      courseId,
+      title: "cwshiyong",
+      type: "homework",
+      content: "hello_world",
+      order: 0,
+      createdAt: "2026-06-27T20:46:00+08:00",
+      deadline: "2026-06-30T00:00:00+08:00",
+      assignmentType: "个人作业",
+    },
+    stats: {},
+    submissions: [],
+  };
+}
+
+function buildHomeworkMeta(activity: api.Activity | null) {
+  if (!activity) return ["个人作业", "提交时间未设置", "100分", "查重"];
+
+  const range = buildSubmitRange(activity);
+  return [
+    activity.assignmentType || "个人作业",
+    range,
+    readString(activity, ["stage", "applicationStage", "lessonStage"]) || "课前",
+    formatScore(readNumber(activity, ["totalScore", "score", "fullScore"])),
+    readString(activity, ["checkMode", "checkName", "plagiarismCheck"]) || "查重",
+    readBoolean(activity, ["allowLateSubmit", "allowOverdue", "lateSubmission"]) === false ? "" : "允许超时提交",
+  ].filter(Boolean);
+}
+
+function buildSubmitRange(activity: api.Activity) {
+  const start = formatCompactDateTime(readString(activity, ["startTime", "beginTime", "createdAt"]));
+  const end = formatCompactDateTime(activity.deadline || activity.dueAt || activity.endTime || "");
+  if (start && end) return `提交起止时间： ${start}~${end}`;
+  if (end) return `提交截止时间： ${end}`;
+  return "提交时间未设置";
+}
+
+function formatScore(score?: number) {
+  return typeof score === "number" ? `${score}分` : "100分";
+}
+
+function formatCompactDateTime(value: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (num: number) => String(num).padStart(2, "0");
+  return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function readString(source: unknown, keys: string[]) {
+  const value = readRecordValue(source, keys);
+  return typeof value === "string" && value.trim() ? value.trim() : "";
+}
+
+function readNumber(source: unknown, keys: string[]) {
+  const value = readRecordValue(source, keys);
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && value.trim()) {
+    const number = Number(value);
+    return Number.isNaN(number) ? undefined : number;
+  }
+  return undefined;
+}
+
+function readBoolean(source: unknown, keys: string[]) {
+  const value = readRecordValue(source, keys);
+  return typeof value === "boolean" ? value : undefined;
+}
+
+function readRecordValue(source: unknown, keys: string[]) {
+  if (!source || typeof source !== "object") return undefined;
+  const record = source as Record<string, unknown>;
+  for (const key of keys) {
+    if (record[key] !== undefined && record[key] !== null) return record[key];
+  }
+  return undefined;
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof api.ApiRequestError) return error.message || fallback;
+  if (error instanceof Error) return error.message || fallback;
+  return fallback;
+}

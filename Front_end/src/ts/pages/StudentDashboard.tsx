@@ -16,7 +16,8 @@ import AiAssistant from "../components/AiAssistant";
 
 type StudentCourseTab = "learn" | "assist";
 type StudentCourseView = "active" | "archived";
-type StudentMenuState = { courseId: string } | null;
+type CourseCardScope = "pinned" | "list";
+type StudentMenuState = { courseId: string; scope: CourseCardScope } | null;
 type StudentCourseAction = "退课" | "归档";
 
 interface StudentDashboardProps {
@@ -185,10 +186,10 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   };
 
   /** 切换课程菜单 */
-  const toggleCourseMenu = (event: React.MouseEvent, courseId: string) => {
+  const toggleCourseMenu = (event: React.MouseEvent, courseId: string, scope: CourseCardScope) => {
     event.preventDefault();
     event.stopPropagation();
-    setOpenMenu((current) => current?.courseId === courseId ? null : { courseId });
+    setOpenMenu((current) => current?.courseId === courseId && current.scope === scope ? null : { courseId, scope });
   };
 
   /** 退课 */
@@ -251,6 +252,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                   <StudentCourseCard
                     key={course.id}
                     course={course}
+                    menuScope="pinned"
                     isArchivedView={isArchivedView}
                     openMenu={openMenu}
                     onToggleMenu={toggleCourseMenu}
@@ -332,6 +334,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
                         <StudentCourseCard
                           key={course.id}
                           course={course}
+                          menuScope="list"
                           isArchivedView={isArchivedView}
                           openMenu={openMenu}
                           onToggleMenu={toggleCourseMenu}
@@ -389,6 +392,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
 /** 学生课程卡片 */
 function StudentCourseCard({
   course,
+  menuScope,
   isArchivedView,
   openMenu,
   onToggleMenu,
@@ -397,15 +401,16 @@ function StudentCourseCard({
   onRestore,
 }: {
   course: api.Course;
+  menuScope: CourseCardScope;
   isArchivedView: boolean;
   openMenu: StudentMenuState;
-  onToggleMenu: (event: React.MouseEvent, courseId: string) => void;
+  onToggleMenu: (event: React.MouseEvent, courseId: string, scope: CourseCardScope) => void;
   onRunAction: (course: api.Course, action: StudentCourseAction) => void;
   onTogglePin: () => void;
   onRestore: () => void;
 }) {
   const courseHref = "/#/course/" + encodeURIComponent(course.id);
-  const settingsMenuOpen = openMenu?.courseId === course.id;
+  const settingsMenuOpen = openMenu?.courseId === course.id && openMenu.scope === menuScope;
 
   return (
     <article className={"td-home-course-card student-home-course-card" + (course.isPinned ? " pinned" : "")}>
@@ -437,7 +442,7 @@ function StudentCourseCard({
                 aria-label="更多操作"
                 aria-haspopup="menu"
                 aria-expanded={settingsMenuOpen}
-                onClick={(event) => onToggleMenu(event, course.id)}
+                onClick={(event) => onToggleMenu(event, course.id, menuScope)}
               >
                 <MoreHorizontal size={18} />
               </button>

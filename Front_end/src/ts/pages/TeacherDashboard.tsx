@@ -20,10 +20,13 @@ interface TeacherDashboardProps {
 
 type TeacherCourseTab = "teach" | "assist" | "learn";
 type TeacherCourseView = "active" | "archived";
+type CourseCardScope = "pinned" | "list";
+type TeacherCourseMenuState =
+  | { type: "code"; courseId: string; scope: CourseCardScope }
+  | { type: "settings"; courseId: string; scope: CourseCardScope };
 type TeacherMenuState =
   | { type: "create" }
-  | { type: "code"; courseId: string }
-  | { type: "settings"; courseId: string }
+  | TeacherCourseMenuState
   | null;
 type CourseCodeAction = "disable" | "reset";
 type CourseSettingsAction =
@@ -361,11 +364,14 @@ export default function TeacherDashboard({
     setOpenMenu((current) => current?.type === "create" ? null : { type: "create" });
   };
   /** 切换课程菜单 */
-  const toggleCourseMenu = (event: React.MouseEvent, nextMenu: Exclude<TeacherMenuState, null>) => {
+  const toggleCourseMenu = (event: React.MouseEvent, nextMenu: TeacherCourseMenuState) => {
     event.preventDefault();
     event.stopPropagation();
     setOpenMenu((current) => (
-      current?.type === nextMenu.type && "courseId" in current && "courseId" in nextMenu && current.courseId === nextMenu.courseId
+      current?.type === nextMenu.type
+        && "courseId" in current
+        && current.courseId === nextMenu.courseId
+        && current.scope === nextMenu.scope
         ? null
         : nextMenu
     ));
@@ -475,6 +481,7 @@ export default function TeacherDashboard({
                   <TeacherCourseCard
                     key={course.id}
                     course={course}
+                    menuScope="pinned"
                     isArchivedView={isArchivedView}
                     openMenu={openMenu}
                     onToggleMenu={toggleCourseMenu}
@@ -559,6 +566,7 @@ export default function TeacherDashboard({
                               <TeacherCourseCard
                                 key={course.id}
                                 course={course}
+                                menuScope="list"
                                 isArchivedView={isArchivedView}
                                 openMenu={openMenu}
                                 onToggleMenu={toggleCourseMenu}
@@ -652,6 +660,7 @@ export default function TeacherDashboard({
 /** 课程卡片 */
 function TeacherCourseCard({
   course,
+  menuScope,
   isArchivedView,
   openMenu,
   onToggleMenu,
@@ -661,17 +670,21 @@ function TeacherCourseCard({
   onRestore,
 }: {
   course: api.Course;
+  menuScope: CourseCardScope;
   isArchivedView: boolean;
   openMenu: TeacherMenuState;
-  onToggleMenu: (event: React.MouseEvent, nextMenu: Exclude<TeacherMenuState, null>) => void;
+  onToggleMenu: (event: React.MouseEvent, nextMenu: TeacherCourseMenuState) => void;
   onCodeAction: (course: api.Course, action: CourseCodeAction) => void;
   onSettingsAction: (course: api.Course, action: CourseSettingsAction) => void;
   onTogglePin: () => void;
   onRestore: () => void;
 }) {
   const courseHref = "/#/teacher-course/" + encodeURIComponent(course.id);
-  const codeMenuOpen = openMenu?.type === "code" && openMenu.courseId === course.id;
-  const settingsMenuOpen = !isArchivedView && openMenu?.type === "settings" && openMenu.courseId === course.id;
+  const codeMenuOpen = openMenu?.type === "code" && openMenu.courseId === course.id && openMenu.scope === menuScope;
+  const settingsMenuOpen = !isArchivedView
+    && openMenu?.type === "settings"
+    && openMenu.courseId === course.id
+    && openMenu.scope === menuScope;
   const joinCodeText = isJoinCodeDisabled(course.joinCode) ? "已停用" : course.joinCode;
 
   return (
@@ -686,7 +699,7 @@ function TeacherCourseCard({
             type="button"
             aria-haspopup="menu"
             aria-expanded={codeMenuOpen}
-            onClick={(event) => onToggleMenu(event, { type: "code", courseId: course.id })}
+            onClick={(event) => onToggleMenu(event, { type: "code", courseId: course.id, scope: menuScope })}
           >
             <CourseCodeIcon />
             <span>加课码: {joinCodeText}</span>
@@ -724,7 +737,7 @@ function TeacherCourseCard({
                 aria-label="更多操作"
                 aria-haspopup="menu"
                 aria-expanded={settingsMenuOpen}
-                onClick={(event) => onToggleMenu(event, { type: "settings", courseId: course.id })}
+                onClick={(event) => onToggleMenu(event, { type: "settings", courseId: course.id, scope: menuScope })}
               >
                 <MoreHorizontal size={18} />
               </button>

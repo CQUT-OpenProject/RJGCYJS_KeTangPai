@@ -1024,7 +1024,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .td-home-main {
   position: relative;
-  z-index: 0;
+  z-index: auto;
   min-height: calc(100vh - 140px);
 }
 .td-home-toolbar {
@@ -1035,6 +1035,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .td-home-create-menu-wrap {
   position: relative;
+  z-index: 2004;
   display: inline-flex;
 }
 .td-home-create-btn {
@@ -1118,6 +1119,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .td-home-create-menu {
   bottom: calc(100% + 12px);
   left: 50%;
+  z-index: 2004;
   width: 90px;
   transform: translateX(-50%);
 }

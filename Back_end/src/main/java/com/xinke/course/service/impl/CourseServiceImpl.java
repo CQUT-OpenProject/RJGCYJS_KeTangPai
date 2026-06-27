@@ -41,6 +41,7 @@ import com.xinke.course.vo.CoursePackageVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -485,6 +486,12 @@ public class CourseServiceImpl implements CourseService {
         activity.setTitle(request.title());
         activity.setType(request.type());
         activity.setContent(request.content());
+        if ("homework".equals(request.type())) {
+            activity.setDeadline(request.deadline());
+            activity.setAssignmentType(StringUtils.hasText(request.assignmentType()) ? request.assignmentType() : "个人作业");
+            activity.setTotalScore(request.totalScore() == null ? BigDecimal.valueOf(100) : request.totalScore());
+            activity.setStatus(StringUtils.hasText(request.status()) ? request.status() : "进行中");
+        }
         activity.setDisplayOrder(nextActivityOrder(course.getId()));
         activity.setDeleted(0);
         activity.setCreatedAt(now);
@@ -728,6 +735,10 @@ public class CourseServiceImpl implements CourseService {
             targetActivity.setTitle(sourceActivity.getTitle());
             targetActivity.setType(sourceActivity.getType());
             targetActivity.setContent(sourceActivity.getContent());
+            targetActivity.setDeadline(sourceActivity.getDeadline());
+            targetActivity.setAssignmentType(sourceActivity.getAssignmentType());
+            targetActivity.setTotalScore(sourceActivity.getTotalScore());
+            targetActivity.setStatus(sourceActivity.getStatus());
             targetActivity.setDisplayOrder(sourceActivity.getDisplayOrder());
             targetActivity.setDeleted(0);
             targetActivity.setCreatedAt(now);

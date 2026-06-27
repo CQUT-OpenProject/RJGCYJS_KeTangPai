@@ -96,6 +96,10 @@ CREATE TABLE course_activities (
   title VARCHAR(120) NOT NULL COMMENT '活动标题',
   type VARCHAR(30) NOT NULL COMMENT '活动类型：courseware、homework、material、interaction',
   content TEXT NULL COMMENT '活动内容',
+  deadline DATETIME NULL COMMENT '作业截止时间',
+  assignment_type VARCHAR(40) NULL COMMENT '作业类型：个人作业、小组作业等',
+  total_score DECIMAL(6,2) NULL COMMENT '作业满分',
+  status VARCHAR(20) NULL COMMENT '活动状态',
   display_order INT NOT NULL DEFAULT 0 COMMENT '展示排序值',
   deleted TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记：0未删除，1已删除',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -103,9 +107,56 @@ CREATE TABLE course_activities (
   PRIMARY KEY (id),
   KEY idx_course_activities_course (course_id, display_order),
   KEY idx_course_activities_chapter (chapter_id),
+  KEY idx_course_activities_type_status (course_id, type, status),
   CONSTRAINT fk_course_activities_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_course_activities_chapter FOREIGN KEY (chapter_id) REFERENCES course_chapters(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程活动表';
+
+CREATE TABLE homework_submissions (
+  id VARCHAR(36) NOT NULL COMMENT '作业提交ID',
+  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+  homework_id VARCHAR(36) NOT NULL COMMENT '作业活动ID',
+  student_id VARCHAR(36) NOT NULL COMMENT '学生用户ID',
+  student_name VARCHAR(50) NOT NULL COMMENT '学生姓名冗余',
+  message TEXT NULL COMMENT '学生作业留言',
+  status VARCHAR(20) NOT NULL DEFAULT 'draft' COMMENT '提交状态：draft、submitted、reviewed、returned',
+  score DECIMAL(6,2) NULL COMMENT '教师评分',
+  total_score DECIMAL(6,2) NOT NULL DEFAULT 100.00 COMMENT '作业满分',
+  feedback TEXT NULL COMMENT '教师评语',
+  word_count INT NOT NULL DEFAULT 0 COMMENT '作业留言字数',
+  review_count INT NOT NULL DEFAULT 0 COMMENT '批阅次数',
+  submitted_at DATETIME NULL COMMENT '学生确认提交时间',
+  reviewed_at DATETIME NULL COMMENT '教师批阅时间',
+  reviewed_by VARCHAR(36) NULL COMMENT '批阅教师ID',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_homework_submission_student (homework_id, student_id),
+  KEY idx_homework_submissions_course_homework (course_id, homework_id),
+  KEY idx_homework_submissions_status (homework_id, status),
+  CONSTRAINT fk_homework_submissions_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_homework_submissions_homework FOREIGN KEY (homework_id) REFERENCES course_activities(id) ON DELETE CASCADE,
+  CONSTRAINT fk_homework_submissions_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_homework_submissions_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生作业提交表';
+
+CREATE TABLE homework_attachments (
+  id VARCHAR(36) NOT NULL COMMENT '作业附件ID',
+  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+  homework_id VARCHAR(36) NOT NULL COMMENT '作业活动ID',
+  submission_id VARCHAR(36) NOT NULL COMMENT '作业提交ID',
+  original_name VARCHAR(255) NOT NULL COMMENT '原始文件名',
+  storage_path VARCHAR(500) NOT NULL COMMENT '服务器存储路径',
+  content_type VARCHAR(120) NULL COMMENT '文件MIME类型',
+  size_bytes BIGINT NOT NULL DEFAULT 0 COMMENT '文件大小',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  PRIMARY KEY (id),
+  KEY idx_homework_attachments_submission (submission_id, created_at),
+  KEY idx_homework_attachments_homework (homework_id),
+  CONSTRAINT fk_homework_attachments_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_homework_attachments_homework FOREIGN KEY (homework_id) REFERENCES course_activities(id) ON DELETE CASCADE,
+  CONSTRAINT fk_homework_attachments_submission FOREIGN KEY (submission_id) REFERENCES homework_submissions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生作业附件表';
 
 CREATE TABLE course_calendar_events (
   id VARCHAR(36) NOT NULL COMMENT '日历事件ID',
@@ -242,6 +293,7 @@ CREATE TABLE grades (
   student_id VARCHAR(36) NOT NULL COMMENT '学生用户ID',
   student_name VARCHAR(50) NOT NULL COMMENT '学生姓名冗余',
   type VARCHAR(20) NOT NULL COMMENT '成绩类型：homework、exam、interaction、final',
+  source_id VARCHAR(36) NULL COMMENT '成绩来源ID，如作业活动ID',
   score DECIMAL(6,2) NOT NULL COMMENT '得分',
   total DECIMAL(6,2) NOT NULL DEFAULT 100.00 COMMENT '满分',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -249,6 +301,7 @@ CREATE TABLE grades (
   PRIMARY KEY (id),
   KEY idx_grades_course (course_id),
   KEY idx_grades_student (student_id),
+  KEY idx_grades_source (course_id, type, source_id),
   CONSTRAINT fk_grades_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
   CONSTRAINT fk_grades_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='成绩表';

@@ -21,6 +21,10 @@ spring:
   jackson:
     default-property-inclusion: non_null
     time-zone: Asia/Shanghai
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 60MB
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
@@ -42,6 +46,9 @@ app:
     sms-code: 123456
     sms-expire-minutes: 5
     token-ttl-hours: 24
+  homework:
+    storage:
+      upload-dir: uploads/homework
 
 sa-token:
   token-name: Authorization

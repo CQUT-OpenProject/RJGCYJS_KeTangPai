@@ -8,6 +8,10 @@
         <result column="title" property="title"/>
         <result column="type" property="type"/>
         <result column="content" property="content"/>
+        <result column="deadline" property="deadline"/>
+        <result column="assignment_type" property="assignmentType"/>
+        <result column="total_score" property="totalScore"/>
+        <result column="status" property="status"/>
         <result column="display_order" property="displayOrder"/>
         <result column="deleted" property="deleted"/>
         <result column="created_at" property="createdAt"/>

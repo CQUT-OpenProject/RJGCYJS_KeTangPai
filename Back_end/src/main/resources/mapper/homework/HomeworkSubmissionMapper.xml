@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xinke.homework.mapper.HomeworkSubmissionMapper">
+    <resultMap id="BaseResultMap" type="com.xinke.homework.entity.HomeworkSubmission">
+        <id column="id" property="id"/>
+        <result column="course_id" property="courseId"/>
+        <result column="homework_id" property="homeworkId"/>
+        <result column="student_id" property="studentId"/>
+        <result column="student_name" property="studentName"/>
+        <result column="message" property="message"/>
+        <result column="status" property="status"/>
+        <result column="score" property="score"/>
+        <result column="total_score" property="totalScore"/>
+        <result column="feedback" property="feedback"/>
+        <result column="word_count" property="wordCount"/>
+        <result column="review_count" property="reviewCount"/>
+        <result column="submitted_at" property="submittedAt"/>
+        <result column="reviewed_at" property="reviewedAt"/>
+        <result column="reviewed_by" property="reviewedBy"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+</mapper>

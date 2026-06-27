@@ -15,6 +15,10 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
 
     private static final String COURSE_MEMBERS_TABLE = "course_members";
     private static final String MEMBER_ARCHIVED_COLUMN = "archived";
+    private static final String COURSE_ACTIVITIES_TABLE = "course_activities";
+    private static final String GRADES_TABLE = "grades";
+    private static final String HOMEWORK_SUBMISSIONS_TABLE = "homework_submissions";
+    private static final String HOMEWORK_ATTACHMENTS_TABLE = "homework_attachments";
 
     private final DataSource dataSource;
     private final DatabaseProperties databaseProperties;
@@ -29,6 +33,9 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
         if (databaseProperties.isLifecycleCheckEnabled()) {
             verifyConnection();
             ensureCourseMemberArchivedColumn();
+            ensureCourseActivityHomeworkColumns();
+            ensureHomeworkTables();
+            ensureGradeSourceColumn();
         }
     }
 
@@ -62,6 +69,108 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
         }
     }
 
+    private void ensureCourseActivityHomeworkColumns() throws SQLException {
+        try (Connection connection = openConnection()) {
+            if (!tableExists(connection, COURSE_ACTIVITIES_TABLE)) {
+                return;
+            }
+            addColumnIfMissing(connection, COURSE_ACTIVITIES_TABLE, "deadline",
+                    "ALTER TABLE course_activities ADD COLUMN deadline DATETIME NULL COMMENT '作业截止时间' AFTER content");
+            addColumnIfMissing(connection, COURSE_ACTIVITIES_TABLE, "assignment_type",
+                    "ALTER TABLE course_activities ADD COLUMN assignment_type VARCHAR(40) NULL COMMENT '作业类型：个人作业、小组作业等' AFTER deadline");
+            addColumnIfMissing(connection, COURSE_ACTIVITIES_TABLE, "total_score",
+                    "ALTER TABLE course_activities ADD COLUMN total_score DECIMAL(6,2) NULL COMMENT '作业满分' AFTER assignment_type");
+            addColumnIfMissing(connection, COURSE_ACTIVITIES_TABLE, "status",
+                    "ALTER TABLE course_activities ADD COLUMN status VARCHAR(20) NULL COMMENT '活动状态' AFTER total_score");
+            addIndexIfMissing(connection, COURSE_ACTIVITIES_TABLE, "idx_course_activities_type_status",
+                    "CREATE INDEX idx_course_activities_type_status ON course_activities (course_id, type, status)");
+        }
+    }
+
+    private void ensureHomeworkTables() throws SQLException {
+        try (Connection connection = openConnection()) {
+            if (!tableExists(connection, HOMEWORK_SUBMISSIONS_TABLE)) {
+                try (Statement statement = connection.createStatement()) {
+                    statement.executeUpdate("""
+                            CREATE TABLE homework_submissions (
+                              id VARCHAR(36) NOT NULL COMMENT '作业提交ID',
+                              course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+                              homework_id VARCHAR(36) NOT NULL COMMENT '作业活动ID',
+                              student_id VARCHAR(36) NOT NULL COMMENT '学生用户ID',
+                              student_name VARCHAR(50) NOT NULL COMMENT '学生姓名冗余',
+                              message TEXT NULL COMMENT '学生作业留言',
+                              status VARCHAR(20) NOT NULL DEFAULT 'draft' COMMENT '提交状态：draft、submitted、reviewed、returned',
+                              score DECIMAL(6,2) NULL COMMENT '教师评分',
+                              total_score DECIMAL(6,2) NOT NULL DEFAULT 100.00 COMMENT '作业满分',
+                              feedback TEXT NULL COMMENT '教师评语',
+                              word_count INT NOT NULL DEFAULT 0 COMMENT '作业留言字数',
+                              review_count INT NOT NULL DEFAULT 0 COMMENT '批阅次数',
+                              submitted_at DATETIME NULL COMMENT '学生确认提交时间',
+                              reviewed_at DATETIME NULL COMMENT '教师批阅时间',
+                              reviewed_by VARCHAR(36) NULL COMMENT '批阅教师ID',
+                              created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                              updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                              PRIMARY KEY (id),
+                              UNIQUE KEY uk_homework_submission_student (homework_id, student_id),
+                              KEY idx_homework_submissions_course_homework (course_id, homework_id),
+                              KEY idx_homework_submissions_status (homework_id, status)
+                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生作业提交表'
+                            """);
+                }
+            }
+            if (!tableExists(connection, HOMEWORK_ATTACHMENTS_TABLE)) {
+                try (Statement statement = connection.createStatement()) {
+                    statement.executeUpdate("""
+                            CREATE TABLE homework_attachments (
+                              id VARCHAR(36) NOT NULL COMMENT '作业附件ID',
+                              course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
+                              homework_id VARCHAR(36) NOT NULL COMMENT '作业活动ID',
+                              submission_id VARCHAR(36) NOT NULL COMMENT '作业提交ID',
+                              original_name VARCHAR(255) NOT NULL COMMENT '原始文件名',
+                              storage_path VARCHAR(500) NOT NULL COMMENT '服务器存储路径',
+                              content_type VARCHAR(120) NULL COMMENT '文件MIME类型',
+                              size_bytes BIGINT NOT NULL DEFAULT 0 COMMENT '文件大小',
+                              created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+                              PRIMARY KEY (id),
+                              KEY idx_homework_attachments_submission (submission_id, created_at),
+                              KEY idx_homework_attachments_homework (homework_id)
+                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生作业附件表'
+                            """);
+                }
+            }
+        }
+    }
+
+    private void ensureGradeSourceColumn() throws SQLException {
+        try (Connection connection = openConnection()) {
+            if (!tableExists(connection, GRADES_TABLE)) {
+                return;
+            }
+            addColumnIfMissing(connection, GRADES_TABLE, "source_id",
+                    "ALTER TABLE grades ADD COLUMN source_id VARCHAR(36) NULL COMMENT '成绩来源ID，如作业活动ID' AFTER type");
+            addIndexIfMissing(connection, GRADES_TABLE, "idx_grades_source",
+                    "CREATE INDEX idx_grades_source ON grades (course_id, type, source_id)");
+        }
+    }
+
+    private void addColumnIfMissing(Connection connection, String tableName, String columnName, String ddl) throws SQLException {
+        if (columnExists(connection, tableName, columnName)) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate(ddl);
+        }
+    }
+
+    private void addIndexIfMissing(Connection connection, String tableName, String indexName, String ddl) throws SQLException {
+        if (indexExists(connection, tableName, indexName)) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate(ddl);
+        }
+    }
+
     private boolean tableExists(Connection connection, String tableName) throws SQLException {
         DatabaseMetaData metaData = connection.getMetaData();
         try (ResultSet tables = metaData.getTables(connection.getCatalog(), null, tableName, null)) {
@@ -84,6 +193,27 @@ public class DatabaseLifecycleManager implements ApplicationRunner {
         try (ResultSet columns = metaData.getColumns(connection.getCatalog(), null, tableName.toUpperCase(), columnName.toUpperCase())) {
             return columns.next();
         }
+    }
+
+    private boolean indexExists(Connection connection, String tableName, String indexName) throws SQLException {
+        DatabaseMetaData metaData = connection.getMetaData();
+        try (ResultSet indexes = metaData.getIndexInfo(connection.getCatalog(), null, tableName, false, false)) {
+            while (indexes.next()) {
+                String current = indexes.getString("INDEX_NAME");
+                if (current != null && current.equalsIgnoreCase(indexName)) {
+                    return true;
+                }
+            }
+        }
+        try (ResultSet indexes = metaData.getIndexInfo(connection.getCatalog(), null, tableName.toUpperCase(), false, false)) {
+            while (indexes.next()) {
+                String current = indexes.getString("INDEX_NAME");
+                if (current != null && current.equalsIgnoreCase(indexName)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
 

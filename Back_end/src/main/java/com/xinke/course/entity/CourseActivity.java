@@ -2,6 +2,7 @@ package com.xinke.course.entity;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @TableName("course_activities")
@@ -14,6 +15,10 @@ public class CourseActivity {
     private String title;
     private String type;
     private String content;
+    private LocalDateTime deadline;
+    private String assignmentType;
+    private BigDecimal totalScore;
+    private String status;
     private Integer displayOrder;
     private Integer deleted;
     private LocalDateTime createdAt;
@@ -65,6 +70,38 @@ public class CourseActivity {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public LocalDateTime getDeadline() {
+        return deadline;
+    }
+
+    public void setDeadline(LocalDateTime deadline) {
+        this.deadline = deadline;
+    }
+
+    public String getAssignmentType() {
+        return assignmentType;
+    }
+
+    public void setAssignmentType(String assignmentType) {
+        this.assignmentType = assignmentType;
+    }
+
+    public BigDecimal getTotalScore() {
+        return totalScore;
+    }
+
+    public void setTotalScore(BigDecimal totalScore) {
+        this.totalScore = totalScore;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public Integer getDisplayOrder() {

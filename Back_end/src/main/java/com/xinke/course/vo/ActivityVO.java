@@ -1,6 +1,7 @@
 package com.xinke.course.vo;
 
 import com.xinke.course.entity.CourseActivity;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record ActivityVO(
@@ -10,6 +11,10 @@ public record ActivityVO(
         String title,
         String type,
         String content,
+        LocalDateTime deadline,
+        String status,
+        String assignmentType,
+        BigDecimal totalScore,
         Integer order,
         LocalDateTime createdAt
 ) {
@@ -21,6 +26,10 @@ public record ActivityVO(
                 activity.getTitle(),
                 activity.getType(),
                 activity.getContent(),
+                activity.getDeadline(),
+                activity.getStatus(),
+                activity.getAssignmentType(),
+                activity.getTotalScore(),
                 activity.getDisplayOrder(),
                 activity.getCreatedAt()
         );

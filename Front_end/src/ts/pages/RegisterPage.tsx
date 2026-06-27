@@ -27,6 +27,7 @@ const initialForm: RegisterForm = {
   captchaCode: "",
 };
 
+/** 注册页 */
 export default function RegisterPage() {
   const [showPw, setShowPw] = React.useState(false);
   const [showPw2, setShowPw2] = React.useState(false);
@@ -35,10 +36,12 @@ export default function RegisterPage() {
   const [error, setError] = React.useState("");
   const captcha = useImageCaptcha();
 
+  /** 更新表单字段 */
   const updateForm = <K extends keyof RegisterForm>(key: K, value: RegisterForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  /** 提交注册信息 */
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const account = form.account.trim();

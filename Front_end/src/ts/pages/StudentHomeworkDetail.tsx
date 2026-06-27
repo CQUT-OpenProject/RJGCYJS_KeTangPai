@@ -58,13 +58,13 @@ export default function StudentHomeworkDetail() {
     setState(initialState);
     setMessage("");
 
-    api.getHomeworkDetail(route.courseId, route.homeworkId)
-      .then((res) => {
+    loadRemoteHomeworkDetail(route.courseId, route.homeworkId)
+      .then((detail) => {
         if (!active) return;
         setState({
           loading: false,
           error: "",
-          detail: normalizeHomeworkDetail(res.data),
+          detail,
           fallbackMode: false,
         });
       })
@@ -102,6 +102,63 @@ export default function StudentHomeworkDetail() {
       active = false;
     };
   }, [route.courseId, route.homeworkId]);
+
+  React.useEffect(() => {
+    if (!route.courseId || !route.homeworkId) return;
+    if (import.meta.env.DEV && api.getAuthToken() === "codex-dev-token") return;
+    if (state.fallbackMode) return;
+
+    let cancelled = false;
+    const refresh = async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        const nextDetail = await loadRemoteHomeworkDetail(route.courseId, route.homeworkId);
+        if (cancelled) return;
+        setState((current) => (
+          current.detail
+            ? { ...current, detail: nextDetail, loading: false, error: "", fallbackMode: false }
+            : current
+        ));
+      } catch {
+        // 静默刷新失败时保留学生正在看的作业内容。
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        void refresh();
+      }
+    };
+
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const timer = window.setInterval(refresh, 15000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.clearInterval(timer);
+    };
+  }, [route.courseId, route.homeworkId, state.fallbackMode]);
+
+  const updateMySubmission = React.useCallback((submission: api.HomeworkSubmission) => {
+    setState((current) => {
+      if (!current.detail) return current;
+      const rows = current.detail.submissions || [];
+      const matched = rows.some((row) => row.id === submission.id || row.studentId === submission.studentId);
+      const submissions = matched
+        ? rows.map((row) => (row.id === submission.id || row.studentId === submission.studentId ? submission : row))
+        : [...rows, submission];
+      return {
+        ...current,
+        detail: {
+          ...current.detail,
+          mySubmission: submission,
+          submissions,
+        },
+      };
+    });
+  }, []);
 
   const detail = state.detail;
   const activity = detail?.activity || null;
@@ -151,6 +208,7 @@ export default function StudentHomeworkDetail() {
               title={title}
               content={activity.content}
               assignmentAttachments={detail.assignmentAttachments || []}
+              mySubmission={detail.mySubmission}
               meta={meta}
               fallbackMode={state.fallbackMode}
               comment={comment}
@@ -168,6 +226,7 @@ export default function StudentHomeworkDetail() {
               submitNote={submitNote}
               mySubmission={detail.mySubmission}
               onSubmitNoteChange={setSubmitNote}
+              onSubmitted={updateMySubmission}
               onNotice={showNotice}
             />
           )}
@@ -191,6 +250,7 @@ function StudentHomeworkDetailPanel({
   title,
   content,
   assignmentAttachments,
+  mySubmission,
   meta,
   fallbackMode,
   comment,
@@ -202,6 +262,7 @@ function StudentHomeworkDetailPanel({
   title: string;
   content: string;
   assignmentAttachments: api.HomeworkAttachment[];
+  mySubmission?: api.HomeworkSubmission | null;
   meta: string[];
   fallbackMode: boolean;
   comment: string;
@@ -213,6 +274,7 @@ function StudentHomeworkDetailPanel({
   return (
     <section className="student-homework-panel" aria-label="作业详情">
       <HomeworkSummary title={title} meta={meta} />
+      <StudentHomeworkReviewStatus submission={mySubmission} />
 
       <article className="student-homework-richtext">
         <div
@@ -339,6 +401,7 @@ function StudentHomeworkSubmitPanel({
   submitNote,
   mySubmission,
   onSubmitNoteChange,
+  onSubmitted,
   onNotice,
 }: {
   courseId: string;
@@ -348,9 +411,12 @@ function StudentHomeworkSubmitPanel({
   submitNote: string;
   mySubmission?: api.HomeworkSubmission | null;
   onSubmitNoteChange: (value: string) => void;
+  onSubmitted: (submission: api.HomeworkSubmission) => void;
   onNotice: (message: string) => void;
 }) {
   const submitMeta = meta.filter((item) => item !== "课前" && item !== "允许超时提交");
+  const submissionState = getStudentSubmissionState(mySubmission);
+  const canEditSubmission = submissionState !== "reviewed";
   const [attachments, setAttachments] = React.useState<api.HomeworkAttachment[]>(mySubmission?.attachments || []);
   const [uploading, setUploading] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -360,6 +426,10 @@ function StudentHomeworkSubmitPanel({
   }, [mySubmission?.id, mySubmission?.attachments]);
 
   const uploadFiles = async (files: FileList | null) => {
+    if (!canEditSubmission) {
+      onNotice("作业已批阅，无法再次提交");
+      return;
+    }
     const selectedFiles = Array.from(files || []);
     if (selectedFiles.length === 0) return;
     setUploading(true);
@@ -395,6 +465,10 @@ function StudentHomeworkSubmitPanel({
   };
 
   const confirmSubmit = async () => {
+    if (!canEditSubmission) {
+      onNotice("作业已批阅，无法再次提交");
+      return;
+    }
     if (attachments.length === 0) {
       onNotice("请先上传作业附件");
       return;
@@ -406,7 +480,8 @@ function StudentHomeworkSubmitPanel({
         attachmentIds: attachments.map((item) => item.id),
       });
       setAttachments(result.data.attachments || attachments);
-      onNotice("作业已提交，等待老师批阅");
+      onSubmitted(result.data);
+      onNotice(submissionState === "returned" ? "作业已重新提交，等待老师批阅" : "作业已提交，等待老师批阅");
     } catch (error) {
       onNotice(getErrorMessage(error, "确认提交失败"));
     } finally {
@@ -430,20 +505,22 @@ function StudentHomeworkSubmitPanel({
           </button>
         )}
       />
+      <StudentHomeworkReviewStatus submission={mySubmission} />
 
       <section className="student-homework-submit-content">
         <header>
           <h2>提交内容</h2>
-          <button type="button" onClick={confirmSubmit} disabled={uploading || submitting}>
-            {submitting ? "提交中..." : "确认提交"}
+          <button type="button" onClick={confirmSubmit} disabled={uploading || submitting || !canEditSubmission}>
+            {buildSubmitButtonText(submitting, submissionState)}
           </button>
         </header>
 
         <div className="student-homework-upload-card">
           <h3>作业附件</h3>
-          <label className="student-homework-upload-area">
+          <label className={`student-homework-upload-area${canEditSubmission ? "" : " disabled"}`}>
             <input
               type="file"
+              disabled={!canEditSubmission}
               accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.txt,.doc,.docx,.pdf,.zip,image/png,image/jpeg,image/gif,image/webp,image/bmp,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip"
               multiple
               onChange={(event) => uploadFiles(event.target.files)}
@@ -487,6 +564,25 @@ function StudentHomeworkSubmitPanel({
   );
 }
 
+function StudentHomeworkReviewStatus({ submission }: { submission?: api.HomeworkSubmission | null }) {
+  const state = getStudentSubmissionState(submission);
+  if (!submission || state === "unsubmitted") return null;
+
+  const scoreText = formatReviewScore(submission);
+  const feedback = submission.feedback?.trim();
+  const reviewedAt = formatCompactDateTime(submission.reviewedAt || submission.returnedAt || "");
+  const submittedAt = formatCompactDateTime(submission.submittedAt || "");
+  const copy = buildStudentSubmissionCopy(state, scoreText, feedback, reviewedAt, submittedAt);
+
+  return (
+    <section className={`student-homework-review-status ${state}`} aria-live="polite">
+      <strong>{copy.title}</strong>
+      <span>{copy.detail}</span>
+      {copy.meta ? <em>{copy.meta}</em> : null}
+    </section>
+  );
+}
+
 function HomeworkSummary({ title, meta, action }: { title: string; meta: string[]; action?: React.ReactNode }) {
   return (
     <header className="student-homework-summary">
@@ -521,6 +617,11 @@ function getHomeworkRouteParams() {
   };
 }
 
+async function loadRemoteHomeworkDetail(courseId: string, homeworkId: string) {
+  const res = await api.getHomeworkDetail(courseId, homeworkId);
+  return normalizeHomeworkDetail(res.data);
+}
+
 async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) {
   const [courseResult, activitiesResult] = await Promise.all([
     api.getCourseDetail(courseId),
@@ -547,6 +648,76 @@ function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail
     submissions: detail.submissions || [],
     assignmentAttachments: detail.assignmentAttachments || [],
   };
+}
+
+type StudentSubmissionState = "draft" | "submitted" | "reviewed" | "returned" | "unsubmitted" | "unknown";
+
+function getStudentSubmissionState(submission?: api.HomeworkSubmission | null): StudentSubmissionState {
+  if (!submission) return "unsubmitted";
+  const status = (submission.status || "").toLowerCase();
+  if (["returned", "被打回", "已打回"].includes(status)) return "returned";
+  if (["reviewed", "graded", "已批", "已批阅", "已打分"].includes(status)) return "reviewed";
+  if (["submitted", "unreviewed", "pending_review", "late", "提交", "未批", "超时交"].includes(status)) return "submitted";
+  if (["draft", "草稿"].includes(status)) return "draft";
+  if (["unsubmitted", "missing", "未交"].includes(status)) return "unsubmitted";
+  if (submission.reviewedAt || typeof submission.score === "number") return "reviewed";
+  if (submission.submittedAt) return "submitted";
+  return "unknown";
+}
+
+function buildStudentSubmissionCopy(
+  state: StudentSubmissionState,
+  scoreText: string,
+  feedback: string | undefined,
+  reviewedAt: string,
+  submittedAt: string,
+) {
+  if (state === "returned") {
+    return {
+      title: "作业已被打回",
+      detail: feedback ? `打回理由：${feedback}` : "请按老师要求修改后重新提交。",
+      meta: reviewedAt ? `${reviewedAt} 打回` : "",
+    };
+  }
+  if (state === "reviewed") {
+    return {
+      title: scoreText ? `老师已批阅：${scoreText}` : "老师已批阅",
+      detail: feedback ? `老师评语：${feedback}` : "本次作业已完成批阅。",
+      meta: reviewedAt ? `${reviewedAt} 批阅` : "",
+    };
+  }
+  if (state === "submitted") {
+    return {
+      title: "作业已提交，等待老师批阅",
+      detail: submittedAt ? `${submittedAt} 提交成功。` : "提交成功后老师会在这里反馈批阅结果。",
+      meta: "",
+    };
+  }
+  if (state === "draft") {
+    return {
+      title: "已上传作业，尚未确认提交",
+      detail: "确认提交后老师才能批阅。",
+      meta: "",
+    };
+  }
+  return {
+    title: "作业状态已更新",
+    detail: "请留意老师后续批阅反馈。",
+    meta: "",
+  };
+}
+
+function formatReviewScore(submission: api.HomeworkSubmission) {
+  if (typeof submission.score !== "number") return "";
+  const total = typeof submission.totalScore === "number" ? submission.totalScore : 100;
+  return `${submission.score}/${total}分`;
+}
+
+function buildSubmitButtonText(submitting: boolean, state: StudentSubmissionState) {
+  if (submitting) return "提交中...";
+  if (state === "returned") return "重新提交";
+  if (state === "reviewed") return "已批阅";
+  return "确认提交";
 }
 
 function buildDemoHomeworkDetail(courseId: string, homeworkId: string): api.HomeworkDetail {

@@ -987,6 +987,51 @@
   line-height: 1.5;
 }
 
+.student-homework-review-status {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: clamp(0.9rem, 1.3vh, 1.45rem);
+  padding: clamp(0.8rem, 0.85vw, 1.05rem) clamp(0.9rem, 1vw, 1.25rem);
+  border: 1px solid #d9e7fd;
+  border-left: 0.25rem solid #4285f4;
+  border-radius: 0.35rem;
+  background: #f6f9ff;
+  color: #202124;
+}
+
+.student-homework-review-status strong {
+  color: #1f2023;
+  font-size: clamp(0.92rem, 0.48vw, 1.08rem);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.student-homework-review-status span,
+.student-homework-review-status em {
+  color: #5f6368;
+  font-size: clamp(0.8rem, 0.4vw, 0.94rem);
+  font-style: normal;
+  line-height: 1.55;
+}
+
+.student-homework-review-status.reviewed {
+  border-color: #c9ead6;
+  border-left-color: #24a148;
+  background: #f4fbf6;
+}
+
+.student-homework-review-status.returned {
+  border-color: #ffd7d2;
+  border-left-color: #d93025;
+  background: #fff6f5;
+}
+
+.student-homework-review-status.draft {
+  border-color: #f6dfa7;
+  border-left-color: #b7791f;
+  background: #fffaf0;
+}
+
 .student-homework-comment-box {
   display: grid;
   grid-template-columns: clamp(2.7rem, 3.1%, 3.5rem) minmax(0, 1fr);
@@ -1161,6 +1206,11 @@
   height: 1px;
   opacity: 0;
   pointer-events: none;
+}
+
+.student-homework-upload-area.disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
 }
 
 .student-homework-upload-area strong {

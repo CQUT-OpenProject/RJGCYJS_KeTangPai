@@ -392,7 +392,8 @@ public class CourseServiceImpl implements CourseService {
             User user = userMapper.selectById(member.getUserId());
             String name = user == null ? "" : user.getName();
             String avatar = user == null ? null : user.getAvatar();
-            return new MemberVO(member.getUserId(), name, member.getRole(), avatar, member.getJoinedAt());
+            String account = user == null ? null : user.getAccount();
+            return new MemberVO(member.getUserId(), name, member.getRole(), avatar, member.getJoinedAt(), account, null, null, null);
         }).toList();
     }
 

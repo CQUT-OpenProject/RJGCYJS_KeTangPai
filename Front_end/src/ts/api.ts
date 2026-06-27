@@ -165,8 +165,12 @@ export interface Member {
   id: string;
   name: string;
   role: "teacher" | "assistant" | "student";
-  avatar: string;
-  joinedAt: string;
+  avatar?: string;
+  joinedAt?: string;
+  account?: string;
+  studentNo?: string;
+  tag?: string;
+  groupName?: string;
 }
 
 export interface Todo {

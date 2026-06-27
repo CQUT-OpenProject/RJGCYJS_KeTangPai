@@ -133,6 +133,7 @@ export interface HomeworkDetail {
   stats?: HomeworkDetailStats;
   submissions: HomeworkSubmission[];
   mySubmission?: HomeworkSubmission | null;
+  assignmentAttachments?: HomeworkAttachment[];
 }
 
 export interface Chapter {
@@ -799,6 +800,15 @@ export async function uploadHomeworkAttachment(courseId: string, homeworkId: str
   const formData = new FormData();
   formData.set("file", file);
   return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/attachments`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function uploadHomeworkContentAttachment(courseId: string, homeworkId: string, file: File): Promise<ApiResponse<HomeworkAttachment>> {
+  const formData = new FormData();
+  formData.set("file", file);
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/attachments`, {
     method: "POST",
     body: formData,
   });

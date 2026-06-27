@@ -1,5 +1,5 @@
 import React from "react";
-import { Eye, FileText, Paperclip, Send, Upload } from "lucide-react";
+import { Download, Eye, FileText, Paperclip, Send, Upload } from "lucide-react";
 import * as api from "../api";
 import { getCurrentRouteHash } from "../utils/navigation";
 
@@ -150,6 +150,7 @@ export default function StudentHomeworkDetail() {
             <StudentHomeworkDetailPanel
               title={title}
               content={activity.content}
+              assignmentAttachments={detail.assignmentAttachments || []}
               meta={meta}
               fallbackMode={state.fallbackMode}
               comment={comment}
@@ -189,6 +190,7 @@ function StudentHomeworkStateView({ text, href }: { text: string; href?: string 
 function StudentHomeworkDetailPanel({
   title,
   content,
+  assignmentAttachments,
   meta,
   fallbackMode,
   comment,
@@ -199,6 +201,7 @@ function StudentHomeworkDetailPanel({
 }: {
   title: string;
   content: string;
+  assignmentAttachments: api.HomeworkAttachment[];
   meta: string[];
   fallbackMode: boolean;
   comment: string;
@@ -212,7 +215,11 @@ function StudentHomeworkDetailPanel({
       <HomeworkSummary title={title} meta={meta} />
 
       <article className="student-homework-richtext">
-        <p>{content || "暂无作业说明"}</p>
+        <div
+          className="student-homework-content"
+          dangerouslySetInnerHTML={{ __html: sanitizeHomeworkHtml(content) }}
+        />
+        <HomeworkContentAttachmentList attachments={assignmentAttachments} onNotice={onNotice} />
         <div className="student-homework-license">
           <span>知识共享协议:</span>
         </div>
@@ -260,6 +267,66 @@ function StudentHomeworkDetailPanel({
         </h2>
         <div className="student-homework-empty-comments">暂无数据</div>
       </section>
+    </section>
+  );
+}
+
+function HomeworkContentAttachmentList({
+  attachments,
+  onNotice,
+}: {
+  attachments: api.HomeworkAttachment[];
+  onNotice: (message: string) => void;
+}) {
+  if (attachments.length === 0) return null;
+
+  const openBlob = async (attachment: api.HomeworkAttachment, mode: "preview" | "download") => {
+    const path = mode === "preview" && attachment.previewUrl ? attachment.previewUrl : attachment.downloadUrl;
+    if (!path) return;
+    try {
+      const blob = await api.getHomeworkAttachmentBlob(path);
+      const url = URL.createObjectURL(blob);
+      if (mode === "download") {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = attachment.fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      onNotice(getErrorMessage(error, mode === "preview" ? "附件预览失败" : "附件下载失败"));
+    }
+  };
+
+  return (
+    <section className="student-homework-content-attachments" aria-label="作业内容附件">
+      <h2>作业内容附件</h2>
+      <ul>
+        {attachments.map((attachment) => (
+          <li key={attachment.id}>
+            <FileText size={17} />
+            <div>
+              <strong>{attachment.fileName}</strong>
+              <span>{formatFileKind(attachment.fileKind)} {formatFileSize(attachment.sizeBytes)}</span>
+            </div>
+            {attachment.previewable && attachment.previewUrl ? (
+              <button type="button" onClick={() => openBlob(attachment, "preview")}>
+                <Eye size={15} />
+                预览
+              </button>
+            ) : null}
+            <button type="button" onClick={() => openBlob(attachment, "download")}>
+              <Download size={15} />
+              下载
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -360,13 +427,13 @@ function StudentHomeworkSubmitPanel({
           <label className="student-homework-upload-area">
             <input
               type="file"
-              accept=".doc,.docx,.pdf,.zip"
+              accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.txt,.doc,.docx,.pdf,.zip,image/png,image/jpeg,image/gif,image/webp,image/bmp,text/plain,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip"
               multiple
               onChange={(event) => uploadFiles(event.target.files)}
             />
             <Upload size={44} />
             <strong>{uploading ? "正在上传作业文件" : "点击上传添加作业文件"}</strong>
-            <span>支持doc、docx、pdf、zip格式</span>
+            <span>支持图片、txt、doc、docx、pdf、zip格式</span>
           </label>
 
           {attachments.length > 0 ? (
@@ -456,6 +523,7 @@ function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail
   return {
     ...detail,
     submissions: detail.submissions || [],
+    assignmentAttachments: detail.assignmentAttachments || [],
   };
 }
 
@@ -489,6 +557,7 @@ function buildDemoHomeworkDetail(courseId: string, homeworkId: string): api.Home
     },
     stats: {},
     submissions: [],
+    assignmentAttachments: [],
   };
 }
 
@@ -531,6 +600,44 @@ function formatFileSize(value?: number) {
   if (value < 1024) return `${value}B`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`;
   return `${(value / 1024 / 1024).toFixed(1)}MB`;
+}
+
+function formatFileKind(value?: string) {
+  const labels: Record<string, string> = {
+    image: "图片",
+    text: "文本",
+    pdf: "PDF",
+    doc: "Word",
+    docx: "Word",
+    zip: "压缩包",
+    other: "附件",
+  };
+  return labels[value || ""] || "附件";
+}
+
+function sanitizeHomeworkHtml(content: string) {
+  const fallback = "<p>暂无作业说明</p>";
+  if (!content?.trim()) return fallback;
+  if (typeof document === "undefined") return content;
+
+  const template = document.createElement("template");
+  template.innerHTML = content;
+  template.content.querySelectorAll("script,style,iframe,object,embed").forEach((node) => node.remove());
+  template.content.querySelectorAll("*").forEach((element) => {
+    Array.from(element.attributes).forEach((attribute) => {
+      const name = attribute.name.toLowerCase();
+      const value = attribute.value.trim().toLowerCase();
+      if (name.startsWith("on")) element.removeAttribute(attribute.name);
+      if ((name === "href" || name === "src") && value.startsWith("javascript:")) {
+        element.removeAttribute(attribute.name);
+      }
+      if (name === "src" && value.startsWith("blob:")) {
+        element.removeAttribute(attribute.name);
+      }
+    });
+  });
+
+  return template.innerHTML || fallback;
 }
 
 function readString(source: unknown, keys: string[]) {

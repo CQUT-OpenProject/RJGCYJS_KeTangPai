@@ -482,7 +482,7 @@ function TeachingContent({
         memberCount={memberCount}
         onNotice={onNotice}
         onCreateAssignment={async (payload) => {
-          await api.addContent(course.id, {
+          const result = await api.addContent(course.id, {
             chapterId: chapters[0]?.id || "",
             title: payload.title,
             type: "homework",
@@ -492,6 +492,10 @@ function TeachingContent({
             totalScore: payload.totalScore,
             status: payload.status,
           });
+          const homeworkId = result.data.id;
+          for (const file of payload.attachments || []) {
+            await api.uploadHomeworkContentAttachment(course.id, homeworkId, file);
+          }
           await onContentChanged();
         }}
       />

@@ -314,14 +314,12 @@ function normalizeApiBaseUrl(baseUrl: string) {
 }
 
 // 拼接请求地址
-
 function buildApiUrl(path: string) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${API_BASE_URL}${normalizedPath}`;
 }
 
 // 拼装查询参数
-
 function buildQueryString(params?: CourseListParams) {
   if (!params) return "";
   const searchParams = new URLSearchParams();
@@ -422,6 +420,7 @@ function createJsonBody(body: unknown) {
   return JSON.stringify(body);
 }
 
+// 发起API请求
 async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiResponse<T>> {
   const { auth = true, headers: initHeaders, ...requestInit } = init;
   const headers = new Headers(initHeaders);
@@ -460,6 +459,7 @@ async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiR
   return payload as ApiResponse<T>;
 }
 
+// TODO占位抛错
 const TODO = (name: string): never => {
   throw new Error(`API_NOT_IMPLEMENTED: ${name}`);
 };

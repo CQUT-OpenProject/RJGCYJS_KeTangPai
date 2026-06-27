@@ -13,11 +13,13 @@ import * as api from "./api";
 import { getUiFeatureConfig, loadUiFeatureConfig, type FeatureConfig } from "./config/uiFeatureConfig";
 import { canonicalizeRouteUrl, getCurrentRouteHash, navigateToHash } from "./utils/navigation";
 
+// 读取当前地址
 const readLocation = () => ({
   path: window.location.pathname,
   hash: window.location.hash,
 });
 
+// 应用路由入口
 export default function App() {
   const [location, setLocation] = React.useState(readLocation);
   const [config, setConfig] = React.useState<FeatureConfig>(getUiFeatureConfig());

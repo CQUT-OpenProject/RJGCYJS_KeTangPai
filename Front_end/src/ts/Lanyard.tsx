@@ -30,6 +30,7 @@ interface LanyardProps {
   lanyardWidth?: number;
 }
 
+// 悬挂卡片组件
 export default function Lanyard({
   position = [0, 0, 30],
   gravity = [0, -40, 0],
@@ -118,6 +119,7 @@ interface BandProps {
   lanyardWidth?: number;
 }
 
+// 绳索动画组件
 function Band({
   maxSpeed = 50,
   minSpeed = 0,
@@ -169,6 +171,7 @@ function Band({
 
     ctx.drawImage(baseImg, 0, 0, W, H);
 
+    // 图片适配绘制
     const drawFitted = (img: HTMLImageElement, rect: typeof FRONT_UV_RECT) => {
       const rx = rect.x * W;
       const ry = rect.y * H;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback, useMemo, type CSSProperties } from "rea
 import { gsap } from "gsap";
 import "../css/TargetCursor.css";
 
+// 找到定位容器
 const getContainingBlock = (element: HTMLElement | null) => {
   let node = element?.parentElement;
   while (node && node !== document.documentElement) {
@@ -22,12 +23,14 @@ const getContainingBlock = (element: HTMLElement | null) => {
   return null;
 };
 
+// 获取偏移值
 const getContainingBlockOffset = (block: Element | null) => {
   if (!block) return { x: 0, y: 0 };
   const rect = (block as HTMLElement).getBoundingClientRect();
   return { x: rect.left + (block as HTMLElement).clientLeft, y: rect.top + (block as HTMLElement).clientTop };
 };
 
+// 光标组件
 interface TargetCursorProps {
   showPointer?: boolean;
   showTargetFrame?: boolean;
@@ -40,6 +43,7 @@ interface TargetCursorProps {
   cursorColorOnTarget?: string;
 }
 
+// 目标光标渲染
 export default function TargetCursor({
   showPointer = true,
   showTargetFrame = true,

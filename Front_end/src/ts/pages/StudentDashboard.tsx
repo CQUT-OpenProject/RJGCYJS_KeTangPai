@@ -23,6 +23,7 @@ interface StudentDashboardProps {
   showAiAssistant?: boolean;
 }
 
+/** 学生首页 */
 export default function StudentDashboard({ showAiAssistant = true }: StudentDashboardProps) {
   const [activeTab, setActiveTab] = React.useState<StudentCourseTab>("learn");
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
@@ -84,12 +85,14 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const semesterNames = Object.keys(semesterGroups);
   const searchPlaceholder = activeTab === "assist" ? "搜索我协助的课程" : "搜索我学的课程";
 
+  /** 打开加入弹窗 */
   const openJoinDialog = () => {
     setJoinCode("");
     setJoinError("");
     setJoinOpen(true);
   };
 
+  /** 关闭加入弹窗 */
   const closeJoinDialog = () => {
     if (joinLoading) return;
     setJoinOpen(false);
@@ -97,11 +100,13 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     setJoinError("");
   };
 
+  /** 更新加课码 */
   const handleJoinCodeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setJoinCode(event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6));
     setJoinError("");
   };
 
+  /** 提交加入课程 */
   const handleJoinSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedCode = joinCode.trim().toUpperCase();
@@ -309,6 +314,7 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   );
 }
 
+/** 加入课程弹窗 */
 function JoinCourseDialog({
   joinCode,
   loading,
@@ -371,6 +377,7 @@ function JoinCourseDialog({
   );
 }
 
+/** 解析错误消息 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

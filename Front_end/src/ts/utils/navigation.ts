@@ -1,3 +1,4 @@
+/** 规范路由哈希 */
 export function normalizeRouteHash(route: string) {
   const value = route.trim();
   if (!value) return "#/";
@@ -7,14 +8,17 @@ export function normalizeRouteHash(route: string) {
   return `#/${value.replace(/^\/+/, "")}`;
 }
 
+/** 获取路由链接 */
 export function getRouteHref(route: string) {
   return `/${normalizeRouteHash(route)}`;
 }
 
+/** 获取hash路由 */
 export function getHashRoute(hash: string) {
   return hash.startsWith("#/") ? hash : "";
 }
 
+/** 获取路径路由 */
 export function getPathRouteHash(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
 
@@ -30,10 +34,12 @@ export function getPathRouteHash(pathname: string) {
   return "";
 }
 
+/** 获取当前路由 */
 export function getCurrentRouteHash(pathname: string, hash: string) {
   return getHashRoute(hash) || getPathRouteHash(pathname);
 }
 
+/** 同步历史路由 */
 export function canonicalizeRouteUrl(pathname: string, hash: string) {
   const routeHash = getCurrentRouteHash(pathname, hash);
   if (!routeHash) return false;
@@ -45,6 +51,7 @@ export function canonicalizeRouteUrl(pathname: string, hash: string) {
   return true;
 }
 
+/** 跳转路由哈希 */
 export function navigateToHash(route: string, options: { replace?: boolean } = {}) {
   const target = getRouteHref(route);
   if (`${window.location.pathname}${window.location.hash}` === target) return;

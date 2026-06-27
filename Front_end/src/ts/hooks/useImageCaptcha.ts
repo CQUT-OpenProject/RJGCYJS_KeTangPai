@@ -2,6 +2,7 @@ import React from "react";
 import * as api from "../api";
 import { getErrorMessage } from "../utils/authForms";
 
+/** 图片验证码Hook */
 export function useImageCaptcha() {
   const [captcha, setCaptcha] = React.useState<api.ImageCaptchaResult | null>(null);
   const [loading, setLoading] = React.useState(false);

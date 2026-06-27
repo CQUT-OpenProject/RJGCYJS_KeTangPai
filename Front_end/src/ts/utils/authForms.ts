@@ -4,6 +4,7 @@ const EMAIL_REGEXP = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEXP = /^1[3-9]\d{9}$/;
 const DIGIT_REGEXP = /^\d+$/;
 
+/** 获取友好错误 */
 export function getErrorMessage(error: unknown, fallback = "操作失败，请稍后再试") {
   if (error instanceof api.ApiRequestError) {
     return error.message || fallback;
@@ -17,6 +18,7 @@ export function getErrorMessage(error: unknown, fallback = "操作失败，请�
   return fallback;
 }
 
+/** 校验账号输入 */
 export function validateAccountInput(value: string): { valid: boolean; message: string } {
   const account = value.trim();
   if (!account) {

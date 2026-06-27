@@ -160,9 +160,12 @@ export default function StudentHomeworkDetail() {
             />
           ) : (
             <StudentHomeworkSubmitPanel
+              courseId={route.courseId}
+              homeworkId={route.homeworkId}
               title={title}
               meta={meta}
               submitNote={submitNote}
+              mySubmission={detail.mySubmission}
               onSubmitNoteChange={setSubmitNote}
               onNotice={showNotice}
             />
@@ -262,19 +265,70 @@ function StudentHomeworkDetailPanel({
 }
 
 function StudentHomeworkSubmitPanel({
+  courseId,
+  homeworkId,
   title,
   meta,
   submitNote,
+  mySubmission,
   onSubmitNoteChange,
   onNotice,
 }: {
+  courseId: string;
+  homeworkId: string;
   title: string;
   meta: string[];
   submitNote: string;
+  mySubmission?: api.HomeworkSubmission | null;
   onSubmitNoteChange: (value: string) => void;
   onNotice: (message: string) => void;
 }) {
   const submitMeta = meta.filter((item) => item !== "课前" && item !== "允许超时提交");
+  const [attachments, setAttachments] = React.useState<api.HomeworkAttachment[]>(mySubmission?.attachments || []);
+  const [uploading, setUploading] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    setAttachments(mySubmission?.attachments || []);
+  }, [mySubmission?.id, mySubmission?.attachments]);
+
+  const uploadFiles = async (files: FileList | null) => {
+    const selectedFiles = Array.from(files || []);
+    if (selectedFiles.length === 0) return;
+    setUploading(true);
+    try {
+      const uploaded: api.HomeworkAttachment[] = [];
+      for (const file of selectedFiles) {
+        const result = await api.uploadHomeworkAttachment(courseId, homeworkId, file);
+        uploaded.push(result.data);
+      }
+      setAttachments((current) => [...current, ...uploaded]);
+      onNotice(`已上传${uploaded.length}个作业文件`);
+    } catch (error) {
+      onNotice(getErrorMessage(error, "文件上传失败"));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const confirmSubmit = async () => {
+    if (attachments.length === 0) {
+      onNotice("请先上传作业附件");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.submitHomework(courseId, homeworkId, {
+        message: submitNote,
+        attachmentIds: attachments.map((item) => item.id),
+      });
+      onNotice("作业已提交，等待老师批阅");
+    } catch (error) {
+      onNotice(getErrorMessage(error, "确认提交失败"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <section className="student-homework-panel submit" aria-label="提交作业">
@@ -296,17 +350,36 @@ function StudentHomeworkSubmitPanel({
       <section className="student-homework-submit-content">
         <header>
           <h2>提交内容</h2>
-          <button type="button" onClick={() => onNotice("确认提交接口暂未接入")}>确认提交</button>
+          <button type="button" onClick={confirmSubmit} disabled={uploading || submitting}>
+            {submitting ? "提交中..." : "确认提交"}
+          </button>
         </header>
 
         <div className="student-homework-upload-card">
           <h3>作业附件</h3>
           <label className="student-homework-upload-area">
-            <input type="file" accept=".doc,.docx,.pdf" onChange={() => onNotice("文件上传接口暂未接入")} />
+            <input
+              type="file"
+              accept=".doc,.docx,.pdf,.zip"
+              multiple
+              onChange={(event) => uploadFiles(event.target.files)}
+            />
             <Upload size={44} />
-            <strong>点击上传添加作业文件</strong>
-            <span>支持doc、docx、pdf格式</span>
+            <strong>{uploading ? "正在上传作业文件" : "点击上传添加作业文件"}</strong>
+            <span>支持doc、docx、pdf、zip格式</span>
           </label>
+
+          {attachments.length > 0 ? (
+            <ul className="student-homework-upload-list" aria-label="已上传作业附件">
+              {attachments.map((attachment) => (
+                <li key={attachment.id}>
+                  <FileText size={16} />
+                  <span>{attachment.fileName}</span>
+                  <em>{formatFileSize(attachment.sizeBytes)}</em>
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
           <label className="student-homework-message-field">
             <span>
@@ -451,6 +524,13 @@ function formatCompactDateTime(value: string) {
   if (Number.isNaN(date.getTime())) return value;
   const pad = (num: number) => String(num).padStart(2, "0");
   return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatFileSize(value?: number) {
+  if (typeof value !== "number") return "";
+  if (value < 1024) return `${value}B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`;
+  return `${(value / 1024 / 1024).toFixed(1)}MB`;
 }
 
 function readString(source: unknown, keys: string[]) {

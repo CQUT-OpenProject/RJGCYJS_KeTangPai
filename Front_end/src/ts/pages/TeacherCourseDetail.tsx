@@ -481,8 +481,17 @@ function TeachingContent({
         courseId={course.id}
         memberCount={memberCount}
         onNotice={onNotice}
-        onCreateAssignment={async ({ title, content }) => {
-          await api.addContent(course.id, chapters[0]?.id || "", title, "homework", content);
+        onCreateAssignment={async (payload) => {
+          await api.addContent(course.id, {
+            chapterId: chapters[0]?.id || "",
+            title: payload.title,
+            type: "homework",
+            content: payload.content,
+            deadline: payload.deadline,
+            assignmentType: payload.assignmentType,
+            totalScore: payload.totalScore,
+            status: payload.status,
+          });
           await onContentChanged();
         }}
       />

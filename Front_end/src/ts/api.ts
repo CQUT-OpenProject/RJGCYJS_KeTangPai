@@ -67,12 +67,26 @@ export interface Activity {
   endTime?: string;
   status?: string;
   assignmentType?: string;
+  totalScore?: number;
   gradedCount?: number;
   ungradedCount?: number;
   unsubmittedCount?: number;
 }
 
 export type HomeworkSubmissionStatus = "submitted" | "reviewed" | "unreviewed" | "unsubmitted" | "returned" | "late";
+
+export interface HomeworkAttachment {
+  id: string;
+  fileName: string;
+  contentType?: string;
+  sizeBytes?: number;
+  fileKind: "pdf" | "doc" | "docx" | "zip" | "other" | string;
+  previewable: boolean;
+  downloadable: boolean;
+  previewUrl?: string;
+  downloadUrl: string;
+  createdAt?: string;
+}
 
 export interface HomeworkSubmission {
   id: string;
@@ -98,6 +112,10 @@ export interface HomeworkSubmission {
   aiReviewed?: boolean;
   returnedAt?: string;
   reviewedAt?: string;
+  reviewedBy?: string;
+  message?: string;
+  feedback?: string;
+  attachments?: HomeworkAttachment[];
 }
 
 export interface HomeworkDetailStats {
@@ -113,6 +131,7 @@ export interface HomeworkDetail {
   activity: Activity;
   stats?: HomeworkDetailStats;
   submissions: HomeworkSubmission[];
+  mySubmission?: HomeworkSubmission | null;
 }
 
 export interface Chapter {
@@ -272,6 +291,28 @@ export interface CourseListParams {
   search?: string;
 }
 
+export interface AddHomeworkContentParams {
+  chapterId?: string;
+  title: string;
+  type: Activity["type"];
+  content?: string;
+  deadline?: string;
+  assignmentType?: string;
+  totalScore?: number;
+  status?: string;
+}
+
+export interface SubmitHomeworkParams {
+  message?: string;
+  attachmentIds?: string[];
+}
+
+export interface ReviewHomeworkParams {
+  score: number;
+  totalScore?: number;
+  feedback?: string;
+}
+
 // ===================== 请求工具 =====================
 
 const API_SUCCESS_CODE = 200;
@@ -425,7 +466,7 @@ async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiR
   const { auth = true, headers: initHeaders, ...requestInit } = init;
   const headers = new Headers(initHeaders);
 
-  if (requestInit.body && !headers.has("Content-Type")) {
+  if (requestInit.body && !(requestInit.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -457,6 +498,28 @@ async function request<T>(path: string, init: ApiRequestInit = {}): Promise<ApiR
   }
 
   return payload as ApiResponse<T>;
+}
+
+async function requestBlob(path: string, init: ApiRequestInit = {}): Promise<Blob> {
+  const { auth = true, headers: initHeaders, ...requestInit } = init;
+  const headers = new Headers(initHeaders);
+
+  if (auth && !headers.has("Authorization")) {
+    const token = getAuthToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(buildApiUrl(path), {
+    ...requestInit,
+    headers,
+  });
+
+  if (!response.ok) {
+    if (auth && response.status === 401) handleUnauthorized();
+    throw new ApiRequestError(response.statusText || "文件请求失败", response.status, response.status, null);
+  }
+
+  return response.blob();
 }
 
 // TODO占位抛错
@@ -731,6 +794,38 @@ export async function getHomeworkDetail(courseId: string, homeworkId: string): P
   return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}`);
 }
 
+export async function uploadHomeworkAttachment(courseId: string, homeworkId: string, file: File): Promise<ApiResponse<HomeworkAttachment>> {
+  const formData = new FormData();
+  formData.set("file", file);
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/attachments`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function submitHomework(courseId: string, homeworkId: string, params: SubmitHomeworkParams): Promise<ApiResponse<HomeworkSubmission>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/me`, {
+    method: "POST",
+    body: createJsonBody(params),
+  });
+}
+
+export async function reviewHomeworkSubmission(
+  courseId: string,
+  homeworkId: string,
+  submissionId: string,
+  params: ReviewHomeworkParams,
+): Promise<ApiResponse<HomeworkSubmission>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/${encodeURIComponent(submissionId)}/review`, {
+    method: "PUT",
+    body: createJsonBody(params),
+  });
+}
+
+export async function getHomeworkAttachmentBlob(path: string): Promise<Blob> {
+  return requestBlob(path);
+}
+
 // 查询课程章节
 
 export async function getCourseChapters(courseId: string): Promise<ApiResponse<Chapter[]>> {
@@ -748,10 +843,21 @@ export async function addChapter(courseId: string, title: string): Promise<ApiRe
 
 // 新增课程内容
 
-export async function addContent(courseId: string, chapterId: string, title: string, type: Activity["type"], content?: string): Promise<ApiResponse<{ id: string }>> {
+export async function addContent(courseId: string, chapterId: string, title: string, type: Activity["type"], content?: string): Promise<ApiResponse<{ id: string }>>;
+export async function addContent(courseId: string, params: AddHomeworkContentParams): Promise<ApiResponse<{ id: string }>>;
+export async function addContent(
+  courseId: string,
+  chapterIdOrParams: string | AddHomeworkContentParams,
+  title?: string,
+  type?: Activity["type"],
+  content?: string,
+): Promise<ApiResponse<{ id: string }>> {
+  const payload = typeof chapterIdOrParams === "string"
+    ? { chapterId: chapterIdOrParams, title, type, content }
+    : chapterIdOrParams;
   return request(`/courses/${encodeURIComponent(courseId)}/contents`, {
     method: "POST",
-    body: createJsonBody({ chapterId, title, type, content }),
+    body: createJsonBody(payload),
   });
 }
 

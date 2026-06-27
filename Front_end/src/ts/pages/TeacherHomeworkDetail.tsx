@@ -6,6 +6,7 @@ import {
   MoreHorizontal,
   Search,
   Sparkles,
+  X,
 } from "lucide-react";
 import * as api from "../api";
 import { getCurrentRouteHash } from "../utils/navigation";
@@ -56,6 +57,7 @@ export default function TeacherHomeworkDetail() {
   const [wordMax, setWordMax] = React.useState("");
   const [hideScore, setHideScore] = React.useState(true);
   const [notice, setNotice] = React.useState("");
+  const [reviewTarget, setReviewTarget] = React.useState<api.HomeworkSubmission | null>(null);
 
   React.useEffect(() => {
     setActiveTab(route.tabIndex === "review" ? "review" : "detail");
@@ -138,6 +140,23 @@ export default function TeacherHomeworkDetail() {
   // 显示待处理提示
   const showTodoNotice = (message: string) => {
     setNotice(message);
+  };
+
+  const updateReviewedSubmission = (submission: api.HomeworkSubmission) => {
+    setState((current) => {
+      if (!current.detail) return current;
+      const submissions = current.detail.submissions.map((row) => (row.id === submission.id ? submission : row));
+      return {
+        ...current,
+        detail: {
+          ...current.detail,
+          stats: buildStatsFromRows(submissions, current.detail.stats?.total),
+          submissions,
+        },
+      };
+    });
+    setReviewTarget(null);
+    setNotice("批阅结果已保存");
   };
 
   return (
@@ -271,7 +290,19 @@ export default function TeacherHomeworkDetail() {
                 rows={visibleRows}
                 totalScore={totalScore}
                 onNotice={showTodoNotice}
+                onReview={setReviewTarget}
               />
+              {reviewTarget ? (
+                <HomeworkReviewModal
+                  courseId={route.courseId}
+                  homeworkId={route.homeworkId}
+                  row={reviewTarget}
+                  totalScore={totalScore}
+                  onClose={() => setReviewTarget(null)}
+                  onNotice={showTodoNotice}
+                  onReviewed={updateReviewedSubmission}
+                />
+              ) : null}
             </section>
           )}
         </div>
@@ -364,10 +395,12 @@ function HomeworkReviewTable({
   rows,
   totalScore,
   onNotice,
+  onReview,
 }: {
   rows: api.HomeworkSubmission[];
   totalScore?: number;
   onNotice: (message: string) => void;
+  onReview: (row: api.HomeworkSubmission) => void;
 }) {
   return (
     <div className="homework-detail-table-wrap">
@@ -420,7 +453,7 @@ function HomeworkReviewTable({
                     <div className="homework-detail-row-actions">
                       <button
                         type="button"
-                        onClick={() => onNotice(bucket === "unsubmitted" ? "TODO: 催交接口未接入" : "TODO: 进入批阅接口未接入")}
+                        onClick={() => (bucket === "unsubmitted" ? onNotice("TODO: 催交接口未接入") : onReview(row))}
                       >
                         {bucket === "unsubmitted" ? "催交" : "进入批阅"}
                       </button>
@@ -435,6 +468,185 @@ function HomeworkReviewTable({
           )}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function HomeworkReviewModal({
+  courseId,
+  homeworkId,
+  row,
+  totalScore,
+  onClose,
+  onNotice,
+  onReviewed,
+}: {
+  courseId: string;
+  homeworkId: string;
+  row: api.HomeworkSubmission;
+  totalScore?: number;
+  onClose: () => void;
+  onNotice: (message: string) => void;
+  onReviewed: (submission: api.HomeworkSubmission) => void;
+}) {
+  const maxScore = row.totalScore ?? totalScore ?? 100;
+  const previewableAttachments = (row.attachments || []).filter((attachment) => attachment.previewable && attachment.previewUrl);
+  const [selectedAttachmentId, setSelectedAttachmentId] = React.useState(previewableAttachments[0]?.id || "");
+  const [previewObjectUrl, setPreviewObjectUrl] = React.useState("");
+  const [previewLoading, setPreviewLoading] = React.useState(false);
+  const [score, setScore] = React.useState(row.score == null ? "" : String(row.score));
+  const [feedback, setFeedback] = React.useState(row.feedback || "");
+  const [saving, setSaving] = React.useState(false);
+
+  const selectedAttachment = previewableAttachments.find((attachment) => attachment.id === selectedAttachmentId) || null;
+
+  React.useEffect(() => {
+    let cancelled = false;
+    let objectUrl = "";
+
+    if (!selectedAttachment?.previewUrl) {
+      setPreviewObjectUrl("");
+      return () => {};
+    }
+
+    setPreviewLoading(true);
+    api.getHomeworkAttachmentBlob(selectedAttachment.previewUrl)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPreviewObjectUrl(objectUrl);
+      })
+      .catch((error) => {
+        if (!cancelled) onNotice(getErrorMessage(error, "附件预览加载失败"));
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [selectedAttachment?.previewUrl, onNotice]);
+
+  const downloadAttachment = async (attachment: api.HomeworkAttachment) => {
+    try {
+      const blob = await api.getHomeworkAttachmentBlob(attachment.downloadUrl);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = attachment.fileName || "homework-file";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 500);
+    } catch (error) {
+      onNotice(getErrorMessage(error, "附件下载失败"));
+    }
+  };
+
+  const saveReview = async () => {
+    const normalizedScore = Number(score);
+    if (Number.isNaN(normalizedScore)) {
+      onNotice("请输入有效分数");
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await api.reviewHomeworkSubmission(courseId, homeworkId, row.id, {
+        score: normalizedScore,
+        totalScore: maxScore,
+        feedback,
+      });
+      onReviewed(result.data);
+    } catch (error) {
+      onNotice(getErrorMessage(error, "保存批阅失败"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="homework-review-modal-overlay" role="dialog" aria-modal="true" aria-label={`${row.studentName}作业批阅`}>
+      <div className="homework-review-modal">
+        <header className="homework-review-modal-header">
+          <div>
+            <h2>{row.studentName || "学生作业"}</h2>
+            <span>{formatSubmitState(row)}</span>
+          </div>
+          <button type="button" aria-label="关闭批阅弹窗" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </header>
+
+        <div className="homework-review-modal-body">
+          <section className="homework-review-preview">
+            <div className="homework-review-attachment-list" aria-label="学生提交附件">
+              {(row.attachments || []).length === 0 ? (
+                <p>该学生暂无附件</p>
+              ) : (
+                row.attachments?.map((attachment) => (
+                  <button
+                    key={attachment.id}
+                    type="button"
+                    className={selectedAttachmentId === attachment.id ? "active" : ""}
+                    onClick={() => {
+                      if (attachment.previewable && attachment.previewUrl) setSelectedAttachmentId(attachment.id);
+                      else downloadAttachment(attachment);
+                    }}
+                  >
+                    <FileText size={16} />
+                    <span>{attachment.fileName}</span>
+                    {attachment.fileKind === "zip" ? <em>下载</em> : <em>{attachment.fileKind}</em>}
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="homework-review-preview-frame">
+              {previewLoading ? (
+                <p>附件预览加载中...</p>
+              ) : previewObjectUrl ? (
+                <iframe title="学生作业附件预览" src={previewObjectUrl} />
+              ) : (
+                <div className="homework-review-download-only">
+                  <p>{(row.attachments || []).length === 0 ? "该学生暂无可预览附件。" : "zip 压缩包不支持在线预览，请下载后查看。"}</p>
+                  {(row.attachments || []).filter((attachment) => attachment.downloadable).map((attachment) => (
+                    <button key={attachment.id} type="button" onClick={() => downloadAttachment(attachment)}>
+                      <Download size={15} />
+                      下载{attachment.fileName}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <aside className="homework-review-score-panel">
+            <label>
+              <span>作业得分</span>
+              <div>
+                <input
+                  type="number"
+                  min="0"
+                  max={maxScore}
+                  step="0.5"
+                  value={score}
+                  onChange={(event) => setScore(event.target.value)}
+                />
+                <em>/{maxScore}</em>
+              </div>
+            </label>
+            <label>
+              <span>批阅评语</span>
+              <textarea value={feedback} onChange={(event) => setFeedback(event.target.value)} placeholder="输入给学生的批阅意见" />
+            </label>
+            <button type="button" onClick={saveReview} disabled={saving}>
+              {saving ? "保存中..." : "保存评分"}
+            </button>
+          </aside>
+        </div>
+      </div>
     </div>
   );
 }
@@ -554,6 +766,19 @@ function buildReviewStats(detail: api.HomeworkDetail | null): Record<ReviewFilte
   return { all, reviewed, unreviewed, unsubmitted };
 }
 
+function buildStatsFromRows(rows: api.HomeworkSubmission[], total?: number): api.HomeworkDetailStats {
+  const reviewed = rows.filter((row) => getStatusBucket(row.status) === "reviewed").length;
+  const unreviewed = rows.filter((row) => getStatusBucket(row.status) === "unreviewed").length;
+  const unsubmitted = rows.filter((row) => getStatusBucket(row.status) === "unsubmitted").length;
+  return {
+    total: total ?? rows.length,
+    reviewed,
+    unreviewed,
+    unsubmitted,
+    submitted: reviewed + unreviewed,
+  };
+}
+
 // 过滤列表记录
 function filterRows(
   rows: api.HomeworkSubmission[],
@@ -588,7 +813,7 @@ function getStatusBucket(status: string | undefined): ReviewFilter | "unknown" {
   const value = (status || "").toLowerCase();
   if (["reviewed", "graded", "已批", "已批完"].includes(value)) return "reviewed";
   if (["submitted", "unreviewed", "pending_review", "未批", "未批完", "提交"].includes(value)) return "unreviewed";
-  if (["unsubmitted", "missing", "未交"].includes(value)) return "unsubmitted";
+  if (["draft", "unsubmitted", "missing", "未交"].includes(value)) return "unsubmitted";
   if (["returned", "late", "被打回", "超时交"].includes(value)) return "unreviewed";
   return "unknown";
 }

@@ -1123,6 +1123,11 @@
   font-size: clamp(0.8rem, 0.4vw, 0.95rem);
 }
 
+.student-homework-submit-content > header button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .student-homework-upload-card {
   min-height: clamp(32rem, 60vh, 46rem);
   padding: clamp(1.4rem, 1.72vw, 2rem);
@@ -1169,6 +1174,41 @@
   font-size: clamp(0.78rem, 0.38vw, 0.9rem);
 }
 
+.student-homework-upload-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: clamp(0.9rem, 1.1vh, 1.3rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-homework-upload-list li {
+  min-height: 2.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #e4e7ed;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #202124;
+  font-size: clamp(0.82rem, 0.42vw, 0.95rem);
+}
+
+.student-homework-upload-list li span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-homework-upload-list li em {
+  color: var(--student-homework-muted);
+  font-style: normal;
+  white-space: nowrap;
+}
+
 .student-homework-message-field {
   display: grid;
   gap: clamp(0.9rem, 1vh, 1.25rem);
@@ -1199,6 +1239,247 @@
   color: #606266;
   font-size: clamp(0.85rem, 0.43vw, 1rem);
   outline: none;
+}
+
+.homework-review-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.25rem, 4vh, 3rem) clamp(1.25rem, 4vw, 4rem);
+  background: rgba(32, 33, 36, 0.36);
+}
+
+.homework-review-modal {
+  width: min(92vw, 86rem);
+  height: min(86vh, 54rem);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 1.5rem 4rem rgba(32, 33, 36, 0.22);
+}
+
+.homework-review-modal-header {
+  min-height: 4.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 clamp(1.25rem, 1.8vw, 2rem);
+  border-bottom: 1px solid #e4e7ed;
+}
+
+.homework-review-modal-header h2 {
+  margin: 0;
+  color: #202124;
+  font-size: clamp(1.05rem, 0.75vw, 1.35rem);
+  font-weight: 600;
+}
+
+.homework-review-modal-header span {
+  display: block;
+  margin-top: 0.25rem;
+  color: #72767b;
+  font-size: clamp(0.78rem, 0.4vw, 0.9rem);
+}
+
+.homework-review-modal-header button {
+  width: 2.25rem;
+  height: 2.25rem;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #606266;
+}
+
+.homework-review-modal-header button:hover {
+  background: #f2f6ff;
+  color: #4285f4;
+}
+
+.homework-review-modal-body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24%);
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+  padding: clamp(1rem, 1.5vw, 1.5rem);
+}
+
+.homework-review-preview {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+.homework-review-attachment-list {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.homework-review-attachment-list p {
+  margin: 0;
+  color: #909399;
+}
+
+.homework-review-attachment-list button {
+  min-width: min(16rem, 42vw);
+  max-width: min(20rem, 50vw);
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid #dfe4ee;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #202124;
+  text-align: left;
+}
+
+.homework-review-attachment-list button.active {
+  border-color: #4285f4;
+  background: #eef4ff;
+  color: #4285f4;
+}
+
+.homework-review-attachment-list button span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homework-review-attachment-list button em {
+  color: #909399;
+  font-size: 0.78rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.homework-review-preview-frame {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #e4e7ed;
+  border-radius: 0.45rem;
+  background: #f8f9fa;
+}
+
+.homework-review-preview-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.homework-review-preview-frame > p,
+.homework-review-download-only p {
+  margin: 0;
+  color: #72767b;
+  font-size: clamp(0.86rem, 0.44vw, 1rem);
+}
+
+.homework-review-download-only {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: clamp(1rem, 2vw, 2rem);
+  text-align: center;
+}
+
+.homework-review-download-only button {
+  min-height: 2.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 1rem;
+  border: 1px solid #4285f4;
+  border-radius: 0.3rem;
+  background: #4285f4;
+  color: #fff;
+}
+
+.homework-review-score-panel {
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: clamp(1rem, 1.3vw, 1.35rem);
+  border: 1px solid #e4e7ed;
+  border-radius: 0.45rem;
+  background: #fff;
+}
+
+.homework-review-score-panel label {
+  display: grid;
+  gap: 0.55rem;
+  color: #202124;
+  font-size: clamp(0.88rem, 0.44vw, 1rem);
+  font-weight: 500;
+}
+
+.homework-review-score-panel label > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.homework-review-score-panel input,
+.homework-review-score-panel textarea {
+  width: 100%;
+  border: 1px solid #dcdfe6;
+  border-radius: 0.3rem;
+  background: #fff;
+  color: #202124;
+  outline: none;
+}
+
+.homework-review-score-panel input {
+  height: 2.45rem;
+  padding: 0 0.75rem;
+}
+
+.homework-review-score-panel textarea {
+  min-height: 13rem;
+  resize: vertical;
+  padding: 0.7rem 0.75rem;
+  line-height: 1.6;
+}
+
+.homework-review-score-panel input:focus,
+.homework-review-score-panel textarea:focus {
+  border-color: #4285f4;
+  box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.12);
+}
+
+.homework-review-score-panel em {
+  color: #72767b;
+  font-style: normal;
+}
+
+.homework-review-score-panel > button {
+  min-height: 2.6rem;
+  border: 1px solid #4285f4;
+  border-radius: 0.3rem;
+  background: #4285f4;
+  color: #fff;
+  font-weight: 500;
+}
+
+.homework-review-score-panel > button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 @media (max-width: 900px) {
@@ -1259,5 +1540,19 @@
 
   .student-homework-comment-box {
     grid-template-columns: 2.8rem minmax(0, 1fr);
+  }
+
+  .homework-review-modal {
+    width: 94vw;
+    height: 88vh;
+  }
+
+  .homework-review-modal-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .homework-review-preview-frame {
+    min-height: 28rem;
   }
 }

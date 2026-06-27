@@ -13,12 +13,21 @@ type AssignmentActivity = Activity & {
   unsubmittedCount?: number;
 };
 
+export interface AssignmentCreatePayload {
+  title: string;
+  content: string;
+  deadline?: string;
+  assignmentType?: string;
+  totalScore?: number;
+  status?: string;
+}
+
 interface CourseAssignmentPanelProps {
   activities: Activity[];
   courseId?: string;
   memberCount: number;
   onNotice?: (message: string) => void;
-  onCreateAssignment?: (payload: { title: string; content: string }) => Promise<void>;
+  onCreateAssignment?: (payload: AssignmentCreatePayload) => Promise<void>;
 }
 
 type DropdownName = "sort" | "download" | null;
@@ -235,11 +244,13 @@ function AssignmentEditModal({
 }: {
   onClose: () => void;
   onNotice?: (message: string) => void;
-  onCreateAssignment?: (payload: { title: string; content: string }) => Promise<void>;
+  onCreateAssignment?: (payload: AssignmentCreatePayload) => Promise<void>;
 }) {
   const [selectedType, setSelectedType] = React.useState("个人作业");
   const [title, setTitle] = React.useState("");
   const [content, setContent] = React.useState("");
+  const [deadline, setDeadline] = React.useState("");
+  const [totalScore, setTotalScore] = React.useState("100");
   const [publishNow, setPublishNow] = React.useState(false);
   const [referenceOpen, setReferenceOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -257,9 +268,21 @@ function AssignmentEditModal({
       onNotice?.("添加作业接口暂未接入");
       return;
     }
+    const normalizedTotalScore = Number(totalScore);
+    if (Number.isNaN(normalizedTotalScore) || normalizedTotalScore <= 0) {
+      onNotice?.("请输入有效的作业满分");
+      return;
+    }
     setSubmitting(true);
     try {
-      await onCreateAssignment({ title: normalizedTitle, content: content.trim() });
+      await onCreateAssignment({
+        title: normalizedTitle,
+        content: content.trim(),
+        deadline: deadline || undefined,
+        assignmentType: selectedType,
+        totalScore: normalizedTotalScore,
+        status: publishNow ? "进行中" : "未发布",
+      });
       onNotice?.("作业已添加");
       onClose();
     } catch (error) {
@@ -378,23 +401,24 @@ function AssignmentEditModal({
             <div className="ktp-assignment-publish-options">
               <div className="ktp-assignment-publish-row">
                 <label>
-                  <span>应用环节</span>
-                  <select defaultValue="" aria-label="应用环节">
-                    <option value="" disabled>请选择</option>
-                    <option value="before">课前</option>
-                    <option value="during">课中</option>
-                    <option value="after">课后</option>
-                    <option value="midterm">期中</option>
-                    <option value="final">期末</option>
-                    <option value="new">新增</option>
-                  </select>
+                  <span>提交截止时间</span>
+                  <input
+                    type="datetime-local"
+                    aria-label="提交截止时间"
+                    value={deadline}
+                    onChange={(event) => setDeadline(event.target.value)}
+                  />
                 </label>
                 <label>
-                  <span>所属章节</span>
-                  <select defaultValue="" aria-label="所属章节">
-                    <option value="" disabled>请选择</option>
-                    <option value="empty" disabled>暂无数据</option>
-                  </select>
+                  <span>作业满分</span>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    aria-label="作业满分"
+                    value={totalScore}
+                    onChange={(event) => setTotalScore(event.target.value)}
+                  />
                 </label>
               </div>
               <label className="ktp-assignment-publish-switch">

@@ -685,7 +685,7 @@ function TeacherCourseCard({
   onTogglePin: () => void;
   onRestore: () => void;
 }) {
-  const courseHref = "/#/teacher-course/" + encodeURIComponent(course.name);
+  const courseHref = "/#/teacher-course/" + encodeURIComponent(course.id);
   const codeMenuOpen = openMenu?.type === "code" && openMenu.courseId === course.id;
   const settingsMenuOpen = !isArchivedView && openMenu?.type === "settings" && openMenu.courseId === course.id;
   const joinCodeText = isJoinCodeDisabled(course.joinCode) ? "已停用" : course.joinCode;

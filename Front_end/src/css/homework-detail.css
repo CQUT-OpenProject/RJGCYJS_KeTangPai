@@ -1209,6 +1209,21 @@
   white-space: nowrap;
 }
 
+.student-homework-upload-list li button {
+  width: 1.9rem;
+  height: 1.9rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d9e7fd;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #4285f4;
+}
+
+.student-homework-upload-list li button:hover {
+  background: #edf4ff;
+}
+
 .student-homework-message-field {
   display: grid;
   gap: clamp(0.9rem, 1vh, 1.25rem);

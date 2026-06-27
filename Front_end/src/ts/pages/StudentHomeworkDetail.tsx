@@ -378,6 +378,22 @@ function StudentHomeworkSubmitPanel({
     }
   };
 
+  const downloadAttachment = async (attachment: api.HomeworkAttachment) => {
+    try {
+      const blob = await api.getHomeworkAttachmentBlob(attachment.downloadUrl);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = attachment.fileName || "homework-file";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      onNotice(getErrorMessage(error, "附件下载失败"));
+    }
+  };
+
   const confirmSubmit = async () => {
     if (attachments.length === 0) {
       onNotice("请先上传作业附件");
@@ -385,10 +401,11 @@ function StudentHomeworkSubmitPanel({
     }
     setSubmitting(true);
     try {
-      await api.submitHomework(courseId, homeworkId, {
+      const result = await api.submitHomework(courseId, homeworkId, {
         message: submitNote,
         attachmentIds: attachments.map((item) => item.id),
       });
+      setAttachments(result.data.attachments || attachments);
       onNotice("作业已提交，等待老师批阅");
     } catch (error) {
       onNotice(getErrorMessage(error, "确认提交失败"));
@@ -443,6 +460,11 @@ function StudentHomeworkSubmitPanel({
                   <FileText size={16} />
                   <span>{attachment.fileName}</span>
                   <em>{formatFileSize(attachment.sizeBytes)}</em>
+                  {attachment.downloadable ? (
+                    <button type="button" onClick={() => downloadAttachment(attachment)} aria-label={`下载${attachment.fileName}`}>
+                      <Download size={14} />
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>

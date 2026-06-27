@@ -520,6 +520,14 @@ async function requestBlob(path: string, init: ApiRequestInit = {}): Promise<Blo
     ...requestInit,
     headers,
   });
+  const contentType = response.headers.get("Content-Type") || "";
+
+  if (contentType.includes("application/json")) {
+    const payload = await response.json().catch(() => null) as Partial<ApiResponse<unknown>> | null;
+    const message = payload?.message || response.statusText || "文件请求失败";
+    if (auth && (response.status === 401 || payload?.code === 401)) handleUnauthorized();
+    throw new ApiRequestError(message, payload?.code || response.status, response.status, payload?.data ?? payload);
+  }
 
   if (!response.ok) {
     if (auth && response.status === 401) handleUnauthorized();

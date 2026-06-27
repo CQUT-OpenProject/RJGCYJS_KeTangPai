@@ -1,0 +1,475 @@
+.ktp-archive-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 7000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 64px 16px 28px;
+  background: transparent;
+  font-family: Roboto, Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.ktp-archive-dialog {
+  position: relative;
+  width: min(884px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 92px);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  color: #606266;
+  box-shadow: 0 0 8px #6f6f6f;
+}
+
+.ktp-archive-header {
+  flex: 0 0 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #dadce0;
+  cursor: move;
+}
+
+.ktp-archive-header h2 {
+  margin: 0;
+  color: #000;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 12px;
+}
+
+.ktp-archive-close {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+}
+
+.ktp-archive-body {
+  flex: 1 1 auto;
+  min-height: 505px;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 15px 15px;
+  overflow: hidden;
+}
+
+.ktp-archive-tools {
+  flex: 0 0 40px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.ktp-archive-tabs {
+  display: flex;
+  align-items: flex-start;
+  height: 40px;
+}
+
+.ktp-archive-tabs button {
+  position: relative;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  background: transparent;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 40px;
+  white-space: nowrap;
+}
+
+.ktp-archive-tabs button:first-child {
+  padding-left: 0;
+}
+
+.ktp-archive-tabs button:last-child {
+  padding-right: 0;
+}
+
+.ktp-archive-tabs button.active {
+  color: #4285f4;
+}
+
+.ktp-archive-tabs button.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 20px;
+  bottom: 0;
+  height: 2px;
+  background: #4285f4;
+}
+
+.ktp-archive-tabs button:first-child.active::after {
+  left: 0;
+}
+
+.ktp-archive-tabs button:last-child.active::after {
+  right: 0;
+}
+
+.ktp-archive-search {
+  width: 204px;
+  height: 36px;
+  flex: 0 0 204px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #dadce0;
+  border-radius: 40px;
+  background: #fff;
+  color: #c0c4cc;
+}
+
+.ktp-archive-search input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 6px 0 15px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #606266;
+  font-size: 14px;
+  line-height: 36px;
+}
+
+.ktp-archive-search input::placeholder {
+  color: #c0c4cc;
+}
+
+.ktp-archive-search svg {
+  flex: 0 0 16px;
+  margin: 0 11px 0 6px;
+}
+
+.ktp-archive-content {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 24px;
+  min-height: 0;
+}
+
+.ktp-archive-semesters {
+  max-height: 400px;
+  padding: 0 16px 0 0;
+  border-right: 1px solid #dadce0;
+  overflow-y: auto;
+}
+
+.ktp-archive-semesters button {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #606266;
+  text-align: left;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ktp-archive-semesters button.active,
+.ktp-archive-semesters button:hover {
+  color: #4285f4;
+  background: #f5f8ff;
+}
+
+.ktp-archive-course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.ktp-archive-course-card {
+  width: 100%;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #fff;
+  color: #606266;
+}
+
+.ktp-archive-cover {
+  position: relative;
+  width: 96px;
+  height: 80px;
+  flex: 0 0 96px;
+  margin-right: 16px;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: #faa723 url("/assets/teacher-home-card-bg.jpg") center/cover no-repeat;
+}
+
+.ktp-archive-cover-tag {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 22px;
+  height: 20px;
+  border-radius: 2px;
+  color: #fff;
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ktp-archive-cover p {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  margin: 0;
+  overflow: hidden;
+  background: rgba(0, 0, 0, .4);
+  color: #fff;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: PingFangSC, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.ktp-archive-card-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ktp-archive-card-head {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: #333;
+  font-family: PingFangSC, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ktp-archive-card-head > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ktp-archive-card-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.ktp-archive-more {
+  width: 20px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #606266;
+}
+
+.ktp-archive-more:hover,
+.ktp-archive-more[aria-expanded="true"] {
+  color: #4285f4;
+}
+
+.ktp-archive-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -10px;
+  z-index: 3;
+  width: 86px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .1);
+}
+
+.ktp-archive-menu::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 16px;
+  width: 10px;
+  height: 10px;
+  border-left: 1px solid #e4e7ed;
+  border-top: 1px solid #e4e7ed;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.ktp-archive-menu button {
+  width: 100%;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: #606266;
+  text-align: left;
+  font-size: 14px;
+  line-height: 34px;
+}
+
+.ktp-archive-menu button:hover {
+  color: #4285f4;
+  background: #f5f7fa;
+}
+
+.ktp-archive-menu button:disabled {
+  cursor: not-allowed;
+  color: #c0c4cc;
+}
+
+.ktp-archive-card-info h3 {
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: #333;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: PingFangSC, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.ktp-archive-card-bottom {
+  margin: 6px 0 0;
+  color: #606266;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.ktp-archive-empty {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  color: #909399;
+  font-size: 14px;
+}
+
+.ktp-archive-empty.error {
+  color: #f56c6c;
+}
+
+.ktp-archive-footer {
+  flex: 0 0 56px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 20px;
+  border-top: 1px solid #dadce0;
+}
+
+.ktp-archive-footer button {
+  min-width: 70px;
+  height: 36px;
+  padding: 0 20px;
+  border: 1px solid #4285f4;
+  border-radius: 4px;
+  background: #4285f4;
+  color: #fff;
+  font-size: 14px;
+  line-height: 14px;
+}
+
+@media (max-width: 760px) {
+  .ktp-archive-backdrop {
+    padding: 18px 8px;
+  }
+
+  .ktp-archive-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 36px);
+  }
+
+  .ktp-archive-body {
+    min-height: 0;
+    padding: 16px 12px 12px;
+  }
+
+  .ktp-archive-tools {
+    height: auto;
+    flex-direction: column;
+    margin-bottom: 16px;
+  }
+
+  .ktp-archive-tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .ktp-archive-search {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .ktp-archive-content {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .ktp-archive-semesters {
+    max-height: none;
+    display: flex;
+    gap: 8px;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid #dadce0;
+    overflow-x: auto;
+  }
+
+  .ktp-archive-semesters button {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .ktp-archive-course-list {
+    max-height: calc(100vh - 312px);
+  }
+
+  .ktp-archive-course-card {
+    align-items: flex-start;
+  }
+
+  .ktp-archive-cover {
+    width: 88px;
+    height: 74px;
+    flex-basis: 88px;
+    margin-right: 12px;
+  }
+}

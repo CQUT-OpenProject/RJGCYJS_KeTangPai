@@ -855,9 +855,9 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   return activities.filter((activity) => activity.type === type);
 }
 
-// 课程目录活动
+// 课程目录只展示章节相关活动，作业和资料走各自菜单
 function getCatalogActivities(activities: api.Activity[]) {
-  return activities.filter((activity) => activity.type !== "homework");
+  return activities.filter((activity) => activity.type !== "homework" && activity.type !== "material");
 }
 
 // 映射活动标签

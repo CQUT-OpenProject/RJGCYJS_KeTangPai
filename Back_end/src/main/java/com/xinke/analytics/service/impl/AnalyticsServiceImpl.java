@@ -5,30 +5,17 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xinke.analytics.entity.AnalyticsSnapshot;
 import com.xinke.analytics.entity.Grade;
-import com.xinke.analytics.entity.KnowledgeGraphEdge;
-import com.xinke.analytics.entity.KnowledgeGraphNode;
 import com.xinke.analytics.mapper.AnalyticsSnapshotMapper;
 import com.xinke.analytics.mapper.GradeMapper;
-import com.xinke.analytics.mapper.KnowledgeGraphEdgeMapper;
-import com.xinke.analytics.mapper.KnowledgeGraphNodeMapper;
-import com.xinke.analytics.vo.AchievementVO;
 import com.xinke.analytics.vo.AnalyticsVO;
-import com.xinke.analytics.vo.CourseIntroductionVO;
 import com.xinke.analytics.vo.GradeVO;
-import com.xinke.analytics.vo.KnowledgeEdgeVO;
-import com.xinke.analytics.vo.KnowledgeGraphVO;
-import com.xinke.analytics.vo.KnowledgeNodeVO;
 import com.xinke.analytics.vo.MasteryLevelVO;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.course.entity.Course;
-import com.xinke.course.entity.CourseActivity;
-import com.xinke.course.entity.CourseChapter;
 import com.xinke.course.entity.CourseMember;
-import com.xinke.course.mapper.CourseActivityMapper;
-import com.xinke.course.mapper.CourseChapterMapper;
 import com.xinke.course.mapper.CourseMapper;
 import com.xinke.course.mapper.CourseMemberMapper;
 import java.math.BigDecimal;
@@ -44,35 +31,23 @@ public class AnalyticsServiceImpl {
     private final AuthTokenService authTokenService;
     private final CourseMapper courseMapper;
     private final CourseMemberMapper courseMemberMapper;
-    private final CourseChapterMapper courseChapterMapper;
-    private final CourseActivityMapper courseActivityMapper;
     private final GradeMapper gradeMapper;
     private final AnalyticsSnapshotMapper snapshotMapper;
-    private final KnowledgeGraphNodeMapper nodeMapper;
-    private final KnowledgeGraphEdgeMapper edgeMapper;
     private final ObjectMapper objectMapper;
 
     public AnalyticsServiceImpl(
             AuthTokenService authTokenService,
             CourseMapper courseMapper,
             CourseMemberMapper courseMemberMapper,
-            CourseChapterMapper courseChapterMapper,
-            CourseActivityMapper courseActivityMapper,
             GradeMapper gradeMapper,
             AnalyticsSnapshotMapper snapshotMapper,
-            KnowledgeGraphNodeMapper nodeMapper,
-            KnowledgeGraphEdgeMapper edgeMapper,
             ObjectMapper objectMapper
     ) {
         this.authTokenService = authTokenService;
         this.courseMapper = courseMapper;
         this.courseMemberMapper = courseMemberMapper;
-        this.courseChapterMapper = courseChapterMapper;
-        this.courseActivityMapper = courseActivityMapper;
         this.gradeMapper = gradeMapper;
         this.snapshotMapper = snapshotMapper;
-        this.nodeMapper = nodeMapper;
-        this.edgeMapper = edgeMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -107,44 +82,6 @@ public class AnalyticsServiceImpl {
             wrapper.eq("student_id", user.getId());
         }
         return gradeMapper.selectList(wrapper).stream().map(GradeVO::from).toList();
-    }
-
-    public AchievementVO achievement(String authorization, String courseId) {
-        AnalyticsVO analytics = analytics(authorization, courseId);
-        BigDecimal mastery = analytics.averageScore().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-        return new AchievementVO(analytics.participationRate(), mastery);
-    }
-
-    public CourseIntroductionVO introduction(String authorization, String courseId) {
-        AuthUser user = authTokenService.parseBearerToken(authorization);
-        Course course = resolveCourse(courseId);
-        requireMember(course.getId(), user.getId());
-        List<CourseChapter> chapters = courseChapterMapper.selectList(new QueryWrapper<CourseChapter>()
-                .eq("deleted", 0)
-                .eq("course_id", course.getId())
-                .orderByAsc("display_order"));
-        String syllabus = chapters.isEmpty()
-                ? ""
-                : String.join("\n", chapters.stream().map(CourseChapter::getTitle).toList());
-        String description = StringUtils.hasText(course.getDescription()) ? course.getDescription() : "暂无课程介绍";
-        return new CourseIntroductionVO(description, List.of("完成课程学习活动", "掌握课程核心知识点"), syllabus);
-    }
-
-    public KnowledgeGraphVO knowledgeGraph(String authorization, String courseId) {
-        AuthUser user = authTokenService.parseBearerToken(authorization);
-        Course course = resolveCourse(courseId);
-        requireMember(course.getId(), user.getId());
-        List<KnowledgeNodeVO> nodes = nodeMapper.selectList(new QueryWrapper<KnowledgeGraphNode>()
-                        .eq("course_id", course.getId()))
-                .stream()
-                .map(node -> new KnowledgeNodeVO(node.id, node.label, zeroIfNull(node.mastery)))
-                .toList();
-        List<KnowledgeEdgeVO> edges = edgeMapper.selectList(new QueryWrapper<KnowledgeGraphEdge>()
-                        .eq("course_id", course.getId()))
-                .stream()
-                .map(edge -> new KnowledgeEdgeVO(edge.sourceNodeId, edge.targetNodeId, edge.relation))
-                .toList();
-        return new KnowledgeGraphVO(course.getId(), nodes, edges);
     }
 
     private Course resolveCourse(String courseIdOrName) {

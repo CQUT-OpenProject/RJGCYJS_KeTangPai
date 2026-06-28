@@ -7,6 +7,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  GripVertical,
   Link2,
   MoreHorizontal,
   Plus,
@@ -24,6 +25,7 @@ interface CourseMaterialPanelProps {
   courseId: string;
   chapters: api.Chapter[];
   activities: api.Activity[];
+  studentCount?: number;
   onNotice: (message: string) => void;
   onContentChanged?: () => Promise<void>;
 }
@@ -61,7 +63,7 @@ const copyrights = [
   "署名-非商业-相同方式共享(CC-BY-NC-SA)",
 ];
 
-export default function CourseMaterialPanel({ role, courseId, chapters, activities, onNotice, onContentChanged }: CourseMaterialPanelProps) {
+export default function CourseMaterialPanel({ role, courseId, chapters, activities, studentCount = 0, onNotice, onContentChanged }: CourseMaterialPanelProps) {
   const [category, setCategory] = React.useState<MaterialCategory>("learning");
   const [sourceOpen, setSourceOpen] = React.useState(false);
   const [sourceTab, setSourceTab] = React.useState(sourceTabs[0]);
@@ -74,13 +76,30 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
   const [rowMenuId, setRowMenuId] = React.useState("");
   const [batchMode, setBatchMode] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const [sortMode, setSortMode] = React.useState(false);
+  const [sortingIds, setSortingIds] = React.useState<string[]>([]);
+  const [draggingId, setDraggingId] = React.useState("");
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const materialActivities = activities.filter((activity) => activity.type === "material");
+  const canTeach = role === "teacher";
+  const materialActivities = activities.filter((activity) => activity.type === "material" && (canTeach || activity.status === "published"));
   const rows = materialActivities.filter((activity) => materialCategory(activity) === category);
+  const rowsById = new Map(rows.map((item) => [item.id, item]));
+  const sortedRows = sortingIds.map((id) => rowsById.get(id)).filter(Boolean) as api.Activity[];
+  const orderedRows = sortMode ? [...sortedRows, ...rows.filter((item) => !sortingIds.includes(item.id))] : rows;
+  const rowIdsKey = rows.map((item) => item.id).join("|");
   const selectedRows = rows.filter((item) => selectedIds.includes(item.id));
   const currentTab = materialTabs.find((tab) => tab.key === category) || materialTabs[0];
-  const canTeach = role === "teacher";
+
+  React.useEffect(() => {
+    setSelectedIds([]);
+    setSortMode(false);
+    setSortingIds([]);
+  }, [category, courseId]);
+
+  React.useEffect(() => {
+    if (!sortMode) setSortingIds(rows.map((item) => item.id));
+  }, [rowIdsKey, sortMode]);
 
   const refresh = async () => {
     await onContentChanged?.();
@@ -237,6 +256,44 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
     setSelectedIds((ids) => checked ? [...new Set([...ids, id])] : ids.filter((item) => item !== id));
   };
 
+  const saveSort = async (nextIds = sortingIds) => {
+    try {
+      await api.sortMaterials(courseId, nextIds);
+      setSortMode(false);
+      setDraggingId("");
+      await refresh();
+      onNotice("排序已保存");
+    } catch (error) {
+      showError(error, "排序保存失败");
+    }
+  };
+
+  const moveSortedRow = (id: string, offset: number) => {
+    setSortingIds((ids) => {
+      const index = ids.indexOf(id);
+      const nextIndex = index + offset;
+      if (index < 0 || nextIndex < 0 || nextIndex >= ids.length) return ids;
+      const next = [...ids];
+      const [item] = next.splice(index, 1);
+      next.splice(nextIndex, 0, item);
+      return next;
+    });
+  };
+
+  const dropSortedRow = (targetId: string) => {
+    if (!draggingId || draggingId === targetId) return;
+    setSortingIds((ids) => {
+      const from = ids.indexOf(draggingId);
+      const to = ids.indexOf(targetId);
+      if (from < 0 || to < 0) return ids;
+      const next = [...ids];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+    setDraggingId("");
+  };
+
   return (
     <section className="ktp-material-panel" onMouseDown={() => setRowMenuId("")}>
       <header className="ktp-material-head">
@@ -287,13 +344,19 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
             <button type="button" disabled={selectedRows.length === 0} onClick={() => onNotice("批量编辑功能暂未开放")}>批量编辑</button>
             <button type="button" disabled={selectedRows.length === 0} onClick={() => onNotice("移动到章节功能暂未开放")}>移动到章节</button>
             <button type="button" disabled={selectedRows.length === 0} onClick={() => onNotice("移动到文件夹功能暂未开放")}>移动到文件夹</button>
-            <button type="button" onClick={() => onNotice("拖拽排序暂未开放")}>排序</button>
+            <button type="button" onClick={() => { setSortMode(true); setBatchMode(false); }}>排序</button>
             <button type="button" className="plain" onClick={() => { setBatchMode(false); setSelectedIds([]); }}>退出批量操作</button>
           </div>
         ) : (
           <div className="ktp-material-toolbar">
-            <button type="button" onClick={() => onNotice("拖拽排序暂未开放")}>排序</button>
-            <button type="button" onClick={() => setBatchMode(true)}>批量操作</button>
+            <button type="button" className={sortMode ? "active" : ""} onClick={() => sortMode ? saveSort() : setSortMode(true)}>
+              {sortMode ? "完成排序" : "排序"}
+            </button>
+            {sortMode ? (
+              <button type="button" onClick={() => { setSortMode(false); setSortingIds(rows.map((item) => item.id)); }}>取消</button>
+            ) : (
+              <button type="button" onClick={() => { setBatchMode(true); setSelectedIds([]); }}>批量操作</button>
+            )}
           </div>
         )
       ) : null}
@@ -304,16 +367,27 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
         <p className="ktp-material-empty">暂无数据</p>
       ) : (
         <div className="ktp-material-list">
-          {rows.map((activity) => (
+          {orderedRows.map((activity, index) => (
             <MaterialRow
               key={activity.id}
               activity={activity}
               role={role}
+              courseId={courseId}
+              studentCount={studentCount}
               checked={selectedIds.includes(activity.id)}
               batchMode={batchMode}
+              sortMode={sortMode}
+              isDragging={draggingId === activity.id}
+              canMoveUp={index > 0}
+              canMoveDown={index < orderedRows.length - 1}
               menuOpen={rowMenuId === activity.id}
               onCheck={(checked) => toggleSelected(activity.id, checked)}
               onMenu={() => setRowMenuId(rowMenuId === activity.id ? "" : activity.id)}
+              onMoveUp={() => moveSortedRow(activity.id, -1)}
+              onMoveDown={() => moveSortedRow(activity.id, 1)}
+              onDragStart={() => setDraggingId(activity.id)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => dropSortedRow(activity.id)}
               onDownload={() => download(activity)}
               onPublish={() => setPublished(activity, true)}
               onUnpublish={() => setPublished(activity, false)}
@@ -393,11 +467,22 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
 function MaterialRow({
   activity,
   role,
+  courseId,
+  studentCount,
   checked,
   batchMode,
+  sortMode,
+  isDragging,
+  canMoveUp,
+  canMoveDown,
   menuOpen,
   onCheck,
   onMenu,
+  onMoveUp,
+  onMoveDown,
+  onDragStart,
+  onDragOver,
+  onDrop,
   onDownload,
   onPublish,
   onUnpublish,
@@ -406,11 +491,22 @@ function MaterialRow({
 }: {
   activity: api.Activity;
   role: "teacher" | "student";
+  courseId: string;
+  studentCount: number;
   checked: boolean;
   batchMode: boolean;
+  sortMode: boolean;
+  isDragging: boolean;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   menuOpen: boolean;
   onCheck: (checked: boolean) => void;
   onMenu: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onDragStart: () => void;
+  onDragOver: (event: React.DragEvent<HTMLElement>) => void;
+  onDrop: () => void;
   onDownload: () => void;
   onPublish: () => void;
   onUnpublish: () => void;
@@ -420,22 +516,52 @@ function MaterialRow({
   const content = parseMaterialContent(activity.content);
   const isFolder = content.source === "folder";
   const isPublished = activity.status === "published";
+  const isLink = content.source === "link";
+  const stats = materialStudyStats(content, studentCount);
+  const studyStatus = materialStudyStatus(content);
+  const completed = studyStatus === "completed";
+  const studyHref = buildMaterialStudyHref(courseId, activity, content);
   return (
-    <article className="ktp-material-row" onMouseDown={(event) => event.stopPropagation()}>
+    <article
+      className={"ktp-material-row" + (sortMode ? " sorting" : "") + (isDragging ? " dragging" : "")}
+      draggable={sortMode}
+      onDragStart={sortMode ? onDragStart : undefined}
+      onDragOver={sortMode ? onDragOver : undefined}
+      onDrop={sortMode ? onDrop : undefined}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      {sortMode ? (
+        <div className="ktp-material-sort-tools">
+          <GripVertical size={18} />
+          <button type="button" disabled={!canMoveUp} onClick={onMoveUp}>↑</button>
+          <button type="button" disabled={!canMoveDown} onClick={onMoveDown}>↓</button>
+        </div>
+      ) : null}
       {batchMode ? <input type="checkbox" checked={checked} onChange={(event) => onCheck(event.target.checked)} /> : null}
-      <div className={`ktp-material-kind ${isFolder ? "folder" : ""}`}>{isFolder ? <Folder size={20} /> : <FileText size={20} />}</div>
+      <div className={`ktp-material-kind ${isFolder ? "folder" : isLink ? "link" : ""}`}>
+        {isFolder ? <Folder size={20} /> : isLink ? <Link2 size={20} /> : <FileText size={20} />}
+        <span>{isFolder ? "文件夹" : isLink ? "外链" : "资料"}</span>
+      </div>
       <div className="ktp-material-copy">
-        <span>{isFolder ? "文件夹" : "资料"}</span>
-        <h6>{activity.title}</h6>
+        <span>{isFolder ? "文件夹" : isLink ? "外链" : "资料"}</span>
+        {role === "student" && !isFolder ? <h6><a href={studyHref}>{activity.title}</a></h6> : <h6>{activity.title}</h6>}
         <p>{materialMeta(activity, content)}</p>
       </div>
-      {role === "teacher" ? <strong className={isPublished ? "published" : ""}>{isPublished ? "已发布" : "未发布"}</strong> : null}
+      {role === "teacher" && !isPublished ? <strong>未发布</strong> : null}
       {role === "teacher" ? (
         <>
-          <button type="button" className="ktp-material-row-action" onClick={isPublished ? onUnpublish : onPublish}>
-            <CheckCircle2 size={15} />
-            {isPublished ? "取消发布" : "发布"}
-          </button>
+          {isPublished ? (
+            <div className="ktp-material-study-stats" aria-label="学生学习状况">
+              <span><b>{stats.completed}</b><i>已完成</i></span>
+              <span><b>{stats.learning}</b><i>学习中</i></span>
+              <span><b>{stats.unlearned}</b><i>未学习</i></span>
+            </div>
+          ) : (
+            <button type="button" className="ktp-material-row-action publish" onClick={onPublish}>
+              <CheckCircle2 size={15} />
+              发布
+            </button>
+          )}
           <div className="ktp-material-row-menu">
             <button type="button" className="ktp-material-icon-btn" onClick={onMenu}><MoreHorizontal size={18} /></button>
             {menuOpen ? (
@@ -444,6 +570,7 @@ function MaterialRow({
                 <button type="button" onClick={() => onNotice("移动到章节功能暂未开放")}><Folder size={14} />移动到章节</button>
                 <button type="button" onClick={() => onNotice("移动到文件夹功能暂未开放")}><FolderPlus size={14} />移动到文件夹</button>
                 <button type="button" onClick={() => onNotice("保存到备课区功能暂未开放")}><Save size={14} />保存到备课区</button>
+                {isPublished ? <button type="button" onClick={onUnpublish}>取消发布</button> : null}
                 <button type="button" onClick={() => onNotice("编辑资料功能暂未开放")}>编辑</button>
                 <button type="button" className="danger" onClick={onDelete}><Trash2 size={14} />删除</button>
               </div>
@@ -451,10 +578,17 @@ function MaterialRow({
           </div>
         </>
       ) : (
-        <button type="button" className="ktp-material-row-action" onClick={isFolder ? () => onNotice("该文件夹暂无下级资料") : onDownload}>
-          {content.source === "link" ? <ExternalLink size={15} /> : isFolder ? <Folder size={15} /> : <Download size={15} />}
-          {content.source === "link" || isFolder ? "打开" : "下载"}
-        </button>
+        <>
+          <p className={"ktp-material-student-state" + (completed ? " done" : "")}>{completed ? "已完成" : studyStatus === "learning" ? "学习中" : "待学习"}</p>
+          {isFolder ? (
+            <button type="button" className="ktp-material-row-action" onClick={() => onNotice("该文件夹暂无下级资料")}><Folder size={15} />打开</button>
+          ) : (
+            <a className={"ktp-material-row-action" + (completed ? " review" : "")} href={studyHref}>
+              {isLink ? <ExternalLink size={15} /> : <Download size={15} />}
+              {completed ? "学习回顾" : "开始学习"}
+            </a>
+          )}
+        </>
       )}
     </article>
   );
@@ -519,6 +653,32 @@ function materialSourceLabel(source?: string) {
   if (source === "link") return "外链";
   if (source === "folder") return "文件夹";
   return "资料";
+}
+
+function materialStudyStatus(content: api.MaterialContent) {
+  const userId = api.getAuthUser()?.id || "";
+  return userId ? content.studyRecords?.[userId]?.status || "" : "";
+}
+
+function materialStudyStats(content: api.MaterialContent, studentCount: number) {
+  const records = Object.values(content.studyRecords || {});
+  const completed = records.filter((record) => record?.status === "completed").length;
+  const learning = records.filter((record) => record?.status === "learning").length;
+  return {
+    completed,
+    learning,
+    unlearned: Math.max(0, studentCount - completed - learning),
+  };
+}
+
+function buildMaterialStudyHref(courseId: string, activity: api.Activity, content: api.MaterialContent) {
+  const params = new URLSearchParams({
+    interactid: activity.id,
+    courseid: courseId,
+    filename: content.fileName || activity.title,
+    courserole: "0",
+  });
+  return `/#/coursewareStudy?${params.toString()}`;
 }
 
 function formatSize(size?: number) {

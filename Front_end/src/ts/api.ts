@@ -88,6 +88,7 @@ export interface MaterialContent {
   stage?: string;
   materialType?: string;
   copyright?: string;
+  studyRecords?: Record<string, { status?: "learning" | "completed" | string; updatedAt?: string; completedAt?: string }>;
 }
 
 export type HomeworkSubmissionStatus = "submitted" | "reviewed" | "unreviewed" | "unsubmitted" | "returned" | "late";
@@ -1011,6 +1012,30 @@ export async function setMaterialPublished(courseId: string, activityId: string,
 export async function deleteMaterial(courseId: string, activityId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}`, {
     method: "DELETE",
+  });
+}
+
+export async function sortMaterials(courseId: string, activityIds: string[]): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/order`, {
+    method: "PUT",
+    body: createJsonBody({ activityIds }),
+  });
+}
+
+export async function markMaterialStudy(courseId: string, activityId: string, status: "learning" | "completed"): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}/study?status=${encodeURIComponent(status)}`, {
+    method: "POST",
+  });
+}
+
+export async function getMaterialComments(courseId: string, activityId: string): Promise<ApiResponse<TopicComment[]>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}/comments`);
+}
+
+export async function addMaterialComment(courseId: string, activityId: string, params: AddTopicCommentParams): Promise<ApiResponse<TopicComment>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}/comments`, {
+    method: "POST",
+    body: createJsonBody(params),
   });
 }
 

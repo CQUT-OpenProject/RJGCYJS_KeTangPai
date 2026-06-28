@@ -11,6 +11,7 @@ import TeacherCourseDetail from "./pages/TeacherCourseDetail";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherHomeworkDetail from "./pages/TeacherHomeworkDetail";
 import TeacherMemberPage from "./pages/TeacherMemberPage";
+import MaterialStudyPage from "./pages/MaterialStudyPage";
 import TopicDetailPage from "./pages/TopicDetailPage";
 import UserSettingPage from "./pages/UserSettingPage";
 import * as api from "./api";
@@ -45,6 +46,7 @@ export default function App() {
   const hashStudentCourse = routeHash.startsWith("#/course/");
   const hashTeacherHomework = routeHash.startsWith("#/homework");
   const hashTopic = routeHash.startsWith("#/topic");
+  const hashMaterialStudy = routeHash.startsWith("#/coursewareStudy");
   const homeworkRole = getHomeworkRouteRole(routeHash);
   const shouldShowStudentHomework = hashTeacherHomework && (homeworkRole === "0" || (!homeworkRole && authRole === "student"));
   const isProtectedRoute =
@@ -57,7 +59,8 @@ export default function App() {
     hashTeacherMember ||
     hashStudentCourse ||
     hashTeacherHomework ||
-    hashTopic;
+    hashTopic ||
+    hashMaterialStudy;
   const requestedDashboard = hashTeacherDashboard
     ? "teacher"
     : hashStudentDashboard
@@ -120,7 +123,8 @@ export default function App() {
     hasAuthToken &&
     Boolean(routeHash) &&
     routeHash !== "#/login" &&
-    routeHash !== "#/regist";
+    routeHash !== "#/regist" &&
+    !hashMaterialStudy;
 
   let page: React.ReactNode;
 
@@ -130,6 +134,8 @@ export default function App() {
     page = <RegisterPage />;
   } else if (hashTeacherMember) {
     page = <TeacherMemberPage />;
+  } else if (hashMaterialStudy) {
+    page = <MaterialStudyPage />;
   } else if (hashTopic) {
     page = <TopicDetailPage />;
   } else if (hashTeacherCourse || (hashTeacherOfficialCourse && authRole !== "student")) {

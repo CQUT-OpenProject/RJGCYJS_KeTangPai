@@ -175,6 +175,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   }
 
   const memberCount = members.length || course.members || 0;
+  const studentCount = members.filter((member) => member.role === "student").length;
   const visibleActivities = getVisibleActivities(activities, teachingTab);
   const catalogActivities = getCatalogActivities(activities);
   const topActions = [
@@ -405,6 +406,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
                 activities={visibleActivities}
                 allActivities={catalogActivities}
                 memberCount={memberCount}
+                studentCount={studentCount}
                 loading={contentLoading}
                 error={contentError}
                 onNotice={showContentNotice}
@@ -499,6 +501,7 @@ function TeachingContent({
   activities,
   allActivities,
   memberCount,
+  studentCount,
   loading,
   error,
   onNotice,
@@ -512,6 +515,7 @@ function TeachingContent({
   activities: api.Activity[];
   allActivities: api.Activity[];
   memberCount: number;
+  studentCount: number;
   loading: boolean;
   error: string;
   onNotice: (message: string) => void;
@@ -563,6 +567,7 @@ function TeachingContent({
         courseId={course.id}
         chapters={chapters}
         activities={activities}
+        studentCount={studentCount}
         onNotice={onNotice}
         onContentChanged={onContentChanged}
       />

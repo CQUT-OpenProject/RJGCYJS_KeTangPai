@@ -130,6 +130,7 @@ function getNavigationMode(routeHash: string, role?: api.User["role"]) {
   if (routeHash.startsWith("#/course/")) return "student-course";
   if (routeHash.startsWith("#/teacher-course/")) return "teacher-course";
   if (routeHash.startsWith("#/main/classDetail")) return getOfficialCourseRouteRole(routeHash) === "0" ? "student-course" : "teacher-course";
+  if (routeHash.startsWith("#/resource_detail")) return "resource-detail";
   if (routeHash.startsWith("#/main/member")) return "teacher-member";
   if (routeHash.startsWith("#/homework")) return "homework";
   if (routeHash === "#/main/UserSetting") return "setting";
@@ -155,6 +156,18 @@ function getNavItems(
     return [
       { label: "我的课堂", href: "#/student-dashboard" },
       { label: "课程内容" },
+    ];
+  }
+
+  if (mode === "resource-detail") {
+    const courseId = getOfficialRouteCourseId(routeHash);
+    return [
+      { label: "我的课堂", href: "#/student-dashboard" },
+      {
+        label: "课程内容",
+        href: courseId ? `#/main/classDetail?courseid=${encodeURIComponent(courseId)}&courserole=0&modulename=CourseContent&submodulename=2,8` : undefined,
+      },
+      { label: "资料详情" },
     ];
   }
 

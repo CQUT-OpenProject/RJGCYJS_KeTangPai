@@ -1,28 +1,61 @@
 import React from "react";
-import { ArrowLeft, CheckCircle2, Download, ExternalLink, FileText, Send } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  FileText,
+  Paperclip,
+  Send,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import * as api from "../api";
 
 type PreviewState = {
+  loading?: boolean;
   url?: string;
   text?: string;
   error?: string;
 };
+
+type DetailTab = "comments" | "questions";
 
 export default function MaterialStudyPage() {
   const route = readMaterialStudyRoute();
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
   const [activity, setActivity] = React.useState<api.Activity | null>(null);
   const [comments, setComments] = React.useState<api.TopicComment[]>([]);
+  const [activeTab, setActiveTab] = React.useState<DetailTab>("comments");
   const [comment, setComment] = React.useState("");
+  const [realName, setRealName] = React.useState(true);
+  const [attachmentNames, setAttachmentNames] = React.useState<string[]>([]);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [preview, setPreview] = React.useState<PreviewState>({});
+  const [zoom, setZoom] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const attachmentInputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
+    setPreviewOpen(false);
+    setPreview({});
+
+    if (!route.courseId || !route.materialId) {
+      setError("资料链接缺少课程或资料参数");
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
     Promise.all([
       api.getCourseDetail(route.courseId),
       api.getCourseActivities(route.courseId),
@@ -36,7 +69,7 @@ export default function MaterialStudyPage() {
           return;
         }
         setCourse(courseRes.data);
-        setActivity(found);
+        setActivity(withStudyStatus(found, "learning"));
         setComments(commentRes.data || []);
         api.markMaterialStudy(route.courseId, route.materialId, "learning").catch(() => undefined);
       })
@@ -46,23 +79,27 @@ export default function MaterialStudyPage() {
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
   }, [route.courseId, route.materialId]);
 
   const content = parseMaterialContent(activity?.content || "{}");
-  const fileKind = content.fileKind || fileKindFromName(content.fileName || activity?.title || "");
-  const isCompleted = materialStudyStatus(content) === "completed";
+  const fileName = content.fileName || activity?.title || "资料文件";
+  const fileKind = content.fileKind || fileKindFromName(fileName);
+  const isLink = content.source === "link";
+  const isFile = content.source === "file";
 
   React.useEffect(() => {
-    if (!activity || content.source !== "file") {
+    if (!previewOpen || !activity || !isFile) {
       setPreview({});
       return undefined;
     }
+
     let objectUrl = "";
     let active = true;
-    setPreview({});
+    setPreview({ loading: true });
     api.getMaterialFileBlob(route.courseId, activity.id, true)
       .then(async (blob) => {
         if (!active) return;
@@ -76,16 +113,40 @@ export default function MaterialStudyPage() {
       .catch((err) => {
         if (active) setPreview({ error: getErrorMessage(err, "预览暂不可用") });
       });
+
     return () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [activity?.id, route.courseId, content.source, fileKind]);
+  }, [previewOpen, activity?.id, route.courseId, isFile, fileKind]);
+
+  const updateStudyStatus = async (status: "learning" | "completed") => {
+    if (!activity) return;
+    try {
+      await api.markMaterialStudy(route.courseId, activity.id, status);
+      setActivity((current) => current ? withStudyStatus(current, status) : current);
+    } catch (err) {
+      setError(getErrorMessage(err, "学习状态更新失败"));
+    }
+  };
+
+  const openMaterial = async () => {
+    if (!activity) return;
+    if (isLink && content.url) {
+      window.open(content.url, "_blank", "noopener,noreferrer");
+      await updateStudyStatus("completed");
+      return;
+    }
+    setPreviewOpen(true);
+    setZoom(1);
+    await updateStudyStatus("completed");
+  };
 
   const download = async () => {
     if (!activity) return;
-    if (content.source === "link" && content.url) {
+    if (isLink && content.url) {
       window.open(content.url, "_blank", "noopener,noreferrer");
+      await updateStudyStatus("completed");
       return;
     }
     try {
@@ -93,26 +154,13 @@ export default function MaterialStudyPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = content.fileName || activity.title;
+      a.download = fileName;
       a.click();
       URL.revokeObjectURL(url);
+      await updateStudyStatus("completed");
     } catch (err) {
       setError(getErrorMessage(err, "下载资料失败"));
     }
-  };
-
-  const completeStudy = async () => {
-    if (!activity) return;
-    await api.markMaterialStudy(route.courseId, activity.id, "completed");
-    const userId = api.getAuthUser()?.id || "";
-    const nextContent = {
-      ...content,
-      studyRecords: {
-        ...(content.studyRecords || {}),
-        [userId]: { status: "completed", updatedAt: new Date().toISOString(), completedAt: new Date().toISOString() },
-      },
-    };
-    setActivity({ ...activity, content: JSON.stringify(nextContent) });
   };
 
   const submitComment = async () => {
@@ -120,9 +168,10 @@ export default function MaterialStudyPage() {
     if (!value || !activity) return;
     setSubmitting(true);
     try {
-      const res = await api.addMaterialComment(route.courseId, activity.id, { content: value, realName: true });
+      const res = await api.addMaterialComment(route.courseId, activity.id, { content: value, realName });
       setComments((items) => [...items, res.data]);
       setComment("");
+      setAttachmentNames([]);
     } catch (err) {
       setError(getErrorMessage(err, "评论发送失败"));
     } finally {
@@ -130,94 +179,223 @@ export default function MaterialStudyPage() {
     }
   };
 
-  if (loading) return <div className="ktp-material-study-state">资料加载中...</div>;
-  if (error || !course || !activity) return <div className="ktp-material-study-state">{error || "资料不存在"}</div>;
+  if (loading) return <div className="ktp-resource-state">资料加载中...</div>;
+  if (error || !course || !activity) return <div className="ktp-resource-state">{error || "资料不存在"}</div>;
 
   return (
-    <div className="ktp-material-study-page">
-      <header className="ktp-material-study-header">
-        <button type="button" onClick={() => window.history.back()} aria-label="返回">
-          <ArrowLeft size={24} />
-        </button>
-        <p>{activity.title}</p>
-        {content.source === "file" ? (
-          <button type="button" className="ktp-material-study-download" onClick={download}>
-            <Download size={15} />
-            下载资料
-          </button>
-        ) : (
-          <button type="button" className="ktp-material-study-download" onClick={download}>
-            <ExternalLink size={15} />
-            打开外链
-          </button>
-        )}
-      </header>
+    <div className="ktp-resource-page">
+      <main className="ktp-resource-main">
+        <section className="ktp-resource-card">
+          <span className="ktp-resource-corner">资料</span>
+          <h1>{activity.title}</h1>
+          <div className="ktp-resource-author">
+            <Avatar name={course.instructor || api.getAuthUser()?.name || "教师"} />
+            <span>{course.instructor || "教师"}</span>
+            <i>{formatDateTime(activity.createdAt)}</i>
+          </div>
+          <div className="ktp-resource-meta">
+            <span>{content.stage || "课前"}</span>
+            <span>发布时间: {formatShortDate(activity.createdAt)}</span>
+            <span>{activity.deadline || activity.dueAt || activity.endTime ? `截止: ${formatShortDate(activity.deadline || activity.dueAt || activity.endTime)}` : "不限制"}</span>
+            <span>{formatSize(content.sizeBytes) || "未知大小"}</span>
+          </div>
 
-      <main className="ktp-material-study-main">
-        <section className="ktp-material-study-preview" onDoubleClick={download}>
-          <MaterialPreview activity={activity} content={content} fileKind={fileKind} preview={preview} />
+          <div
+            className="ktp-resource-file-card"
+            role="button"
+            tabIndex={0}
+            onClick={openMaterial}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openMaterial();
+              }
+            }}
+          >
+            <FileText size={34} />
+            <span>
+              <strong>{fileName}</strong>
+              <small>{isLink ? content.url : formatSize(content.sizeBytes) || "文件资料"}</small>
+            </span>
+            <button type="button" onClick={(event) => { event.stopPropagation(); download(); }}>
+              {isLink ? <ExternalLink size={15} /> : <Download size={15} />}
+              {isLink ? "打开" : "下载"}
+            </button>
+          </div>
+
+          <div className="ktp-resource-copyright">
+            <span>知识共享协议:</span>
+            <i>cc</i>
+            <i>i</i>
+            <em>{content.copyright || "不使用"}</em>
+          </div>
         </section>
 
-        <aside className="ktp-material-study-comments">
-          <p>评论</p>
-          {comments.length === 0 ? (
-            <div className="ktp-material-study-empty">还没有评论，占个楼</div>
+        <section className="ktp-resource-discussion">
+          <div className="ktp-resource-tabs">
+            <button type="button" className={activeTab === "comments" ? "active" : ""} onClick={() => setActiveTab("comments")}>评论</button>
+            <button type="button" className={activeTab === "questions" ? "active" : ""} onClick={() => setActiveTab("questions")}>疑问 (0)</button>
+          </div>
+
+          {activeTab === "comments" ? (
+            <>
+              <div className="ktp-resource-comment-box">
+                <textarea value={comment} placeholder="说点什么吧" onChange={(event) => setComment(event.target.value)} />
+                {attachmentNames.length > 0 ? (
+                  <div className="ktp-resource-attachments">
+                    {attachmentNames.map((name) => <span key={name}>{name}</span>)}
+                  </div>
+                ) : null}
+                <div className="ktp-resource-comment-actions">
+                  <label><input type="checkbox" checked={realName} onChange={(event) => setRealName(event.target.checked)} />实名发表</label>
+                  <input
+                    ref={attachmentInputRef}
+                    type="file"
+                    multiple
+                    hidden
+                    onChange={(event) => setAttachmentNames(Array.from(event.target.files || []).map((file) => file.name))}
+                  />
+                  <button type="button" className="attach" onClick={() => attachmentInputRef.current?.click()}>
+                    <Paperclip size={15} />
+                    添加附件
+                  </button>
+                  <button type="button" className="submit" disabled={!comment.trim() || submitting} onClick={submitComment}>
+                    <Send size={15} />
+                    发表评论
+                  </button>
+                </div>
+              </div>
+
+              <div className="ktp-resource-list-title">全部评论 共{comments.length}条</div>
+              {comments.length === 0 ? (
+                <div className="ktp-resource-empty">暂无数据</div>
+              ) : (
+                <ul className="ktp-resource-comment-list">
+                  {comments.map((item) => (
+                    <li key={item.id}>
+                      <Avatar name={item.userName} />
+                      <div>
+                        <strong>{item.userName}</strong>
+                        <time>{formatDateTime(item.createdAt)}</time>
+                        <p>{item.content}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           ) : (
-            <ul>
-              {comments.map((item) => (
-                <li key={item.id}>
-                  <strong>{item.userName}</strong>
-                  <span>{formatDateTime(item.createdAt)}</span>
-                  <p>{item.content}</p>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="ktp-resource-list-title">当前疑问 共0条</div>
+              <div className="ktp-resource-empty">暂无数据</div>
+            </>
           )}
-        </aside>
+        </section>
       </main>
 
-      <footer className="ktp-material-study-footer">
-        <button type="button" className="ktp-material-question">有疑问</button>
-        <button type="button" className="ktp-material-progress" onClick={completeStudy}>
-          <CheckCircle2 size={15} />
-          {isCompleted ? "学习进度 1/1" : "标记完成"}
-        </button>
-        <textarea value={comment} placeholder="发表评论" onChange={(event) => setComment(event.target.value)} />
-        <button type="button" className="ktp-material-send" disabled={!comment.trim() || submitting} onClick={submitComment}>
-          <Send size={15} />
-          发送
-        </button>
-      </footer>
+      {previewOpen ? (
+        <ResourcePreviewOverlay
+          activity={activity}
+          content={content}
+          fileKind={fileKind}
+          fileName={fileName}
+          preview={preview}
+          zoom={zoom}
+          setZoom={setZoom}
+          onDownload={download}
+          onClose={() => setPreviewOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function MaterialPreview({ activity, content, fileKind, preview }: {
+function ResourcePreviewOverlay({
+  activity,
+  content,
+  fileKind,
+  fileName,
+  preview,
+  zoom,
+  setZoom,
+  onDownload,
+  onClose,
+}: {
   activity: api.Activity;
   content: api.MaterialContent;
   fileKind: string;
+  fileName: string;
   preview: PreviewState;
+  zoom: number;
+  setZoom: React.Dispatch<React.SetStateAction<number>>;
+  onDownload: () => void;
+  onClose: () => void;
 }) {
-  if (content.source === "link") {
-    return (
-      <div className="ktp-material-study-card">
-        <ExternalLink size={36} />
-        <h1>{activity.title}</h1>
-        <a href={content.url} target="_blank" rel="noreferrer">{content.url}</a>
-      </div>
-    );
-  }
-  if (preview.error) return <div className="ktp-material-study-card">{preview.error}</div>;
-  if (preview.text) return <pre className="ktp-material-text-preview">{preview.text}</pre>;
-  if (preview.url && fileKind === "image") return <img src={preview.url} alt={activity.title} />;
-  if (preview.url && fileKind === "pdf") return <iframe src={preview.url} title={activity.title} />;
+  const nextZoom = (offset: number) => setZoom((value) => Math.min(1.8, Math.max(0.6, Number((value + offset).toFixed(2)))));
   return (
-    <div className="ktp-material-study-card">
-      <FileText size={44} />
-      <h1>{content.fileName || activity.title}</h1>
-      <p>该格式暂不支持在线预览，可下载后查看。</p>
+    <div className="ktp-resource-preview">
+      <header>
+        <div className="ktp-resource-preview-file">
+          <span>{fileName}</span>
+          <button type="button" onClick={onDownload}><Download size={15} />下载</button>
+        </div>
+        <div className="ktp-resource-preview-switch">
+          <button type="button" aria-label="上一个文件"><ChevronLeft size={18} /></button>
+          <span>上下切换文件</span>
+          <button type="button" aria-label="下一个文件"><ChevronRight size={18} /></button>
+        </div>
+        <button type="button" className="ktp-resource-preview-close" onClick={onClose} aria-label="关闭"><X size={22} /></button>
+      </header>
+
+      <div className="ktp-resource-preview-toolbar">
+        <button type="button" onClick={() => nextZoom(0.1)} aria-label="放大"><ZoomIn size={18} /></button>
+        <button type="button" onClick={() => nextZoom(-0.1)} aria-label="缩小"><ZoomOut size={18} /></button>
+        <span>1 / 1</span>
+        <button type="button" aria-label="上一页"><ArrowUp size={18} /></button>
+        <button type="button" aria-label="下一页"><ArrowDown size={18} /></button>
+      </div>
+
+      <main>
+        <PreviewBody activity={activity} content={content} fileKind={fileKind} fileName={fileName} preview={preview} zoom={zoom} />
+      </main>
     </div>
   );
+}
+
+function PreviewBody({
+  activity,
+  content,
+  fileKind,
+  fileName,
+  preview,
+  zoom,
+}: {
+  activity: api.Activity;
+  content: api.MaterialContent;
+  fileKind: string;
+  fileName: string;
+  preview: PreviewState;
+  zoom: number;
+}) {
+  if (preview.loading) return <div className="ktp-resource-preview-state">预览加载中...</div>;
+  if (preview.error) return <div className="ktp-resource-preview-state">{preview.error}</div>;
+  if (preview.text) return <pre className="ktp-resource-text-preview" style={{ transform: `scale(${zoom})` }}>{preview.text}</pre>;
+  if (preview.url && fileKind === "image") return <img src={preview.url} alt={activity.title} style={{ transform: `scale(${zoom})` }} />;
+  if (preview.url && fileKind === "pdf") return <iframe src={preview.url} title={activity.title} style={{ transform: `scale(${zoom})` }} />;
+
+  return (
+    <div className="ktp-resource-doc-preview" style={{ transform: `scale(${zoom})` }}>
+      <article>
+        <h2>{fileName}</h2>
+        <p>{content.materialType || "支持多种格式的在线预览"}</p>
+        <p>当前格式以文档预览页展示，文件下载功能已接入本地资料接口。</p>
+      </article>
+    </div>
+  );
+}
+
+function Avatar({ name }: { name: string }) {
+  return <span className="ktp-resource-avatar">{(name || "用").slice(0, 1).toUpperCase()}</span>;
 }
 
 function readMaterialStudyRoute() {
@@ -226,8 +404,27 @@ function readMaterialStudyRoute() {
   const params = new URLSearchParams(query);
   return {
     courseId: params.get("courseid") || params.get("courseId") || "",
-    materialId: params.get("interactid") || params.get("materialId") || "",
+    materialId: params.get("id") || params.get("interactid") || params.get("materialId") || "",
   };
+}
+
+function withStudyStatus(activity: api.Activity, status: "learning" | "completed") {
+  const userId = api.getAuthUser()?.id || "";
+  if (!userId) return activity;
+  const content = parseMaterialContent(activity.content);
+  const nextContent = {
+    ...content,
+    studyRecords: {
+      ...(content.studyRecords || {}),
+      [userId]: {
+        ...(content.studyRecords?.[userId] || {}),
+        status,
+        updatedAt: new Date().toISOString(),
+        completedAt: status === "completed" ? new Date().toISOString() : content.studyRecords?.[userId]?.completedAt,
+      },
+    },
+  };
+  return { ...activity, content: JSON.stringify(nextContent) };
 }
 
 function parseMaterialContent(value: string): api.MaterialContent {
@@ -239,11 +436,6 @@ function parseMaterialContent(value: string): api.MaterialContent {
   }
 }
 
-function materialStudyStatus(content: api.MaterialContent) {
-  const userId = api.getAuthUser()?.id || "";
-  return userId ? content.studyRecords?.[userId]?.status || "" : "";
-}
-
 function fileKindFromName(name: string) {
   const lower = name.toLowerCase();
   if (/\.(png|jpe?g|gif|webp|bmp)$/.test(lower)) return "image";
@@ -252,12 +444,27 @@ function fileKindFromName(name: string) {
   return "file";
 }
 
+function formatSize(size?: number) {
+  if (!size) return "";
+  if (size < 1024) return `${size}B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)}KB`;
+  return `${(size / 1024 / 1024).toFixed(2)}MB`;
+}
+
 function formatDateTime(value?: string) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   const pad = (num: number) => String(num).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatShortDate(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (num: number) => String(num).padStart(2, "0");
+  return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function getErrorMessage(error: unknown, fallback: string) {

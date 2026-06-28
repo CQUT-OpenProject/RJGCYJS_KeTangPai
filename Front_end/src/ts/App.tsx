@@ -46,7 +46,8 @@ export default function App() {
   const hashStudentCourse = routeHash.startsWith("#/course/");
   const hashTeacherHomework = routeHash.startsWith("#/homework");
   const hashTopic = routeHash.startsWith("#/topic");
-  const hashMaterialStudy = routeHash.startsWith("#/coursewareStudy");
+  const hashLegacyMaterialStudy = routeHash.startsWith("#/coursewareStudy");
+  const hashMaterialStudy = hashLegacyMaterialStudy || routeHash.startsWith("#/resource_detail");
   const homeworkRole = getHomeworkRouteRole(routeHash);
   const shouldShowStudentHomework = hashTeacherHomework && (homeworkRole === "0" || (!homeworkRole && authRole === "student"));
   const isProtectedRoute =
@@ -124,7 +125,7 @@ export default function App() {
     Boolean(routeHash) &&
     routeHash !== "#/login" &&
     routeHash !== "#/regist" &&
-    !hashMaterialStudy;
+    !hashLegacyMaterialStudy;
 
   let page: React.ReactNode;
 

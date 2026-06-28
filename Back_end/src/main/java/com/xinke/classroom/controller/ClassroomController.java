@@ -6,7 +6,7 @@ import com.xinke.classroom.dto.AttendanceRequest;
 import com.xinke.classroom.dto.QuestionRequest;
 import com.xinke.classroom.dto.RushRequest;
 import com.xinke.classroom.dto.StartClassRequest;
-import com.xinke.classroom.service.ClassroomService;
+import com.xinke.classroom.service.impl.ClassroomServiceImpl;
 import com.xinke.classroom.vo.AttendanceVO;
 import com.xinke.classroom.vo.BlackboardVO;
 import com.xinke.classroom.vo.ClassStartVO;
@@ -27,9 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/classrooms")
 public class ClassroomController {
 
-    private final ClassroomService classroomService;
+    private final ClassroomServiceImpl classroomService;
 
-    public ClassroomController(ClassroomService classroomService) {
+    public ClassroomController(ClassroomServiceImpl classroomService) {
         this.classroomService = classroomService;
     }
 

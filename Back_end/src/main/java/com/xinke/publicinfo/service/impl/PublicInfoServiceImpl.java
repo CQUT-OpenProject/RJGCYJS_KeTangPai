@@ -10,7 +10,6 @@ import com.xinke.publicinfo.entity.News;
 import com.xinke.publicinfo.entity.Product;
 import com.xinke.publicinfo.mapper.NewsMapper;
 import com.xinke.publicinfo.mapper.ProductMapper;
-import com.xinke.publicinfo.service.PublicInfoService;
 import com.xinke.publicinfo.vo.NewsVO;
 import com.xinke.publicinfo.vo.ProductVO;
 import java.util.Collections;
@@ -18,7 +17,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
-public class PublicInfoServiceImpl implements PublicInfoService {
+public class PublicInfoServiceImpl {
 
     private final NewsMapper newsMapper;
     private final ProductMapper productMapper;
@@ -30,7 +29,6 @@ public class PublicInfoServiceImpl implements PublicInfoService {
         this.objectMapper = objectMapper;
     }
 
-    @Override
     public PageResponse<NewsVO> news(int page, int pageSize) {
         int normalizedPage = Math.max(page, 1);
         int normalizedPageSize = Math.max(pageSize, 1);
@@ -43,7 +41,6 @@ public class PublicInfoServiceImpl implements PublicInfoService {
         return PageResponse.of(all.subList(from, to), all.size(), normalizedPage, normalizedPageSize);
     }
 
-    @Override
     public NewsVO newsDetail(String newsId) {
         News news = newsMapper.selectById(newsId);
         if (news == null) {
@@ -55,7 +52,6 @@ public class PublicInfoServiceImpl implements PublicInfoService {
         return NewsVO.from(news);
     }
 
-    @Override
     public List<ProductVO> products() {
         return productMapper.selectList(new QueryWrapper<Product>().orderByAsc("display_order"))
                 .stream()

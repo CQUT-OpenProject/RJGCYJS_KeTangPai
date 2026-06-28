@@ -11,7 +11,6 @@ import com.xinke.analytics.mapper.AnalyticsSnapshotMapper;
 import com.xinke.analytics.mapper.GradeMapper;
 import com.xinke.analytics.mapper.KnowledgeGraphEdgeMapper;
 import com.xinke.analytics.mapper.KnowledgeGraphNodeMapper;
-import com.xinke.analytics.service.AnalyticsService;
 import com.xinke.analytics.vo.AchievementVO;
 import com.xinke.analytics.vo.AnalyticsVO;
 import com.xinke.analytics.vo.CourseIntroductionVO;
@@ -40,7 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
-public class AnalyticsServiceImpl implements AnalyticsService {
+public class AnalyticsServiceImpl {
 
     private final AuthTokenService authTokenService;
     private final CourseMapper courseMapper;
@@ -77,7 +76,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         this.objectMapper = objectMapper;
     }
 
-    @Override
     public AnalyticsVO analytics(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -100,7 +98,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         return new AnalyticsVO(course.getId(), totalStudents, average, participation, Collections.emptyList());
     }
 
-    @Override
     public List<GradeVO> grades(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -112,14 +109,12 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         return gradeMapper.selectList(wrapper).stream().map(GradeVO::from).toList();
     }
 
-    @Override
     public AchievementVO achievement(String authorization, String courseId) {
         AnalyticsVO analytics = analytics(authorization, courseId);
         BigDecimal mastery = analytics.averageScore().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
         return new AchievementVO(analytics.participationRate(), mastery);
     }
 
-    @Override
     public CourseIntroductionVO introduction(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -135,7 +130,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         return new CourseIntroductionVO(description, List.of("完成课程学习活动", "掌握课程核心知识点"), syllabus);
     }
 
-    @Override
     public KnowledgeGraphVO knowledgeGraph(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);

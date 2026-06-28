@@ -1,7 +1,7 @@
 package com.xinke.analytics.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
-import com.xinke.analytics.service.AnalyticsService;
+import com.xinke.analytics.service.impl.AnalyticsServiceImpl;
 import com.xinke.analytics.vo.AchievementVO;
 import com.xinke.analytics.vo.AnalyticsVO;
 import com.xinke.analytics.vo.CourseIntroductionVO;
@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/analytics")
 public class AnalyticsController {
 
-    private final AnalyticsService analyticsService;
+    private final AnalyticsServiceImpl analyticsService;
 
-    public AnalyticsController(AnalyticsService analyticsService) {
+    public AnalyticsController(AnalyticsServiceImpl analyticsService) {
         this.analyticsService = analyticsService;
     }
 

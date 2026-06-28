@@ -5,7 +5,7 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
 import com.xinke.homework.dto.ReturnHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
-import com.xinke.homework.service.HomeworkService;
+import com.xinke.homework.service.impl.HomeworkServiceImpl;
 import com.xinke.homework.vo.HomeworkAttachmentVO;
 import com.xinke.homework.vo.HomeworkDetailVO;
 import com.xinke.homework.vo.HomeworkFileResource;
@@ -32,9 +32,9 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/courses/{courseId}/homeworks/{homeworkId}")
 public class HomeworkController {
 
-    private final HomeworkService homeworkService;
+    private final HomeworkServiceImpl homeworkService;
 
-    public HomeworkController(HomeworkService homeworkService) {
+    public HomeworkController(HomeworkServiceImpl homeworkService) {
         this.homeworkService = homeworkService;
     }
 

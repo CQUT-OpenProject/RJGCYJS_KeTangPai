@@ -13,8 +13,6 @@ import com.xinke.auth.entity.SmsCode;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.SmsCodeMapper;
 import com.xinke.auth.mapper.UserMapper;
-import com.xinke.auth.service.AuthService;
-import com.xinke.auth.service.ImageCaptchaService;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
@@ -35,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
-public class AuthServiceImpl implements AuthService {
+public class AuthServiceImpl {
 
     private static final String ACTIVE_STATUS = "active";
     private static final String EMAIL_REGEXP = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
@@ -45,14 +43,14 @@ public class AuthServiceImpl implements AuthService {
     private final SmsCodeMapper smsCodeMapper;
     private final AuthTokenService authTokenService;
     private final AuthProperties authProperties;
-    private final ImageCaptchaService imageCaptchaService;
+    private final ImageCaptchaServiceImpl imageCaptchaService;
 
     public AuthServiceImpl(
             UserMapper userMapper,
             SmsCodeMapper smsCodeMapper,
             AuthTokenService authTokenService,
             AuthProperties authProperties,
-            ImageCaptchaService imageCaptchaService
+            ImageCaptchaServiceImpl imageCaptchaService
     ) {
         this.userMapper = userMapper;
         this.smsCodeMapper = smsCodeMapper;
@@ -61,7 +59,6 @@ public class AuthServiceImpl implements AuthService {
         this.imageCaptchaService = imageCaptchaService;
     }
 
-    @Override
     public LoginVO login(LoginRequest request) {
         User user = switch (request.getLoginType()) {
             case "account" -> loginByAccount(request);
@@ -73,7 +70,6 @@ public class AuthServiceImpl implements AuthService {
         return new LoginVO(token, UserVO.from(user));
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO register(RegisterRequest request) {
         String account = request.getAccount().trim();
@@ -101,7 +97,6 @@ public class AuthServiceImpl implements AuthService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SmsSendVO sendSms(SendSmsRequest request) {
         LocalDateTime now = DateTimeUtils.now();
@@ -124,24 +119,20 @@ public class AuthServiceImpl implements AuthService {
         return new SmsSendVO(authProperties.getSmsExpireMinutes() * 60, debugCode);
     }
 
-    @Override
     public ImageCaptchaVO generateImageCaptcha() {
         return imageCaptchaService.generate();
     }
 
-    @Override
     public SuccessVO logout(String authorization) {
         authTokenService.logout();
         return new SuccessVO(true);
     }
 
-    @Override
     public UserVO getProfile(String authorization) {
         User user = getCurrentActiveUser(authorization);
         return UserVO.from(user);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public UserVO updateProfile(String authorization, UpdateProfileRequest request) {
         User user = getCurrentActiveUser(authorization);
@@ -153,7 +144,6 @@ public class AuthServiceImpl implements AuthService {
         return UserVO.from(user);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public UserVO changePhone(String authorization, ChangePhoneRequest request) {
         User user = getCurrentActiveUser(authorization);
@@ -181,7 +171,6 @@ public class AuthServiceImpl implements AuthService {
         return UserVO.from(user);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public UserVO unbindPhone(String authorization) {
         User user = getCurrentActiveUser(authorization);
@@ -199,7 +188,6 @@ public class AuthServiceImpl implements AuthService {
         return UserVO.from(user);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO changePassword(String authorization, ChangePasswordRequest request) {
         User user = getCurrentActiveUser(authorization);
@@ -214,7 +202,6 @@ public class AuthServiceImpl implements AuthService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO resetPassword(ResetPasswordRequest request) {
         User user = findByAccountOrPhoneOrEmail(request.getAccount());

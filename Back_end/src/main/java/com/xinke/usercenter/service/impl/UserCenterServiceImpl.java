@@ -18,7 +18,6 @@ import com.xinke.usercenter.mapper.FriendshipMapper;
 import com.xinke.usercenter.mapper.NotificationMapper;
 import com.xinke.usercenter.mapper.TodoMapper;
 import com.xinke.usercenter.mapper.UserMessageMapper;
-import com.xinke.usercenter.service.UserCenterService;
 import com.xinke.usercenter.vo.FriendVO;
 import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
@@ -31,7 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserCenterServiceImpl implements UserCenterService {
+public class UserCenterServiceImpl {
 
     private final AuthTokenService authTokenService;
     private final UserMapper userMapper;
@@ -59,7 +58,6 @@ public class UserCenterServiceImpl implements UserCenterService {
         this.feedbackMapper = feedbackMapper;
     }
 
-    @Override
     public List<NotificationVO> notifications(String authorization) {
         String userId = currentUserId(authorization);
         return notificationMapper.selectList(new QueryWrapper<Notification>()
@@ -70,7 +68,6 @@ public class UserCenterServiceImpl implements UserCenterService {
                 .toList();
     }
 
-    @Override
     public UnreadCountVO unreadCount(String authorization) {
         String userId = currentUserId(authorization);
         Long count = notificationMapper.selectCount(new QueryWrapper<Notification>()
@@ -79,7 +76,6 @@ public class UserCenterServiceImpl implements UserCenterService {
         return new UnreadCountVO(count == null ? 0 : count);
     }
 
-    @Override
     public List<TodoVO> todos(String authorization) {
         String userId = currentUserId(authorization);
         return todoMapper.selectList(new QueryWrapper<Todo>()
@@ -90,7 +86,6 @@ public class UserCenterServiceImpl implements UserCenterService {
                 .toList();
     }
 
-    @Override
     public List<MessageVO> messages(String authorization) {
         String userId = currentUserId(authorization);
         return messageMapper.selectList(new QueryWrapper<UserMessage>()
@@ -106,7 +101,6 @@ public class UserCenterServiceImpl implements UserCenterService {
                 .toList();
     }
 
-    @Override
     public List<FriendVO> friends(String authorization) {
         String userId = currentUserId(authorization);
         return friendshipMapper.selectList(new QueryWrapper<Friendship>()
@@ -123,7 +117,6 @@ public class UserCenterServiceImpl implements UserCenterService {
                 .toList();
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO feedback(String authorization, FeedbackRequest request) {
         String userId = currentUserId(authorization);

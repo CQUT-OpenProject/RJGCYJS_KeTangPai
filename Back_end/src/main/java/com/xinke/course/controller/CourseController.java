@@ -14,7 +14,7 @@ import com.xinke.course.dto.PinCourseRequest;
 import com.xinke.course.dto.SortCoursesRequest;
 import com.xinke.course.dto.TopicCommentRequest;
 import com.xinke.course.dto.UpdateCourseRequest;
-import com.xinke.course.service.CourseService;
+import com.xinke.course.service.impl.CourseServiceImpl;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
 import com.xinke.course.vo.ChapterVO;
@@ -51,9 +51,9 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/courses")
 public class CourseController {
 
-    private final CourseService courseService;
+    private final CourseServiceImpl courseService;
 
-    public CourseController(CourseService courseService) {
+    public CourseController(CourseServiceImpl courseService) {
         this.courseService = courseService;
     }
 

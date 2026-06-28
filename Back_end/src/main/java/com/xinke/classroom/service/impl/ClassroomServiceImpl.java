@@ -19,7 +19,6 @@ import com.xinke.classroom.mapper.ClassroomQuestionMapper;
 import com.xinke.classroom.mapper.ClassroomRecordMapper;
 import com.xinke.classroom.mapper.ClassroomRushAnswerMapper;
 import com.xinke.classroom.mapper.ClassroomSessionMapper;
-import com.xinke.classroom.service.ClassroomService;
 import com.xinke.classroom.vo.AttendanceVO;
 import com.xinke.classroom.vo.BlackboardVO;
 import com.xinke.classroom.vo.ClassStartVO;
@@ -44,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
-public class ClassroomServiceImpl implements ClassroomService {
+public class ClassroomServiceImpl {
 
     private final AuthTokenService authTokenService;
     private final CourseMapper courseMapper;
@@ -81,7 +80,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         this.recordMapper = recordMapper;
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public ClassStartVO start(String authorization, StartClassRequest request) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
@@ -100,7 +98,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         return new ClassStartVO(session.id, session.startTime);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public AttendanceVO attendance(String authorization, String courseId, AttendanceRequest request) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
@@ -120,7 +117,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         return new AttendanceVO(record.id);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public QuestionVO question(String authorization, String courseId, QuestionRequest request) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
@@ -137,7 +133,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         return new QuestionVO(question.id);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public RushVO rush(String authorization, String courseId, RushRequest request) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
@@ -157,7 +152,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         return new RushVO(rush.id);
     }
 
-    @Override
     public BlackboardVO blackboard(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -169,7 +163,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         return new BlackboardVO(blackboard == null ? "" : blackboard.content);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public LiveVO live(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);
@@ -188,7 +181,6 @@ public class ClassroomServiceImpl implements ClassroomService {
         return new LiveVO(live.liveUrl);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public RecordVO record(String authorization, String courseId) {
         AuthUser user = authTokenService.parseBearerToken(authorization);

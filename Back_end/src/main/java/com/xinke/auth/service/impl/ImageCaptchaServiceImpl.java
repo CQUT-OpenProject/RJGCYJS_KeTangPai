@@ -1,6 +1,5 @@
 package com.xinke.auth.service.impl;
 
-import com.xinke.auth.service.ImageCaptchaService;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
@@ -27,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
-public class ImageCaptchaServiceImpl implements ImageCaptchaService {
+public class ImageCaptchaServiceImpl {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int WIDTH = 128;
@@ -41,7 +40,6 @@ public class ImageCaptchaServiceImpl implements ImageCaptchaService {
         this.authProperties = authProperties;
     }
 
-    @Override
     public ImageCaptchaVO generate() {
         clearExpired();
         String captchaId = UUID.randomUUID().toString();
@@ -51,7 +49,6 @@ public class ImageCaptchaServiceImpl implements ImageCaptchaService {
         return new ImageCaptchaVO(captchaId, IMAGE_PREFIX + renderImage(code), authProperties.getImageCaptchaExpireMinutes() * 60);
     }
 
-    @Override
     public void verify(String captchaId, String captchaCode) {
         if (!StringUtils.hasText(captchaId) || !StringUtils.hasText(captchaCode)) {
             throw new BusinessException(ResponseCode.VALIDATION_FAILED, "图形验证码不能为空");

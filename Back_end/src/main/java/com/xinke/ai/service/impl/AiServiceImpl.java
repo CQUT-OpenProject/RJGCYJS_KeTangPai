@@ -9,7 +9,6 @@ import com.xinke.ai.entity.AiConversation;
 import com.xinke.ai.entity.AiMessage;
 import com.xinke.ai.mapper.AiConversationMapper;
 import com.xinke.ai.mapper.AiMessageMapper;
-import com.xinke.ai.service.AiService;
 import com.xinke.ai.vo.AiChatVO;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
@@ -25,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
-public class AiServiceImpl implements AiService {
+public class AiServiceImpl {
 
     private final AiConversationMapper conversationMapper;
     private final AiMessageMapper messageMapper;
@@ -47,7 +46,6 @@ public class AiServiceImpl implements AiService {
         this.aiAgent = aiAgent;
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public AiChatVO chat(String authorization, AiChatRequest request) {
         LocalDateTime now = DateTimeUtils.now();

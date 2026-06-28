@@ -28,7 +28,6 @@ import com.xinke.homework.entity.HomeworkSubmission;
 import com.xinke.homework.mapper.HomeworkAttachmentMapper;
 import com.xinke.homework.mapper.HomeworkContentAttachmentMapper;
 import com.xinke.homework.mapper.HomeworkSubmissionMapper;
-import com.xinke.homework.service.HomeworkService;
 import com.xinke.homework.vo.HomeworkAttachmentVO;
 import com.xinke.homework.vo.HomeworkDetailVO;
 import com.xinke.homework.vo.HomeworkFileResource;
@@ -60,7 +59,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
-public class HomeworkServiceImpl implements HomeworkService {
+public class HomeworkServiceImpl {
 
     private static final String ROLE_TEACHER = "teacher";
     private static final String ROLE_STUDENT = "student";
@@ -107,7 +106,6 @@ public class HomeworkServiceImpl implements HomeworkService {
         this.storageProperties = storageProperties;
     }
 
-    @Override
     public HomeworkDetailVO detail(String authorization, String courseId, String homeworkId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -148,7 +146,6 @@ public class HomeworkServiceImpl implements HomeworkService {
         return new HomeworkDetailVO(courseVO, ActivityVO.from(activity), stats, rows, mySubmission, assignmentAttachments);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public HomeworkAttachmentVO uploadAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -191,7 +188,6 @@ public class HomeworkServiceImpl implements HomeworkService {
         return HomeworkAttachmentVO.of(attachment);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public HomeworkAttachmentVO uploadContentAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -232,7 +228,6 @@ public class HomeworkServiceImpl implements HomeworkService {
         return HomeworkAttachmentVO.ofContent(attachment);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO submit(String authorization, String courseId, String homeworkId, SubmitHomeworkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -270,7 +265,6 @@ public class HomeworkServiceImpl implements HomeworkService {
         return toSubmissionVO(submission, student);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO review(String authorization, String courseId, String homeworkId, String submissionId, ReviewHomeworkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -308,7 +302,6 @@ public class HomeworkServiceImpl implements HomeworkService {
         return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO returnSubmission(String authorization, String courseId, String homeworkId, String submissionId, ReturnHomeworkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -336,13 +329,11 @@ public class HomeworkServiceImpl implements HomeworkService {
         return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
     }
 
-    @Override
     public HomeworkFileResource downloadAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId) {
         HomeworkAttachment attachment = resolveAttachmentForRead(authorization, courseId, homeworkId, submissionId, attachmentId);
         return fileResource(attachment, false);
     }
 
-    @Override
     public HomeworkFileResource previewAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId) {
         HomeworkAttachment attachment = resolveAttachmentForRead(authorization, courseId, homeworkId, submissionId, attachmentId);
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
@@ -355,13 +346,11 @@ public class HomeworkServiceImpl implements HomeworkService {
         return fileResource(attachment, true);
     }
 
-    @Override
     public HomeworkFileResource downloadContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {
         HomeworkContentAttachment attachment = resolveContentAttachmentForRead(authorization, courseId, homeworkId, attachmentId);
         return fileResource(attachment, false);
     }
 
-    @Override
     public HomeworkFileResource previewContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {
         HomeworkContentAttachment attachment = resolveContentAttachmentForRead(authorization, courseId, homeworkId, attachmentId);
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());

@@ -3,7 +3,7 @@ package com.xinke.usercenter.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
-import com.xinke.usercenter.service.UserCenterService;
+import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
 import com.xinke.usercenter.vo.FriendVO;
 import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
@@ -22,9 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/user")
 public class UserCenterController {
 
-    private final UserCenterService userCenterService;
+    private final UserCenterServiceImpl userCenterService;
 
-    public UserCenterController(UserCenterService userCenterService) {
+    public UserCenterController(UserCenterServiceImpl userCenterService) {
         this.userCenterService = userCenterService;
     }
 

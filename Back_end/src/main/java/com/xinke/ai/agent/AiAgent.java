@@ -1,15 +1,15 @@
 package com.xinke.ai.agent;
 
 import com.xinke.ai.dto.AiChatRequest;
-import com.xinke.analytics.service.AnalyticsService;
+import com.xinke.analytics.service.impl.AnalyticsServiceImpl;
 import com.xinke.analytics.vo.AnalyticsVO;
 import com.xinke.analytics.vo.GradeVO;
 import com.xinke.common.response.PageResponse;
-import com.xinke.course.service.CourseService;
+import com.xinke.course.service.impl.CourseServiceImpl;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CourseVO;
-import com.xinke.usercenter.service.UserCenterService;
+import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
 import com.xinke.usercenter.vo.NotificationVO;
 import com.xinke.usercenter.vo.TodoVO;
 import java.util.ArrayList;
@@ -22,14 +22,14 @@ import org.springframework.util.StringUtils;
 @Component
 public class AiAgent {
 
-    private final CourseService courseService;
-    private final AnalyticsService analyticsService;
-    private final UserCenterService userCenterService;
+    private final CourseServiceImpl courseService;
+    private final AnalyticsServiceImpl analyticsService;
+    private final UserCenterServiceImpl userCenterService;
 
     public AiAgent(
-            CourseService courseService,
-            AnalyticsService analyticsService,
-            UserCenterService userCenterService
+            CourseServiceImpl courseService,
+            AnalyticsServiceImpl analyticsService,
+            UserCenterServiceImpl userCenterService
     ) {
         this.courseService = courseService;
         this.analyticsService = analyticsService;

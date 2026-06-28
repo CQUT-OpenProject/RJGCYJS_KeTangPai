@@ -1,7 +1,7 @@
 package com.xinke.publicinfo.controller;
 
 import com.xinke.common.response.PageResponse;
-import com.xinke.publicinfo.service.PublicInfoService;
+import com.xinke.publicinfo.service.impl.PublicInfoServiceImpl;
 import com.xinke.publicinfo.vo.NewsVO;
 import com.xinke.publicinfo.vo.ProductVO;
 import java.util.List;
@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/public")
 public class PublicInfoController {
 
-    private final PublicInfoService publicInfoService;
+    private final PublicInfoServiceImpl publicInfoService;
 
-    public PublicInfoController(PublicInfoService publicInfoService) {
+    public PublicInfoController(PublicInfoServiceImpl publicInfoService) {
         this.publicInfoService = publicInfoService;
     }
 

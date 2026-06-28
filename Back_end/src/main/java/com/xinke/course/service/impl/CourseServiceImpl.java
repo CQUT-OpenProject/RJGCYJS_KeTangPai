@@ -38,7 +38,6 @@ import com.xinke.course.mapper.CourseMapper;
 import com.xinke.course.mapper.CourseMemberMapper;
 import com.xinke.course.mapper.CoursePackageMapper;
 import com.xinke.course.mapper.TopicCommentMapper;
-import com.xinke.course.service.CourseService;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CalendarEventVO;
 import com.xinke.course.vo.ChapterVO;
@@ -72,7 +71,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
-public class CourseServiceImpl implements CourseService {
+public class CourseServiceImpl {
 
     private static final String ACTIVE = "active";
     private static final String ARCHIVED = "archived";
@@ -122,7 +121,6 @@ public class CourseServiceImpl implements CourseService {
         this.topicCommentMapper = topicCommentMapper;
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseVO createCourse(String authorization, CreateCourseRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -152,7 +150,6 @@ public class CourseServiceImpl implements CourseService {
         return CourseVO.of(course, 1, false);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public JoinCourseVO joinCourse(String authorization, JoinCourseRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -198,37 +195,31 @@ public class CourseServiceImpl implements CourseService {
         return new JoinCourseVO(CourseVO.of(course, countMembers(course.getId()), false, ROLE_STUDENT), ROLE_STUDENT);
     }
 
-    @Override
     public PageResponse<CourseVO> listTeachingCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         return listByMembership(authUser.getId(), ROLE_TEACHER, ACTIVE, false, false, page, pageSize, search);
     }
 
-    @Override
     public PageResponse<CourseVO> listLearningCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         return listByMembership(authUser.getId(), ROLE_STUDENT, ACTIVE, false, false, page, pageSize, search);
     }
 
-    @Override
     public PageResponse<CourseVO> listAssistingCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         return listByMembership(authUser.getId(), ROLE_ASSISTANT, ACTIVE, false, false, page, pageSize, search);
     }
 
-    @Override
     public PageResponse<CourseVO> listPinnedCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         return listByMembership(authUser.getId(), null, ACTIVE, true, false, page, pageSize, search);
     }
 
-    @Override
     public PageResponse<CourseVO> listArchivedCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         return listByMembership(authUser.getId(), null, null, false, true, page, pageSize, search);
     }
 
-    @Override
     public CourseDetailVO getCourseDetail(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -236,7 +227,6 @@ public class CourseServiceImpl implements CourseService {
         return CourseDetailVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseVO updateCourse(String authorization, String courseId, UpdateCourseRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -269,7 +259,6 @@ public class CourseServiceImpl implements CourseService {
         return CourseVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseVO disableJoinCode(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -282,7 +271,6 @@ public class CourseServiceImpl implements CourseService {
         return CourseVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseVO resetJoinCode(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -295,7 +283,6 @@ public class CourseServiceImpl implements CourseService {
         return CourseVO.of(course, countMembers(course.getId()), member.getPinned() != null && member.getPinned() == 1);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO togglePin(String authorization, String courseId, PinCourseRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -307,7 +294,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO closeCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -319,7 +305,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO archiveCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -332,7 +317,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO restoreCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -349,7 +333,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO leaveCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -367,7 +350,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO deleteCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -384,7 +366,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public CourseVO copyCourse(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -417,7 +398,6 @@ public class CourseServiceImpl implements CourseService {
         return CourseVO.of(target, 1, false);
     }
 
-    @Override
     public List<MemberVO> listMembers(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -435,7 +415,6 @@ public class CourseServiceImpl implements CourseService {
         }).toList();
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO sortCourses(String authorization, SortCoursesRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -455,7 +434,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     public List<ActivityVO> listActivities(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -471,7 +449,6 @@ public class CourseServiceImpl implements CourseService {
                 .toList();
     }
 
-    @Override
     public List<ChapterVO> listChapters(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -486,7 +463,6 @@ public class CourseServiceImpl implements CourseService {
                 .toList();
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public IdVO addChapter(String authorization, String courseId, AddChapterRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -505,7 +481,6 @@ public class CourseServiceImpl implements CourseService {
         return new IdVO(chapter.getId());
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public IdVO addContent(String authorization, String courseId, AddContentRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -536,7 +511,6 @@ public class CourseServiceImpl implements CourseService {
         return new IdVO(activity.getId());
     }
 
-    @Override
     public TopicDetailVO getTopicDetail(String authorization, String courseId, String topicId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -549,7 +523,6 @@ public class CourseServiceImpl implements CourseService {
         );
     }
 
-    @Override
     public List<TopicCommentVO> listTopicComments(String authorization, String courseId, String topicId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -565,7 +538,6 @@ public class CourseServiceImpl implements CourseService {
                 .toList();
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public TopicCommentVO addTopicComment(String authorization, String courseId, String topicId, TopicCommentRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -589,7 +561,6 @@ public class CourseServiceImpl implements CourseService {
         return TopicCommentVO.from(comment);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public IdVO addMaterialLink(String authorization, String courseId, AddMaterialLinkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -614,7 +585,6 @@ public class CourseServiceImpl implements CourseService {
         return new IdVO(activity.getId());
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public IdVO uploadMaterial(
             String authorization,
@@ -673,7 +643,6 @@ public class CourseServiceImpl implements CourseService {
         return new IdVO(activity.getId());
     }
 
-    @Override
     public CourseMaterialFileResource downloadMaterial(String authorization, String courseId, String activityId, boolean inline) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -702,7 +671,6 @@ public class CourseServiceImpl implements CourseService {
         return new CourseMaterialFileResource(resource, fileName, contentType, contentLength);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO setMaterialPublished(String authorization, String courseId, String activityId, boolean published) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -715,7 +683,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO deleteMaterial(String authorization, String courseId, String activityId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -728,7 +695,6 @@ public class CourseServiceImpl implements CourseService {
         return new SuccessVO(true);
     }
 
-    @Override
     public List<CalendarEventVO> listCalendar(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -741,7 +707,6 @@ public class CourseServiceImpl implements CourseService {
                 .toList();
     }
 
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public CoursePackageVO createPackage(String authorization, String courseId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);

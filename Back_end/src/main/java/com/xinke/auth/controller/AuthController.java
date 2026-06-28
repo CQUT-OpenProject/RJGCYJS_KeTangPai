@@ -8,7 +8,7 @@ import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
 import com.xinke.auth.dto.SendSmsRequest;
 import com.xinke.auth.dto.UpdateProfileRequest;
-import com.xinke.auth.service.AuthService;
+import com.xinke.auth.service.impl.AuthServiceImpl;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
@@ -28,9 +28,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
 
-    private final AuthService authService;
+    private final AuthServiceImpl authService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthServiceImpl authService) {
         this.authService = authService;
     }
 

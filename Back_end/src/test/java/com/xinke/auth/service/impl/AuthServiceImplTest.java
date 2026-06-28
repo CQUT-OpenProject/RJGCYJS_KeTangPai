@@ -11,7 +11,7 @@ import com.xinke.auth.entity.SmsCode;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.SmsCodeMapper;
 import com.xinke.auth.mapper.UserMapper;
-import com.xinke.auth.service.ImageCaptchaService;
+import com.xinke.auth.service.impl.ImageCaptchaServiceImpl;
 import com.xinke.auth.vo.SmsSendVO;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
@@ -43,7 +43,7 @@ class AuthServiceImplTest {
     @Mock
     private AuthTokenService authTokenService;
     @Mock
-    private ImageCaptchaService imageCaptchaService;
+    private ImageCaptchaServiceImpl imageCaptchaService;
 
     private AuthProperties authProperties;
     private AuthServiceImpl authService;

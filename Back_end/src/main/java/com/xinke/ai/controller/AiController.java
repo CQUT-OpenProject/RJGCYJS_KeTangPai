@@ -2,7 +2,7 @@ package com.xinke.ai.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.ai.dto.AiChatRequest;
-import com.xinke.ai.service.AiService;
+import com.xinke.ai.service.impl.AiServiceImpl;
 import com.xinke.ai.vo.AiChatVO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/ai")
 public class AiController {
 
-    private final AiService aiService;
+    private final AiServiceImpl aiService;
 
-    public AiController(AiService aiService) {
+    public AiController(AiServiceImpl aiService) {
         this.aiService = aiService;
     }
 

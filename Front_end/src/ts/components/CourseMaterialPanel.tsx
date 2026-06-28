@@ -76,7 +76,8 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const rows = activities.filter((activity) => materialCategory(activity) === category);
+  const materialActivities = activities.filter((activity) => activity.type === "material");
+  const rows = materialActivities.filter((activity) => materialCategory(activity) === category);
   const selectedRows = rows.filter((item) => selectedIds.includes(item.id));
   const currentTab = materialTabs.find((tab) => tab.key === category) || materialTabs[0];
   const canTeach = role === "teacher";
@@ -344,7 +345,7 @@ export default function CourseMaterialPanel({ role, courseId, chapters, activiti
                 </>
               ) : (
                 <main className="wide">
-                  {activities.length === 0 ? <p>暂无数据</p> : activities.slice(0, 6).map((item) => <label key={item.id}><input type="checkbox" />{item.title}<span>{formatDateTime(item.createdAt)}</span></label>)}
+                  {materialActivities.length === 0 ? <p>暂无数据</p> : materialActivities.slice(0, 6).map((item) => <label key={item.id}><input type="checkbox" />{item.title}<span>{formatDateTime(item.createdAt)}</span></label>)}
                 </main>
               )}
             </div>

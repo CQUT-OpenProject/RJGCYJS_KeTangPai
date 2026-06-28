@@ -1,12 +1,14 @@
 package com.xinke.course.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
 import com.xinke.common.response.PageResponse;
 import com.xinke.auth.entity.User;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.entity.Course;
+import com.xinke.course.entity.CourseActivity;
 import com.xinke.course.entity.CourseMember;
 import com.xinke.course.mapper.CourseActivityMapper;
 import com.xinke.course.mapper.CourseCalendarEventMapper;
@@ -28,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -173,6 +176,21 @@ class CourseServiceImplTest {
         assertThat(result.getList().get(0).memberRole()).isEqualTo("student");
     }
 
+    @Test
+    void deleteMaterialUsesConditionUpdateForLogicDelete() {
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("teacher-1", "teacher"));
+        when(courseMapper.selectById("course-1")).thenReturn(course());
+        when(courseMemberMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(member("teacher"));
+        when(courseActivityMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(materialActivity());
+        when(courseActivityMapper.update(isNull(), any(UpdateWrapper.class))).thenReturn(1);
+
+        var result = courseService.deleteMaterial("Bearer token", "course-1", "material-1");
+
+        assertThat(result.success()).isTrue();
+        verify(courseActivityMapper).update(isNull(), any(UpdateWrapper.class));
+        verify(courseActivityMapper, never()).updateById(any(CourseActivity.class));
+    }
+
     private com.xinke.course.dto.JoinCourseRequest joinRequest() {
         return new com.xinke.course.dto.JoinCourseRequest("ABC123");
     }
@@ -210,5 +228,17 @@ class CourseServiceImplTest {
         member.setArchived(0);
         member.setDeleted(0);
         return member;
+    }
+
+    private CourseActivity materialActivity() {
+        CourseActivity activity = new CourseActivity();
+        activity.setId("material-1");
+        activity.setCourseId("course-1");
+        activity.setTitle("资料文件夹");
+        activity.setType("material");
+        activity.setContent("{\"source\":\"folder\"}");
+        activity.setStatus("published");
+        activity.setDeleted(0);
+        return activity;
     }
 }

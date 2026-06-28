@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.UserMapper;
 import com.xinke.common.auth.AuthTokenService;
@@ -688,10 +689,17 @@ public class CourseServiceImpl {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
-        CourseActivity activity = resolveMaterialActivity(course.getId(), activityId);
-        activity.setDeleted(1);
-        activity.setUpdatedAt(DateTimeUtils.now());
-        courseActivityMapper.updateById(activity);
+        resolveMaterialActivity(course.getId(), activityId);
+        int updated = courseActivityMapper.update(null, new UpdateWrapper<CourseActivity>()
+                .eq("deleted", 0)
+                .eq("course_id", course.getId())
+                .eq("id", activityId)
+                .eq("type", TYPE_MATERIAL)
+                .set("deleted", 1)
+                .set("updated_at", DateTimeUtils.now()));
+        if (updated == 0) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
         return new SuccessVO(true);
     }
 

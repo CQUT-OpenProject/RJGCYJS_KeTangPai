@@ -32,13 +32,13 @@ import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
-import com.xinke.common.util.IdUtils;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseMember;
 import com.xinke.course.mapper.CourseMapper;
 import com.xinke.course.mapper.CourseMemberMapper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -89,7 +89,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         requireTeacher(course.getId(), user.getId());
         LocalDateTime now = DateTimeUtils.now();
         ClassroomSession session = new ClassroomSession();
-        session.id = IdUtils.uuid();
+        session.id = UUID.randomUUID().toString();
         session.courseId = course.getId();
         session.startedBy = user.getId();
         session.startTime = now;
@@ -108,7 +108,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         requireTeacher(course.getId(), user.getId());
         LocalDateTime now = DateTimeUtils.now();
         AttendanceRecord record = new AttendanceRecord();
-        record.id = IdUtils.uuid();
+        record.id = UUID.randomUUID().toString();
         record.courseId = course.getId();
         record.sessionId = latestSessionId(course.getId());
         record.attendanceDate = LocalDate.now();
@@ -127,7 +127,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), user.getId());
         ClassroomQuestion question = new ClassroomQuestion();
-        question.id = IdUtils.uuid();
+        question.id = UUID.randomUUID().toString();
         question.courseId = course.getId();
         question.sessionId = latestSessionId(course.getId());
         question.content = StringUtils.hasText(request.content()) ? request.content() : "课堂提问";
@@ -145,7 +145,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         requireTeacher(course.getId(), user.getId());
         LocalDateTime now = DateTimeUtils.now();
         ClassroomRushAnswer rush = new ClassroomRushAnswer();
-        rush.id = IdUtils.uuid();
+        rush.id = UUID.randomUUID().toString();
         rush.courseId = course.getId();
         rush.sessionId = latestSessionId(course.getId());
         rush.question = StringUtils.hasText(request.question()) ? request.question() : "课堂抢答";
@@ -177,7 +177,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         requireTeacher(course.getId(), user.getId());
         LocalDateTime now = DateTimeUtils.now();
         ClassroomLiveSession live = new ClassroomLiveSession();
-        live.id = IdUtils.uuid();
+        live.id = UUID.randomUUID().toString();
         live.courseId = course.getId();
         live.sessionId = latestSessionId(course.getId());
         live.liveUrl = "/api/v1/classrooms/live/" + live.id;
@@ -196,7 +196,7 @@ public class ClassroomServiceImpl implements ClassroomService {
         requireTeacher(course.getId(), user.getId());
         LocalDateTime now = DateTimeUtils.now();
         ClassroomRecord record = new ClassroomRecord();
-        record.id = IdUtils.uuid();
+        record.id = UUID.randomUUID().toString();
         record.courseId = course.getId();
         record.sessionId = latestSessionId(course.getId());
         record.status = "recording";

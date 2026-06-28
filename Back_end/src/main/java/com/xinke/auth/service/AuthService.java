@@ -10,7 +10,7 @@ import com.xinke.auth.dto.UpdateProfileRequest;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
-import com.xinke.auth.vo.SuccessVO;
+import com.xinke.common.vo.SuccessVO;
 import com.xinke.auth.vo.UserVO;
 
 public interface AuthService {

@@ -12,7 +12,7 @@ import com.xinke.auth.service.AuthService;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
-import com.xinke.auth.vo.SuccessVO;
+import com.xinke.common.vo.SuccessVO;
 import com.xinke.auth.vo.UserVO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;

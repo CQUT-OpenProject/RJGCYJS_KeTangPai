@@ -13,7 +13,6 @@ import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.response.PageResponse;
 import com.xinke.common.util.DateTimeUtils;
-import com.xinke.common.util.IdUtils;
 import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.course.dto.AddChapterRequest;
@@ -59,6 +58,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -132,7 +132,7 @@ public class CourseServiceImpl implements CourseService {
         User teacher = getUser(authUser.getId());
         LocalDateTime now = DateTimeUtils.now();
         Course course = new Course();
-        course.setId(IdUtils.uuid());
+        course.setId(UUID.randomUUID().toString());
         course.setName(request.name());
         course.setClassInfo(request.classInfo());
         course.setJoinCode(generateJoinCode());
@@ -394,7 +394,7 @@ public class CourseServiceImpl implements CourseService {
         LocalDateTime now = DateTimeUtils.now();
 
         Course target = new Course();
-        target.setId(IdUtils.uuid());
+        target.setId(UUID.randomUUID().toString());
         target.setName(source.getName() + "（副本）");
         target.setClassInfo(source.getClassInfo());
         target.setJoinCode(generateJoinCode());
@@ -494,7 +494,7 @@ public class CourseServiceImpl implements CourseService {
         requireTeacher(course.getId(), authUser.getId());
         LocalDateTime now = DateTimeUtils.now();
         CourseChapter chapter = new CourseChapter();
-        chapter.setId(IdUtils.uuid());
+        chapter.setId(UUID.randomUUID().toString());
         chapter.setCourseId(course.getId());
         chapter.setTitle(request.title());
         chapter.setDisplayOrder(nextChapterOrder(course.getId()));
@@ -514,7 +514,7 @@ public class CourseServiceImpl implements CourseService {
         requireChapterExists(course, request.chapterId());
         LocalDateTime now = DateTimeUtils.now();
         CourseActivity activity = new CourseActivity();
-        activity.setId(IdUtils.uuid());
+        activity.setId(UUID.randomUUID().toString());
         activity.setCourseId(course.getId());
         activity.setChapterId(StringUtils.hasText(request.chapterId()) ? request.chapterId() : null);
         activity.setTitle(request.title());
@@ -575,7 +575,7 @@ public class CourseServiceImpl implements CourseService {
         User user = getUser(authUser.getId());
         LocalDateTime now = DateTimeUtils.now();
         TopicComment comment = new TopicComment();
-        comment.setId(IdUtils.uuid());
+        comment.setId(UUID.randomUUID().toString());
         comment.setCourseId(course.getId());
         comment.setTopicId(topic.getId());
         comment.setUserId(user.getId());
@@ -598,7 +598,7 @@ public class CourseServiceImpl implements CourseService {
         requireChapterExists(course, request.chapterId());
         String url = normalizeExternalUrl(request.url());
 
-        String activityId = IdUtils.uuid();
+        String activityId = UUID.randomUUID().toString();
         Map<String, Object> content = materialBaseContent("link", request.stage(), request.materialType(), request.copyright(), request.category());
         content.put("url", url);
 
@@ -636,7 +636,7 @@ public class CourseServiceImpl implements CourseService {
         requireTeacher(course.getId(), authUser.getId());
         requireChapterExists(course, chapterId);
 
-        String activityId = IdUtils.uuid();
+        String activityId = UUID.randomUUID().toString();
         String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "material-file";
         String kind = materialFileKind(originalName, file.getContentType());
         if ("other".equals(kind)) {
@@ -749,7 +749,7 @@ public class CourseServiceImpl implements CourseService {
         requireMember(course.getId(), authUser.getId());
         LocalDateTime now = DateTimeUtils.now();
         CoursePackage coursePackage = new CoursePackage();
-        coursePackage.setId(IdUtils.uuid());
+        coursePackage.setId(UUID.randomUUID().toString());
         coursePackage.setCourseId(course.getId());
         coursePackage.setStatus("ready");
         coursePackage.setDownloadUrl("/api/v1/courses/" + course.getId() + "/package/download/" + coursePackage.getId());
@@ -1045,7 +1045,7 @@ public class CourseServiceImpl implements CourseService {
 
     private CourseMember newMember(String courseId, String userId, String role, LocalDateTime now) {
         CourseMember member = new CourseMember();
-        member.setId(IdUtils.uuid());
+        member.setId(UUID.randomUUID().toString());
         member.setCourseId(courseId);
         member.setUserId(userId);
         member.setRole(role);
@@ -1101,7 +1101,7 @@ public class CourseServiceImpl implements CourseService {
         Map<String, String> copiedIds = new HashMap<>();
         for (CourseChapter sourceChapter : chapters) {
             CourseChapter targetChapter = new CourseChapter();
-            targetChapter.setId(IdUtils.uuid());
+            targetChapter.setId(UUID.randomUUID().toString());
             targetChapter.setCourseId(targetCourseId);
             targetChapter.setTitle(sourceChapter.getTitle());
             targetChapter.setDisplayOrder(sourceChapter.getDisplayOrder());
@@ -1126,7 +1126,7 @@ public class CourseServiceImpl implements CourseService {
                 .orderByAsc(CourseActivity::getDisplayOrder));
         for (CourseActivity sourceActivity : activities) {
             CourseActivity targetActivity = new CourseActivity();
-            targetActivity.setId(IdUtils.uuid());
+            targetActivity.setId(UUID.randomUUID().toString());
             targetActivity.setCourseId(targetCourseId);
             targetActivity.setChapterId(StringUtils.hasText(sourceActivity.getChapterId())
                     ? copiedChapterIds.get(sourceActivity.getChapterId())
@@ -1152,7 +1152,7 @@ public class CourseServiceImpl implements CourseService {
                 .orderByAsc(CourseCalendarEvent::getEventDate));
         for (CourseCalendarEvent sourceEvent : events) {
             CourseCalendarEvent targetEvent = new CourseCalendarEvent();
-            targetEvent.setId(IdUtils.uuid());
+            targetEvent.setId(UUID.randomUUID().toString());
             targetEvent.setCourseId(targetCourseId);
             targetEvent.setTitle(sourceEvent.getTitle());
             targetEvent.setEventDate(sourceEvent.getEventDate());

@@ -18,18 +18,18 @@ import com.xinke.auth.service.ImageCaptchaService;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
 import com.xinke.auth.vo.SmsSendVO;
-import com.xinke.auth.vo.SuccessVO;
+import com.xinke.common.vo.SuccessVO;
 import com.xinke.auth.vo.UserVO;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
-import com.xinke.common.util.IdUtils;
 import com.xinke.common.util.PasswordUtils;
 import com.xinke.common.util.VerificationCodeUtils;
 import com.xinke.config.AuthProperties;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -82,7 +82,7 @@ public class AuthServiceImpl implements AuthService {
 
         LocalDateTime now = DateTimeUtils.now();
         User user = new User();
-        user.setId(IdUtils.uuid());
+        user.setId(UUID.randomUUID().toString());
         user.setAccount(account);
         user.setPasswordHash(PasswordUtils.hash(account, request.getPassword()));
         user.setRole(request.getRole());
@@ -112,7 +112,7 @@ public class AuthServiceImpl implements AuthService {
 
         String code = VerificationCodeUtils.numericCode(authProperties.getSmsCodeLength());
         SmsCode smsCode = new SmsCode();
-        smsCode.setId(IdUtils.uuid());
+        smsCode.setId(UUID.randomUUID().toString());
         smsCode.setPhone(phone);
         smsCode.setType(type);
         smsCode.setCode(code);

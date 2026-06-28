@@ -10,7 +10,6 @@ import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
-import com.xinke.common.util.IdUtils;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseActivity;
 import com.xinke.course.entity.CourseMember;
@@ -41,6 +40,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -162,7 +162,7 @@ public class HomeworkServiceImpl implements HomeworkService {
         HomeworkSubmission submission = findOrCreateStudentSubmission(course.getId(), activity, student);
 
         LocalDateTime now = DateTimeUtils.now();
-        String attachmentId = IdUtils.uuid();
+        String attachmentId = UUID.randomUUID().toString();
         String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "homework-file";
         if ("other".equals(fileKind(originalName, file.getContentType()))) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "仅支持上传图片、文本、PDF、Word 或 ZIP 作业文件");
@@ -203,7 +203,7 @@ public class HomeworkServiceImpl implements HomeworkService {
         CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
 
         LocalDateTime now = DateTimeUtils.now();
-        String attachmentId = IdUtils.uuid();
+        String attachmentId = UUID.randomUUID().toString();
         String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "homework-content-file";
         String kind = fileKind(originalName, file.getContentType());
         if (!isAllowedContentAttachment(kind)) {
@@ -460,7 +460,7 @@ public class HomeworkServiceImpl implements HomeworkService {
 
         LocalDateTime now = DateTimeUtils.now();
         HomeworkSubmission created = new HomeworkSubmission();
-        created.setId(IdUtils.uuid());
+        created.setId(UUID.randomUUID().toString());
         created.setCourseId(courseId);
         created.setHomeworkId(activity.getId());
         created.setStudentId(student.getId());
@@ -752,7 +752,7 @@ public class HomeworkServiceImpl implements HomeworkService {
                 .last("LIMIT 1"));
         if (grade == null) {
             grade = new Grade();
-            grade.id = IdUtils.uuid();
+            grade.id = UUID.randomUUID().toString();
             grade.courseId = courseId;
             grade.studentId = submission.getStudentId();
             grade.studentName = submission.getStudentName();

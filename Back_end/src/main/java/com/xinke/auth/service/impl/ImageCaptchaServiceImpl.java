@@ -4,7 +4,6 @@ import com.xinke.auth.service.ImageCaptchaService;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
-import com.xinke.common.util.IdUtils;
 import com.xinke.common.util.VerificationCodeUtils;
 import com.xinke.config.AuthProperties;
 import java.awt.BasicStroke;
@@ -18,6 +17,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.Base64;
 import java.util.Iterator;
 import java.util.Map;
@@ -44,7 +44,7 @@ public class ImageCaptchaServiceImpl implements ImageCaptchaService {
     @Override
     public ImageCaptchaVO generate() {
         clearExpired();
-        String captchaId = IdUtils.uuid();
+        String captchaId = UUID.randomUUID().toString();
         String code = VerificationCodeUtils.alphaNumericCode(authProperties.getImageCaptchaLength());
         LocalDateTime expireAt = LocalDateTime.now().plusMinutes(authProperties.getImageCaptchaExpireMinutes());
         captchaStore.put(captchaId, new CaptchaEntry(code, expireAt));

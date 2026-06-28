@@ -16,8 +16,8 @@ import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
-import com.xinke.common.util.IdUtils;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
@@ -57,7 +57,7 @@ public class AiServiceImpl implements AiService {
         String reply = buildReply(request, agentResult);
 
         AiConversation conversation = new AiConversation();
-        conversation.setId(IdUtils.uuid());
+        conversation.setId(UUID.randomUUID().toString());
         conversation.setUserId(userId);
         conversation.setPageType(request.pageType());
         conversation.setTitle(shortTitle(request.message()));
@@ -222,7 +222,7 @@ public class AiServiceImpl implements AiService {
             LocalDateTime now
     ) {
         AiMessage message = new AiMessage();
-        message.setId(IdUtils.uuid());
+        message.setId(UUID.randomUUID().toString());
         message.setConversationId(conversationId);
         message.setRole(role);
         message.setContent(content);

@@ -11,6 +11,7 @@ import com.xinke.course.dto.AddMaterialLinkRequest;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
+import com.xinke.course.dto.SortMaterialActivitiesRequest;
 import com.xinke.course.dto.SortCoursesRequest;
 import com.xinke.course.dto.TopicCommentRequest;
 import com.xinke.course.dto.UpdateCourseRequest;
@@ -345,6 +346,29 @@ public class CourseController {
         return courseService.addTopicComment(authorization, courseId, topicId, request);
     }
 
+    /** 查询指定资料评论。 */
+    @GetMapping("/{courseId}/materials/{activityId}/comments")
+    @SaCheckLogin
+    public List<TopicCommentVO> materialComments(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String activityId
+    ) {
+        return courseService.listMaterialComments(authorization, courseId, activityId);
+    }
+
+    /** 当前课程成员发表资料评论。 */
+    @PostMapping("/{courseId}/materials/{activityId}/comments")
+    @SaCheckLogin
+    public TopicCommentVO addMaterialComment(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String activityId,
+            @Valid @RequestBody TopicCommentRequest request
+    ) {
+        return courseService.addMaterialComment(authorization, courseId, activityId, request);
+    }
+
     /** 教师从外链导入资料。 */
     @PostMapping("/{courseId}/materials/link")
     @SaCheckRole("teacher")
@@ -394,6 +418,18 @@ public class CourseController {
                 .body(file.resource());
     }
 
+    /** 学生更新资料学习状态。 */
+    @PostMapping("/{courseId}/materials/{activityId}/study")
+    @SaCheckLogin
+    public SuccessVO studyMaterial(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String activityId,
+            @RequestParam(defaultValue = "learning") String status
+    ) {
+        return courseService.markMaterialStudy(authorization, courseId, activityId, status);
+    }
+
     /** 发布或取消发布资料。 */
     @PutMapping("/{courseId}/materials/{activityId}/publish")
     @SaCheckRole("teacher")
@@ -415,6 +451,17 @@ public class CourseController {
             @PathVariable String activityId
     ) {
         return courseService.deleteMaterial(authorization, courseId, activityId);
+    }
+
+    /** 教师保存资料排序。 */
+    @PutMapping("/{courseId}/materials/order")
+    @SaCheckRole("teacher")
+    public SuccessVO sortMaterials(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @RequestBody SortMaterialActivitiesRequest request
+    ) {
+        return courseService.sortMaterials(authorization, courseId, request);
     }
 
     /** 查询指定课程的日历事件。 */

@@ -191,6 +191,24 @@ class CourseServiceImplTest {
         verify(courseActivityMapper, never()).updateById(any(CourseActivity.class));
     }
 
+    @Test
+    void markMaterialStudyStoresProgressInActivityContent() {
+        when(authTokenService.parseBearerToken("Bearer token")).thenReturn(new AuthUser("student-1", "student"));
+        when(courseMapper.selectById("course-1")).thenReturn(course());
+        when(courseMemberMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(member("student"));
+        CourseActivity activity = materialActivity();
+        activity.setContent("{\"source\":\"file\"}");
+        when(courseActivityMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(activity);
+
+        var result = courseService.markMaterialStudy("Bearer token", "course-1", "material-1", "completed");
+
+        assertThat(result.success()).isTrue();
+        ArgumentCaptor<CourseActivity> activityCaptor = ArgumentCaptor.forClass(CourseActivity.class);
+        verify(courseActivityMapper).updateById(activityCaptor.capture());
+        assertThat(activityCaptor.getValue().getContent()).contains("\"student-1\"");
+        assertThat(activityCaptor.getValue().getContent()).contains("\"status\":\"completed\"");
+    }
+
     private com.xinke.course.dto.JoinCourseRequest joinRequest() {
         return new com.xinke.course.dto.JoinCourseRequest("ABC123");
     }

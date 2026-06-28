@@ -1,6 +1,7 @@
 package com.xinke.course.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -22,6 +23,7 @@ import com.xinke.course.dto.AddMaterialLinkRequest;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.dto.JoinCourseRequest;
 import com.xinke.course.dto.PinCourseRequest;
+import com.xinke.course.dto.SortMaterialActivitiesRequest;
 import com.xinke.course.dto.SortCoursesRequest;
 import com.xinke.course.dto.TopicCommentRequest;
 import com.xinke.course.dto.UpdateCourseRequest;
@@ -562,6 +564,50 @@ public class CourseServiceImpl {
         return TopicCommentVO.from(comment);
     }
 
+    public List<TopicCommentVO> listMaterialComments(String authorization, String courseId, String activityId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        CourseActivity material = resolveMaterialActivity(course.getId(), activityId);
+        if (ROLE_STUDENT.equals(member.getRole()) && !isPublishedMaterial(material)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
+        return topicCommentMapper.selectList(new LambdaQueryWrapper<TopicComment>()
+                        .eq(TopicComment::getDeleted, 0)
+                        .eq(TopicComment::getCourseId, course.getId())
+                        .eq(TopicComment::getTopicId, material.getId())
+                        .orderByAsc(TopicComment::getCreatedAt))
+                .stream()
+                .map(TopicCommentVO::from)
+                .toList();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public TopicCommentVO addMaterialComment(String authorization, String courseId, String activityId, TopicCommentRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        CourseActivity material = resolveMaterialActivity(course.getId(), activityId);
+        if (ROLE_STUDENT.equals(member.getRole()) && !isPublishedMaterial(material)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
+        User user = getUser(authUser.getId());
+        LocalDateTime now = DateTimeUtils.now();
+        TopicComment comment = new TopicComment();
+        comment.setId(UUID.randomUUID().toString());
+        comment.setCourseId(course.getId());
+        comment.setTopicId(material.getId());
+        comment.setUserId(user.getId());
+        comment.setUserName(user.getName());
+        comment.setContent(request.content());
+        comment.setRealName(1);
+        comment.setDeleted(0);
+        comment.setCreatedAt(now);
+        comment.setUpdatedAt(now);
+        topicCommentMapper.insert(comment);
+        return TopicCommentVO.from(comment);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public IdVO addMaterialLink(String authorization, String courseId, AddMaterialLinkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -673,6 +719,33 @@ public class CourseServiceImpl {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public SuccessVO markMaterialStudy(String authorization, String courseId, String activityId, String status) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        CourseMember member = requireMember(course.getId(), authUser.getId());
+        CourseActivity activity = resolveMaterialActivity(course.getId(), activityId);
+        if (ROLE_STUDENT.equals(member.getRole()) && !isPublishedMaterial(activity)) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
+        String normalizedStatus = "completed".equalsIgnoreCase(status) ? "completed" : "learning";
+        Map<String, Object> content = materialContentMap(activity);
+        Map<String, Object> records = materialStudyRecords(content);
+        Map<String, Object> record = new HashMap<>();
+        LocalDateTime now = DateTimeUtils.now();
+        record.put("status", normalizedStatus);
+        record.put("updatedAt", now.toString());
+        if ("completed".equals(normalizedStatus)) {
+            record.put("completedAt", now.toString());
+        }
+        records.put(authUser.getId(), record);
+        content.put("studyRecords", records);
+        activity.setContent(materialContent(content));
+        activity.setUpdatedAt(now);
+        courseActivityMapper.updateById(activity);
+        return new SuccessVO(true);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public SuccessVO setMaterialPublished(String authorization, String courseId, String activityId, boolean published) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -699,6 +772,29 @@ public class CourseServiceImpl {
                 .set("updated_at", DateTimeUtils.now()));
         if (updated == 0) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "资料不存在");
+        }
+        return new SuccessVO(true);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO sortMaterials(String authorization, String courseId, SortMaterialActivitiesRequest request) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        if (request.activityIds() == null || request.activityIds().isEmpty()) {
+            return new SuccessVO(true);
+        }
+        int order = 1;
+        LocalDateTime now = DateTimeUtils.now();
+        for (String activityId : request.activityIds()) {
+            resolveMaterialActivity(course.getId(), activityId);
+            courseActivityMapper.update(null, new LambdaUpdateWrapper<CourseActivity>()
+                    .set(CourseActivity::getDisplayOrder, order++)
+                    .set(CourseActivity::getUpdatedAt, now)
+                    .eq(CourseActivity::getDeleted, 0)
+                    .eq(CourseActivity::getCourseId, course.getId())
+                    .eq(CourseActivity::getId, activityId)
+                    .eq(CourseActivity::getType, TYPE_MATERIAL));
         }
         return new SuccessVO(true);
     }
@@ -786,6 +882,28 @@ public class CourseServiceImpl {
         } catch (JsonProcessingException exception) {
             throw new BusinessException(ResponseCode.INTERNAL_ERROR, "资料信息保存失败");
         }
+    }
+
+    private Map<String, Object> materialContentMap(CourseActivity activity) {
+        try {
+            return objectMapper.readValue(
+                    StringUtils.hasText(activity.getContent()) ? activity.getContent() : "{}",
+                    new TypeReference<>() {
+                    }
+            );
+        } catch (JsonProcessingException exception) {
+            throw new BusinessException(ResponseCode.BAD_REQUEST, "资料信息格式错误");
+        }
+    }
+
+    private Map<String, Object> materialStudyRecords(Map<String, Object> content) {
+        Object rawRecords = content.get("studyRecords");
+        if (rawRecords instanceof Map<?, ?> rawMap) {
+            Map<String, Object> records = new HashMap<>();
+            rawMap.forEach((key, value) -> records.put(String.valueOf(key), value));
+            return records;
+        }
+        return new HashMap<>();
     }
 
     private JsonNode materialContentNode(CourseActivity activity) {

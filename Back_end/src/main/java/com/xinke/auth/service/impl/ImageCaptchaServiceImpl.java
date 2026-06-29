@@ -34,7 +34,7 @@ public class ImageCaptchaServiceImpl {
     private static final char[] ALPHA_NUMERIC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
 
     private final AuthProperties authProperties;
-    private final Map<String, CaptchaEntry> captchaStore = new ConcurrentHashMap<>();
+    private final Map<String, CaptchaEntry> captchaStore = new ConcurrentHashMap<>(); // 图形验证码的缓存
 
     public ImageCaptchaServiceImpl(AuthProperties authProperties) {
         this.authProperties = authProperties;
@@ -49,6 +49,9 @@ public class ImageCaptchaServiceImpl {
         return new ImageCaptchaVO(captchaId, IMAGE_PREFIX + renderImage(code), authProperties.getImageCaptchaExpireMinutes() * 60);
     }
 
+    /**
+     * 验证图形验证码
+     */
     public void verify(String captchaId, String captchaCode) {
         if (!StringUtils.hasText(captchaId) || !StringUtils.hasText(captchaCode)) {
             throw new BusinessException(ResponseCode.VALIDATION_FAILED, "图形验证码不能为空");
@@ -63,6 +66,9 @@ public class ImageCaptchaServiceImpl {
         }
     }
 
+    /**
+     * 生成最终图片
+     */
     private String renderImage(String code) {
         BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
@@ -82,6 +88,9 @@ public class ImageCaptchaServiceImpl {
         }
     }
 
+    /**
+     *  绘制噪音
+     */
     private void drawNoise(Graphics2D graphics) {
         for (int i = 0; i < 8; i++) {
             graphics.setColor(randomMutedColor());
@@ -123,6 +132,9 @@ public class ImageCaptchaServiceImpl {
         return new Color(20 + RANDOM.nextInt(70), 70 + RANDOM.nextInt(80), 130 + RANDOM.nextInt(90));
     }
 
+    /**
+     * 清除图形验证码缓存
+     */
     private void clearExpired() {
         LocalDateTime now = LocalDateTime.now();
         Iterator<Map.Entry<String, CaptchaEntry>> iterator = captchaStore.entrySet().iterator();

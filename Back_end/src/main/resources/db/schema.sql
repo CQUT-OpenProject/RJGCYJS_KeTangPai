@@ -20,19 +20,6 @@ CREATE TABLE users (
   KEY idx_users_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户表';
 
-CREATE TABLE sms_codes (
-  id VARCHAR(36) NOT NULL COMMENT '验证码记录ID',
-  phone VARCHAR(20) NOT NULL COMMENT '手机号',
-  code VARCHAR(10) NOT NULL COMMENT '验证码',
-  type VARCHAR(20) NOT NULL COMMENT '用途：login、register、reset',
-  used TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已使用：0否，1是',
-  expire_at DATETIME NOT NULL COMMENT '过期时间',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
-  PRIMARY KEY (id),
-  KEY idx_sms_codes_phone_type (phone, type, used),
-  KEY idx_sms_codes_expire_at (expire_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='短信验证码表';
-
 CREATE TABLE courses (
   id VARCHAR(36) NOT NULL COMMENT '课程唯一ID',
   name VARCHAR(120) NOT NULL COMMENT '课程名称',
@@ -353,32 +340,6 @@ CREATE TABLE analytics_snapshots (
   CONSTRAINT fk_analytics_snapshots_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学情分析快照表';
 
-CREATE TABLE knowledge_graph_nodes (
-  id VARCHAR(36) NOT NULL COMMENT '知识图谱节点ID',
-  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
-  label VARCHAR(120) NOT NULL COMMENT '节点名称',
-  mastery DECIMAL(5,2) NOT NULL DEFAULT 0.00 COMMENT '掌握度百分比',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  KEY idx_knowledge_nodes_course (course_id),
-  CONSTRAINT fk_knowledge_nodes_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='知识图谱节点表';
-
-CREATE TABLE knowledge_graph_edges (
-  id VARCHAR(36) NOT NULL COMMENT '知识图谱关系ID',
-  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
-  source_node_id VARCHAR(36) NOT NULL COMMENT '起点节点ID',
-  target_node_id VARCHAR(36) NOT NULL COMMENT '终点节点ID',
-  relation VARCHAR(80) NOT NULL COMMENT '关系名称',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (id),
-  KEY idx_knowledge_edges_course (course_id),
-  CONSTRAINT fk_knowledge_edges_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-  CONSTRAINT fk_knowledge_edges_source FOREIGN KEY (source_node_id) REFERENCES knowledge_graph_nodes(id) ON DELETE CASCADE,
-  CONSTRAINT fk_knowledge_edges_target FOREIGN KEY (target_node_id) REFERENCES knowledge_graph_nodes(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='知识图谱关系表';
-
 CREATE TABLE notifications (
   id VARCHAR(36) NOT NULL COMMENT '通知ID',
   user_id VARCHAR(36) NOT NULL COMMENT '接收用户ID',
@@ -422,20 +383,6 @@ CREATE TABLE messages (
   CONSTRAINT fk_messages_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_messages_receiver FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='私信表';
-
-CREATE TABLE friendships (
-  id VARCHAR(36) NOT NULL COMMENT '好友关系ID',
-  user_id VARCHAR(36) NOT NULL COMMENT '用户ID',
-  friend_id VARCHAR(36) NOT NULL COMMENT '好友用户ID',
-  status VARCHAR(20) NOT NULL DEFAULT 'active' COMMENT '关系状态：active、blocked',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  UNIQUE KEY uk_friendships_pair (user_id, friend_id),
-  KEY idx_friendships_friend (friend_id),
-  CONSTRAINT fk_friendships_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_friendships_friend FOREIGN KEY (friend_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='好友关系表';
 
 CREATE TABLE feedback (
   id VARCHAR(36) NOT NULL COMMENT '反馈ID',

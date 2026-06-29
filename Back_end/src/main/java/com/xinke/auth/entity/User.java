@@ -5,8 +5,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 import lombok.Data;
 
-@TableName("users")
 @Data
+@TableName("users")
 public class User {
 
     @TableId

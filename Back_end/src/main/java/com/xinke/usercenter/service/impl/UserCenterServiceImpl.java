@@ -9,16 +9,13 @@ import com.xinke.common.util.DateTimeUtils;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.entity.Feedback;
-import com.xinke.usercenter.entity.Friendship;
 import com.xinke.usercenter.entity.Notification;
 import com.xinke.usercenter.entity.Todo;
 import com.xinke.usercenter.entity.UserMessage;
 import com.xinke.usercenter.mapper.FeedbackMapper;
-import com.xinke.usercenter.mapper.FriendshipMapper;
 import com.xinke.usercenter.mapper.NotificationMapper;
 import com.xinke.usercenter.mapper.TodoMapper;
 import com.xinke.usercenter.mapper.UserMessageMapper;
-import com.xinke.usercenter.vo.FriendVO;
 import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
 import com.xinke.usercenter.vo.TodoVO;
@@ -37,7 +34,6 @@ public class UserCenterServiceImpl {
     private final NotificationMapper notificationMapper;
     private final TodoMapper todoMapper;
     private final UserMessageMapper messageMapper;
-    private final FriendshipMapper friendshipMapper;
     private final FeedbackMapper feedbackMapper;
 
     public UserCenterServiceImpl(
@@ -46,7 +42,6 @@ public class UserCenterServiceImpl {
             NotificationMapper notificationMapper,
             TodoMapper todoMapper,
             UserMessageMapper messageMapper,
-            FriendshipMapper friendshipMapper,
             FeedbackMapper feedbackMapper
     ) {
         this.authTokenService = authTokenService;
@@ -54,7 +49,6 @@ public class UserCenterServiceImpl {
         this.notificationMapper = notificationMapper;
         this.todoMapper = todoMapper;
         this.messageMapper = messageMapper;
-        this.friendshipMapper = friendshipMapper;
         this.feedbackMapper = feedbackMapper;
     }
 
@@ -97,22 +91,6 @@ public class UserCenterServiceImpl {
                     String senderName = sender == null ? "" : sender.getName();
                     String senderAvatar = sender == null ? null : sender.getAvatar();
                     return new MessageVO(item.id, senderName, senderAvatar, item.content, item.readFlag != null && item.readFlag == 1, item.createdAt);
-                })
-                .toList();
-    }
-
-    public List<FriendVO> friends(String authorization) {
-        String userId = currentUserId(authorization);
-        return friendshipMapper.selectList(new QueryWrapper<Friendship>()
-                        .eq("user_id", userId)
-                        .eq("status", "active")
-                        .orderByDesc("updated_at"))
-                .stream()
-                .map(item -> {
-                    User friend = userMapper.selectById(item.friendId);
-                    String name = friend == null ? "" : friend.getName();
-                    String avatar = friend == null ? null : friend.getAvatar();
-                    return new FriendVO(item.friendId, name, avatar, true);
                 })
                 .toList();
     }

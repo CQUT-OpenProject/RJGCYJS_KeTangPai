@@ -7,9 +7,9 @@ import java.util.HexFormat;
 
 public final class PasswordUtils {
 
-    private PasswordUtils() {
-    }
-
+    /**
+     * 根据密码和账号生成哈希
+     */
     public static String hash(String account, String rawPassword) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

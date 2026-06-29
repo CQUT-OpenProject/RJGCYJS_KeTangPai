@@ -48,27 +48,28 @@ public class AuthServiceImpl {
 
     /**
      * 登录服务
-     * @param request
-     * @return
      */
     public LoginVO login(LoginRequest request) {
         User user = switch (request.getLoginType()) {
             case "account" -> loginByAccount(request);
-          default -> throw new BusinessException(ResponseCode.BAD_REQUEST, "不支持的登录方式");
+            default -> throw new BusinessException(ResponseCode.BAD_REQUEST, "不支持的登录方式");
         };
         String token = authTokenService.createToken(user.getId(), user.getRole());
         return new LoginVO(token, UserVO.from(user));
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    /**
+     * 用户注册
+     */
     public SuccessVO register(RegisterRequest request) {
         String account = request.getAccount().trim();
         ensureAccountAvailable(account);
-        imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
+        imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode()); // 验证图形验证码
 
         LocalDateTime now = DateTimeUtils.now();
+
         User user = new User();
-        user.setId(UUID.randomUUID().toString());
+        user.setId(UUID.randomUUID().toString()); // 没有做UUID的去重，但已经不重要了......
         user.setAccount(account);
         user.setPasswordHash(PasswordUtils.hash(account, request.getPassword()));
         user.setRole(request.getRole());
@@ -83,6 +84,7 @@ public class AuthServiceImpl {
         user.setDeleted(0);
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
+
         userMapper.insert(user);
         return new SuccessVO(true);
     }
@@ -150,6 +152,9 @@ public class AuthServiceImpl {
         return UserVO.from(user);
     }
 
+    /**
+     * 解绑手机号
+     */
     @Transactional(rollbackFor = Exception.class)
     public UserVO unbindPhone(String authorization) {
         User user = getCurrentActiveUser(authorization);
@@ -234,6 +239,7 @@ public class AuthServiceImpl {
     }
 
     private void ensureAccountAvailable(String account) {
+        // 先看数据库中是否已经有相关账号
         Long count = userMapper.selectCount(new LambdaQueryWrapper<User>()
                 .eq(User::getDeleted, 0)
                 .and(wrapper -> wrapper.eq(User::getAccount, account)

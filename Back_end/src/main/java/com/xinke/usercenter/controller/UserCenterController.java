@@ -4,7 +4,6 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
-import com.xinke.usercenter.vo.FriendVO;
 import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
 import com.xinke.usercenter.vo.TodoVO;
@@ -54,13 +53,6 @@ public class UserCenterController {
     @SaCheckLogin
     public List<MessageVO> messages(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return userCenterService.messages(authorization);
-    }
-
-    /** 查询当前用户的好友列表。 */
-    @GetMapping("/friends")
-    @SaCheckLogin
-    public List<FriendVO> friends(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return userCenterService.friends(authorization);
     }
 
     /** 提交当前用户的反馈内容。 */

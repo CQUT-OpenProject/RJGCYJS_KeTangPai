@@ -3,8 +3,10 @@ package com.xinke.publicinfo.entity;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
+import lombok.Data;
 
 @TableName("products")
+@Data
 public class Product {
     @TableId
     public String id;

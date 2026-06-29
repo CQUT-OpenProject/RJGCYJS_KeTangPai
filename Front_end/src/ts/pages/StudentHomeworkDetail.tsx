@@ -1,6 +1,7 @@
 import React from "react";
 import { Download, Eye, FileText, Paperclip, Send, Upload } from "lucide-react";
 import * as api from "../api";
+import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 type StudentHomeworkTab = "detail" | "submit";
@@ -19,7 +20,13 @@ const initialState: StudentHomeworkState = {
   fallbackMode: false,
 };
 
-export default function StudentHomeworkDetail() {
+interface StudentHomeworkDetailProps {
+  showAiAssistant?: boolean;
+}
+
+export default function StudentHomeworkDetail({
+  showAiAssistant = true,
+}: StudentHomeworkDetailProps) {
   const route = getHomeworkRouteParams();
   const [state, setState] = React.useState<StudentHomeworkState>(initialState);
   const [activeTab, setActiveTab] = React.useState<StudentHomeworkTab>("detail");
@@ -232,6 +239,22 @@ export default function StudentHomeworkDetail() {
           )}
         </div>
       </main>
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="student-homework-detail"
+          pageData={{
+            activeTab,
+            courseId: route.courseId,
+            homeworkId: route.homeworkId,
+            courseName: detail?.course?.name || "",
+            homeworkTitle: title,
+            submissionStatus: getStudentSubmissionState(detail?.mySubmission),
+            assignmentAttachmentCount: detail?.assignmentAttachments?.length ?? 0,
+            submissionAttachmentCount: detail?.mySubmission?.attachments?.length ?? 0,
+            fallbackMode: state.fallbackMode,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

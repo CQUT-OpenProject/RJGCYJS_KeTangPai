@@ -20,6 +20,12 @@ export interface AiAssistantPageConfig {
   teacherDashboard: boolean;
   studentCourseDetail: boolean;
   teacherCourseDetail: boolean;
+  studentHomeworkDetail: boolean;
+  teacherHomeworkDetail: boolean;
+  teacherMemberPage: boolean;
+  materialStudyPage: boolean;
+  topicDetailPage: boolean;
+  userSettingPage: boolean;
 }
 
 export interface AiConfig {
@@ -57,6 +63,12 @@ const DEFAULT_CONFIG: FeatureConfig = {
         teacherDashboard: true,
         studentCourseDetail: true,
         teacherCourseDetail: true,
+        studentHomeworkDetail: true,
+        teacherHomeworkDetail: true,
+        teacherMemberPage: true,
+        materialStudyPage: true,
+        topicDetailPage: true,
+        userSettingPage: true,
       },
       showHomeFeatureCards: true,
       showTeacherNavigation: true,
@@ -125,6 +137,30 @@ const normalizeConfig = (raw: unknown): FeatureConfig => {
           teacherDashboard: toBoolean(pages.teacherDashboard, DEFAULT_CONFIG.ai.assistant.pages.teacherDashboard),
           studentCourseDetail: toBoolean(pages.studentCourseDetail, DEFAULT_CONFIG.ai.assistant.pages.studentCourseDetail),
           teacherCourseDetail: toBoolean(pages.teacherCourseDetail, DEFAULT_CONFIG.ai.assistant.pages.teacherCourseDetail),
+          studentHomeworkDetail: toBoolean(
+            pages.studentHomeworkDetail,
+            DEFAULT_CONFIG.ai.assistant.pages.studentHomeworkDetail,
+          ),
+          teacherHomeworkDetail: toBoolean(
+            pages.teacherHomeworkDetail,
+            DEFAULT_CONFIG.ai.assistant.pages.teacherHomeworkDetail,
+          ),
+          teacherMemberPage: toBoolean(
+            pages.teacherMemberPage,
+            DEFAULT_CONFIG.ai.assistant.pages.teacherMemberPage,
+          ),
+          materialStudyPage: toBoolean(
+            pages.materialStudyPage,
+            DEFAULT_CONFIG.ai.assistant.pages.materialStudyPage,
+          ),
+          topicDetailPage: toBoolean(
+            pages.topicDetailPage,
+            DEFAULT_CONFIG.ai.assistant.pages.topicDetailPage,
+          ),
+          userSettingPage: toBoolean(
+            pages.userSettingPage,
+            DEFAULT_CONFIG.ai.assistant.pages.userSettingPage,
+          ),
         },
         showHomeFeatureCards: toBoolean(
           assistant.showHomeFeatureCards,

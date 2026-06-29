@@ -115,6 +115,18 @@ export default function App() {
     config.ai.assistant.enabled && config.ai.assistant.pages.studentCourseDetail;
   const shouldShowTeacherCourseAssistant =
     config.ai.assistant.enabled && config.ai.assistant.pages.teacherCourseDetail;
+  const shouldShowStudentHomeworkAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.studentHomeworkDetail;
+  const shouldShowTeacherHomeworkAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.teacherHomeworkDetail;
+  const shouldShowTeacherMemberAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.teacherMemberPage;
+  const shouldShowMaterialStudyAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.materialStudyPage;
+  const shouldShowTopicDetailAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.topicDetailPage;
+  const shouldShowUserSettingAssistant =
+    config.ai.assistant.enabled && config.ai.assistant.pages.userSettingPage;
   const shouldShowHomeFeatureCards = config.ai.assistant.showHomeFeatureCards;
   const shouldShowTeacherAiNavigation =
     config.ai.assistant.enabled && config.ai.assistant.showTeacherNavigation;
@@ -134,23 +146,23 @@ export default function App() {
   } else if (routeHash === "#/regist") {
     page = <RegisterPage />;
   } else if (hashTeacherMember) {
-    page = <TeacherMemberPage />;
+    page = <TeacherMemberPage showAiAssistant={shouldShowTeacherMemberAssistant} />;
   } else if (hashMaterialStudy) {
-    page = <MaterialStudyPage />;
+    page = <MaterialStudyPage showAiAssistant={shouldShowMaterialStudyAssistant} />;
   } else if (hashTopic) {
-    page = <TopicDetailPage />;
+    page = <TopicDetailPage showAiAssistant={shouldShowTopicDetailAssistant} />;
   } else if (hashTeacherCourse || (hashTeacherOfficialCourse && authRole !== "student")) {
     page = <TeacherCourseDetail showAiAssistant={shouldShowTeacherCourseAssistant} />;
   } else if (hashTeacherOfficialCourse || hashStudentOfficialCourse || hashStudentCourse) {
     page = <StudentCourseDetail showAiAssistant={shouldShowStudentCourseAssistant} />;
   } else if (hashTeacherHomework) {
     if (shouldShowStudentHomework) {
-      page = <StudentHomeworkDetail />;
+      page = <StudentHomeworkDetail showAiAssistant={shouldShowStudentHomeworkAssistant} />;
     } else {
-      page = <TeacherHomeworkDetail />;
+      page = <TeacherHomeworkDetail showAiAssistant={shouldShowTeacherHomeworkAssistant} />;
     }
   } else if (hashUserSetting) {
-    page = <UserSettingPage />;
+    page = <UserSettingPage showAiAssistant={shouldShowUserSettingAssistant} />;
   } else if (hashTeacherDashboard || hashStudentDashboard) {
     page =
       resolvedDashboardRole === "teacher" ? (

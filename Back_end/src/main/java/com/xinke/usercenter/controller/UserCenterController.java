@@ -6,7 +6,6 @@ import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
 import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
-import com.xinke.usercenter.vo.TodoVO;
 import com.xinke.usercenter.vo.UnreadCountVO;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -39,13 +38,6 @@ public class UserCenterController {
     @SaCheckLogin
     public UnreadCountVO unreadCount(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return userCenterService.unreadCount(authorization);
-    }
-
-    /** 查询当前用户的待办事项列表。 */
-    @GetMapping("/todos")
-    @SaCheckLogin
-    public List<TodoVO> todos(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return userCenterService.todos(authorization);
     }
 
     /** 查询当前用户的消息列表。 */

@@ -10,15 +10,12 @@ import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.entity.Feedback;
 import com.xinke.usercenter.entity.Notification;
-import com.xinke.usercenter.entity.Todo;
 import com.xinke.usercenter.entity.UserMessage;
 import com.xinke.usercenter.mapper.FeedbackMapper;
 import com.xinke.usercenter.mapper.NotificationMapper;
-import com.xinke.usercenter.mapper.TodoMapper;
 import com.xinke.usercenter.mapper.UserMessageMapper;
 import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
-import com.xinke.usercenter.vo.TodoVO;
 import com.xinke.usercenter.vo.UnreadCountVO;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -32,7 +29,6 @@ public class UserCenterServiceImpl {
     private final AuthTokenService authTokenService;
     private final UserMapper userMapper;
     private final NotificationMapper notificationMapper;
-    private final TodoMapper todoMapper;
     private final UserMessageMapper messageMapper;
     private final FeedbackMapper feedbackMapper;
 
@@ -40,14 +36,12 @@ public class UserCenterServiceImpl {
             AuthTokenService authTokenService,
             UserMapper userMapper,
             NotificationMapper notificationMapper,
-            TodoMapper todoMapper,
             UserMessageMapper messageMapper,
             FeedbackMapper feedbackMapper
     ) {
         this.authTokenService = authTokenService;
         this.userMapper = userMapper;
         this.notificationMapper = notificationMapper;
-        this.todoMapper = todoMapper;
         this.messageMapper = messageMapper;
         this.feedbackMapper = feedbackMapper;
     }
@@ -68,16 +62,6 @@ public class UserCenterServiceImpl {
                 .eq("user_id", userId)
                 .eq("read_flag", 0));
         return new UnreadCountVO(count == null ? 0 : count);
-    }
-
-    public List<TodoVO> todos(String authorization) {
-        String userId = currentUserId(authorization);
-        return todoMapper.selectList(new QueryWrapper<Todo>()
-                        .eq("user_id", userId)
-                        .orderByAsc("deadline"))
-                .stream()
-                .map(item -> new TodoVO(item.id, item.title, item.type, item.deadline, item.status))
-                .toList();
     }
 
     public List<MessageVO> messages(String authorization) {

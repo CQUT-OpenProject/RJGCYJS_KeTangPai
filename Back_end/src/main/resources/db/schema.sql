@@ -343,20 +343,6 @@ CREATE TABLE notifications (
   CONSTRAINT fk_notifications_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知表';
 
-CREATE TABLE todos (
-  id VARCHAR(36) NOT NULL COMMENT '待办ID',
-  user_id VARCHAR(36) NOT NULL COMMENT '用户ID',
-  title VARCHAR(160) NOT NULL COMMENT '待办标题',
-  type VARCHAR(30) NOT NULL COMMENT '待办类型',
-  deadline DATETIME NULL COMMENT '截止时间',
-  status VARCHAR(20) NOT NULL DEFAULT 'pending' COMMENT '状态：pending、completed',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  KEY idx_todos_user_status (user_id, status, deadline),
-  CONSTRAINT fk_todos_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='待办事项表';
-
 CREATE TABLE messages (
   id VARCHAR(36) NOT NULL COMMENT '私信ID',
   sender_id VARCHAR(36) NOT NULL COMMENT '发送用户ID',

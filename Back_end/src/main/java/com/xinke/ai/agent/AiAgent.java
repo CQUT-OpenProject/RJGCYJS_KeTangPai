@@ -8,7 +8,6 @@ import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
 import com.xinke.usercenter.vo.NotificationVO;
-import com.xinke.usercenter.vo.TodoVO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,10 +47,6 @@ public class AiAgent {
                 results.add(safeTool("course_activities", () -> courseActivities(authorization, courseIdOrName)));
             }
 
-        }
-
-        if (containsAny(message, "待办", "任务", "未完成", "检查", "提醒")) {
-            results.add(safeTool("todos", () -> todos(authorization)));
         }
 
         if (containsAny(message, "通知", "消息", "公告", "提醒")) {
@@ -113,18 +108,6 @@ public class AiAgent {
     }
 
     
-
-    private String todos(String authorization) {
-        List<TodoVO> todos = userCenterService.todos(authorization);
-        long pending = todos.stream().filter(item -> !"completed".equals(item.status())).count();
-        String titles = todos.stream()
-                .limit(5)
-                .map(TodoVO::title)
-                .filter(StringUtils::hasText)
-                .reduce((left, right) -> left + "、" + right)
-                .orElse("无");
-        return "待办数据：共 " + todos.size() + " 条，未完成 " + pending + " 条，近期待办：" + titles;
-    }
 
     private String notifications(String authorization) {
         List<NotificationVO> notifications = userCenterService.notifications(authorization);

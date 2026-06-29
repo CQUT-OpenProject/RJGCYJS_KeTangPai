@@ -327,22 +327,6 @@ CREATE TABLE grades (
   CONSTRAINT fk_grades_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='成绩表';
 
-CREATE TABLE notifications (
-  id VARCHAR(36) NOT NULL COMMENT '通知ID',
-  user_id VARCHAR(36) NOT NULL COMMENT '接收用户ID',
-  course_id VARCHAR(36) NULL COMMENT '关联课程ID',
-  title VARCHAR(120) NOT NULL COMMENT '通知标题',
-  content TEXT NOT NULL COMMENT '通知内容',
-  type VARCHAR(30) NOT NULL DEFAULT 'system' COMMENT '通知类型：system、course、assignment、announcement',
-  read_flag TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已读：0未读，1已读',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (id),
-  KEY idx_notifications_user_read (user_id, read_flag, created_at),
-  KEY idx_notifications_course (course_id),
-  CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_notifications_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知表';
-
 CREATE TABLE feedback (
   id VARCHAR(36) NOT NULL COMMENT '反馈ID',
   user_id VARCHAR(36) NOT NULL COMMENT '提交用户ID',

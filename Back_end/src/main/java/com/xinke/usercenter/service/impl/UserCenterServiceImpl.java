@@ -9,11 +9,7 @@ import com.xinke.common.util.DateTimeUtils;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.entity.Feedback;
-import com.xinke.usercenter.entity.Notification;
 import com.xinke.usercenter.mapper.FeedbackMapper;
-import com.xinke.usercenter.mapper.NotificationMapper;
-import com.xinke.usercenter.vo.NotificationVO;
-import com.xinke.usercenter.vo.UnreadCountVO;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.List;
@@ -25,37 +21,16 @@ public class UserCenterServiceImpl {
 
     private final AuthTokenService authTokenService;
     private final UserMapper userMapper;
-    private final NotificationMapper notificationMapper;
     private final FeedbackMapper feedbackMapper;
 
     public UserCenterServiceImpl(
             AuthTokenService authTokenService,
             UserMapper userMapper,
-            NotificationMapper notificationMapper,
             FeedbackMapper feedbackMapper
     ) {
         this.authTokenService = authTokenService;
         this.userMapper = userMapper;
-        this.notificationMapper = notificationMapper;
         this.feedbackMapper = feedbackMapper;
-    }
-
-    public List<NotificationVO> notifications(String authorization) {
-        String userId = currentUserId(authorization);
-        return notificationMapper.selectList(new QueryWrapper<Notification>()
-                        .eq("user_id", userId)
-                        .orderByDesc("created_at"))
-                .stream()
-                .map(item -> new NotificationVO(item.id, item.title, item.content, item.type, item.readFlag != null && item.readFlag == 1, item.createdAt))
-                .toList();
-    }
-
-    public UnreadCountVO unreadCount(String authorization) {
-        String userId = currentUserId(authorization);
-        Long count = notificationMapper.selectCount(new QueryWrapper<Notification>()
-                .eq("user_id", userId)
-                .eq("read_flag", 0));
-        return new UnreadCountVO(count == null ? 0 : count);
     }
 
     @Transactional(rollbackFor = Exception.class)

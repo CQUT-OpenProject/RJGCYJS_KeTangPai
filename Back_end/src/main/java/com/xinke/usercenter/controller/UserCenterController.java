@@ -4,8 +4,6 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
-import com.xinke.usercenter.vo.NotificationVO;
-import com.xinke.usercenter.vo.UnreadCountVO;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,20 +21,6 @@ public class UserCenterController {
 
     public UserCenterController(UserCenterServiceImpl userCenterService) {
         this.userCenterService = userCenterService;
-    }
-
-    /** 查询当前用户的通知列表。 */
-    @GetMapping("/notifications")
-    @SaCheckLogin
-    public List<NotificationVO> notifications(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return userCenterService.notifications(authorization);
-    }
-
-    /** 查询当前用户的未读通知数量。 */
-    @GetMapping("/notifications/unread-count")
-    @SaCheckLogin
-    public UnreadCountVO unreadCount(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return userCenterService.unreadCount(authorization);
     }
 
     /** 提交当前用户的反馈内容。 */

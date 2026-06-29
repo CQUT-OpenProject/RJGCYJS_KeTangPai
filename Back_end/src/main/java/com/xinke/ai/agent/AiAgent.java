@@ -7,7 +7,6 @@ import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
-import com.xinke.usercenter.vo.NotificationVO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -47,10 +46,6 @@ public class AiAgent {
                 results.add(safeTool("course_activities", () -> courseActivities(authorization, courseIdOrName)));
             }
 
-        }
-
-        if (containsAny(message, "通知", "消息", "公告", "提醒")) {
-            results.add(safeTool("notifications", () -> notifications(authorization)));
         }
 
         return new AiAgentResult(results);
@@ -108,18 +103,6 @@ public class AiAgent {
     }
 
     
-
-    private String notifications(String authorization) {
-        List<NotificationVO> notifications = userCenterService.notifications(authorization);
-        long unread = notifications.stream().filter(item -> !item.isRead()).count();
-        String titles = notifications.stream()
-                .limit(5)
-                .map(NotificationVO::title)
-                .filter(StringUtils::hasText)
-                .reduce((left, right) -> left + "、" + right)
-                .orElse("无");
-        return "通知数据：共 " + notifications.size() + " 条，未读 " + unread + " 条，最近通知：" + titles;
-    }
 
     private String courseListSummary(String label, List<CourseVO> courses, long total) {
         if (courses.isEmpty()) {

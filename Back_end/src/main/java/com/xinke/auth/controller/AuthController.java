@@ -6,12 +6,10 @@ import com.xinke.auth.dto.ChangePhoneRequest;
 import com.xinke.auth.dto.LoginRequest;
 import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
-import com.xinke.auth.dto.SendSmsRequest;
 import com.xinke.auth.dto.UpdateProfileRequest;
 import com.xinke.auth.service.impl.AuthServiceImpl;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
-import com.xinke.auth.vo.SmsSendVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.auth.vo.UserVO;
 import jakarta.validation.Valid;
@@ -44,12 +42,6 @@ public class AuthController {
     @PostMapping("/register")
     public SuccessVO register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
-    }
-
-    /** 发送短信验证码。 */
-    @PostMapping("/sms/send")
-    public SmsSendVO sendSms(@Valid @RequestBody SendSmsRequest request) {
-        return authService.sendSms(request);
     }
 
     /** 生成图形验证码。 */

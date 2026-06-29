@@ -3,7 +3,6 @@ package com.xinke.auth.service.impl;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
-import com.xinke.common.util.VerificationCodeUtils;
 import com.xinke.config.AuthProperties;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -32,6 +31,7 @@ public class ImageCaptchaServiceImpl {
     private static final int WIDTH = 128;
     private static final int HEIGHT = 42;
     private static final String IMAGE_PREFIX = "data:image/png;base64,";
+    private static final char[] ALPHA_NUMERIC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
 
     private final AuthProperties authProperties;
     private final Map<String, CaptchaEntry> captchaStore = new ConcurrentHashMap<>();
@@ -43,7 +43,7 @@ public class ImageCaptchaServiceImpl {
     public ImageCaptchaVO generate() {
         clearExpired();
         String captchaId = UUID.randomUUID().toString();
-        String code = VerificationCodeUtils.alphaNumericCode(authProperties.getImageCaptchaLength());
+        String code = alphaNumericCode(authProperties.getImageCaptchaLength());
         LocalDateTime expireAt = LocalDateTime.now().plusMinutes(authProperties.getImageCaptchaExpireMinutes());
         captchaStore.put(captchaId, new CaptchaEntry(code, expireAt));
         return new ImageCaptchaVO(captchaId, IMAGE_PREFIX + renderImage(code), authProperties.getImageCaptchaExpireMinutes() * 60);
@@ -135,5 +135,16 @@ public class ImageCaptchaServiceImpl {
     }
 
     private record CaptchaEntry(String code, LocalDateTime expireAt) {
+    }
+
+    public static String alphaNumericCode(int length) {
+        if (length < 1 || length > 10) {
+            throw new IllegalArgumentException("验证码长度必须在1到10位之间");
+        }
+        StringBuilder builder = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            builder.append(ALPHA_NUMERIC[RANDOM.nextInt(ALPHA_NUMERIC.length)]);
+        }
+        return builder.toString();
     }
 }

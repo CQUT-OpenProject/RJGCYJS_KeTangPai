@@ -1,21 +1,16 @@
 package com.xinke.auth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xinke.auth.dto.LoginRequest;
 import com.xinke.auth.dto.RegisterRequest;
 import com.xinke.auth.dto.ResetPasswordRequest;
-import com.xinke.auth.dto.SendSmsRequest;
 import com.xinke.auth.dto.ChangePasswordRequest;
 import com.xinke.auth.dto.ChangePhoneRequest;
 import com.xinke.auth.dto.UpdateProfileRequest;
-import com.xinke.auth.entity.SmsCode;
 import com.xinke.auth.entity.User;
-import com.xinke.auth.mapper.SmsCodeMapper;
 import com.xinke.auth.mapper.UserMapper;
 import com.xinke.auth.vo.ImageCaptchaVO;
 import com.xinke.auth.vo.LoginVO;
-import com.xinke.auth.vo.SmsSendVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.auth.vo.UserVO;
 import com.xinke.common.auth.AuthTokenService;
@@ -24,8 +19,6 @@ import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
 import com.xinke.common.util.PasswordUtils;
-import com.xinke.common.util.VerificationCodeUtils;
-import com.xinke.config.AuthProperties;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -40,31 +33,28 @@ public class AuthServiceImpl {
     private static final String PHONE_REGEXP = "^1[3-9]\\d{9}$";
 
     private final UserMapper userMapper;
-    private final SmsCodeMapper smsCodeMapper;
     private final AuthTokenService authTokenService;
-    private final AuthProperties authProperties;
     private final ImageCaptchaServiceImpl imageCaptchaService;
 
     public AuthServiceImpl(
             UserMapper userMapper,
-            SmsCodeMapper smsCodeMapper,
             AuthTokenService authTokenService,
-            AuthProperties authProperties,
             ImageCaptchaServiceImpl imageCaptchaService
     ) {
         this.userMapper = userMapper;
-        this.smsCodeMapper = smsCodeMapper;
         this.authTokenService = authTokenService;
-        this.authProperties = authProperties;
         this.imageCaptchaService = imageCaptchaService;
     }
 
+    /**
+     * 登录服务
+     * @param request
+     * @return
+     */
     public LoginVO login(LoginRequest request) {
         User user = switch (request.getLoginType()) {
             case "account" -> loginByAccount(request);
-            case "sms" -> loginBySms(request);
-            case "wechat" -> loginByWechat(request);
-            default -> throw new BusinessException(ResponseCode.BAD_REQUEST, "不支持的登录方式");
+          default -> throw new BusinessException(ResponseCode.BAD_REQUEST, "不支持的登录方式");
         };
         String token = authTokenService.createToken(user.getId(), user.getRole());
         return new LoginVO(token, UserVO.from(user));
@@ -97,42 +87,29 @@ public class AuthServiceImpl {
         return new SuccessVO(true);
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public SmsSendVO sendSms(SendSmsRequest request) {
-        LocalDateTime now = DateTimeUtils.now();
-        String phone = request.getPhone().trim();
-        String type = request.getType().trim();
-        ensureSmsCanSend(phone, type, now);
-        expirePreviousSmsCodes(phone, type);
-
-        String code = VerificationCodeUtils.numericCode(authProperties.getSmsCodeLength());
-        SmsCode smsCode = new SmsCode();
-        smsCode.setId(UUID.randomUUID().toString());
-        smsCode.setPhone(phone);
-        smsCode.setType(type);
-        smsCode.setCode(code);
-        smsCode.setUsed(0);
-        smsCode.setExpireAt(now.plusMinutes(authProperties.getSmsExpireMinutes()));
-        smsCode.setCreatedAt(now);
-        smsCodeMapper.insert(smsCode);
-        String debugCode = authProperties.isSmsDebugEnabled() ? code : null;
-        return new SmsSendVO(authProperties.getSmsExpireMinutes() * 60, debugCode);
-    }
-
     public ImageCaptchaVO generateImageCaptcha() {
         return imageCaptchaService.generate();
     }
 
+    /**
+     * 当前用户登出
+     */
     public SuccessVO logout(String authorization) {
         authTokenService.logout();
         return new SuccessVO(true);
     }
 
+    /**
+     * 获取用户个人资料
+     */
     public UserVO getProfile(String authorization) {
         User user = getCurrentActiveUser(authorization);
         return UserVO.from(user);
     }
 
+    /**
+     * 更新用户个人资料
+     */
     @Transactional(rollbackFor = Exception.class)
     public UserVO updateProfile(String authorization, UpdateProfileRequest request) {
         User user = getCurrentActiveUser(authorization);
@@ -144,6 +121,9 @@ public class AuthServiceImpl {
         return UserVO.from(user);
     }
 
+    /**
+     * 更换手机号
+     */
     @Transactional(rollbackFor = Exception.class)
     public UserVO changePhone(String authorization, ChangePhoneRequest request) {
         User user = getCurrentActiveUser(authorization);
@@ -153,7 +133,6 @@ public class AuthServiceImpl {
             return UserVO.from(user);
         }
         ensurePhoneAvailable(newPhone, user.getId());
-        verifySmsCode(newPhone, request.getCode(), "reset");
 
         if (isPhoneLoginAccount(user)) {
             String currentPassword = trimToEmpty(request.getCurrentPassword());
@@ -202,13 +181,15 @@ public class AuthServiceImpl {
         return new SuccessVO(true);
     }
 
+    /**
+     * 重置密码
+     */
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO resetPassword(ResetPasswordRequest request) {
         User user = findByAccountOrPhoneOrEmail(request.getAccount());
         if (user == null) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
         }
-        verifySmsCode(request.getAccount(), request.getCode(), "reset");
         user.setPasswordHash(PasswordUtils.hash(user.getAccount(), request.getNewPassword()));
         user.setUpdatedAt(DateTimeUtils.now());
         userMapper.updateById(user);
@@ -228,27 +209,6 @@ public class AuthServiceImpl {
             throw new BusinessException(ResponseCode.UNAUTHORIZED, "账号或密码错误");
         }
         return user;
-    }
-
-    private User loginBySms(LoginRequest request) {
-        if (!StringUtils.hasText(request.getPhone()) || !StringUtils.hasText(request.getCode())) {
-            throw new BusinessException(ResponseCode.BAD_REQUEST, "手机号和验证码不能为空");
-        }
-        verifySmsCode(request.getPhone(), request.getCode(), "login");
-        User user = findByAccountOrPhoneOrEmail(request.getPhone());
-        if (user == null) {
-            throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");
-        }
-        return user;
-    }
-
-    private User loginByWechat(LoginRequest request) {
-        String account = StringUtils.hasText(request.getAccount()) ? request.getAccount() : "wechat_guest";
-        User user = findByAccountOrPhoneOrEmail(account);
-        if (user != null) {
-            return user;
-        }
-        throw new BusinessException(ResponseCode.NOT_FOUND, "第三方账号未绑定");
     }
 
     private User getCurrentActiveUser(String authorization) {
@@ -302,6 +262,11 @@ public class AuthServiceImpl {
         }
     }
 
+    /**
+     * 验证是不是手机号登录的账号
+     * @param user
+     * @return
+     */
     private boolean isPhoneLoginAccount(User user) {
         String account = trimToEmpty(user.getAccount());
         if (!isPhone(account)) {
@@ -326,52 +291,6 @@ public class AuthServiceImpl {
 
     private String trimToEmpty(String value) {
         return value == null ? "" : value.trim();
-    }
-
-    private void verifySmsCode(String phone, String code, String type) {
-        String normalizedPhone = phone == null ? "" : phone.trim();
-        String normalizedCode = code == null ? "" : code.trim();
-        SmsCode smsCode = smsCodeMapper.selectOne(new LambdaQueryWrapper<SmsCode>()
-                .eq(SmsCode::getPhone, normalizedPhone)
-                .eq(SmsCode::getType, type)
-                .eq(SmsCode::getCode, normalizedCode)
-                .eq(SmsCode::getUsed, 0)
-                .gt(SmsCode::getExpireAt, DateTimeUtils.now())
-                .orderByDesc(SmsCode::getCreatedAt)
-                .last("LIMIT 1"));
-        if (smsCode == null) {
-            throw new BusinessException(ResponseCode.VALIDATION_FAILED, "验证码错误或已过期");
-        }
-        smsCode.setUsed(1);
-        smsCodeMapper.updateById(smsCode);
-    }
-
-    private void ensureSmsCanSend(String phone, String type, LocalDateTime now) {
-        int rateLimitSeconds = authProperties.getSmsRateLimitSeconds();
-        if (rateLimitSeconds <= 0) {
-            return;
-        }
-        SmsCode latestSmsCode = smsCodeMapper.selectOne(new LambdaQueryWrapper<SmsCode>()
-                .eq(SmsCode::getPhone, phone)
-                .eq(SmsCode::getType, type)
-                .orderByDesc(SmsCode::getCreatedAt)
-                .last("LIMIT 1"));
-        if (latestSmsCode == null || latestSmsCode.getCreatedAt() == null) {
-            return;
-        }
-        LocalDateTime nextAvailableAt = latestSmsCode.getCreatedAt().plusSeconds(rateLimitSeconds);
-        if (nextAvailableAt.isAfter(now)) {
-            long waitSeconds = java.time.Duration.between(now, nextAvailableAt).toSeconds();
-            throw new BusinessException(ResponseCode.TOO_MANY_REQUESTS, "验证码发送过于频繁，请" + waitSeconds + "秒后再试");
-        }
-    }
-
-    private void expirePreviousSmsCodes(String phone, String type) {
-        smsCodeMapper.update(null, new UpdateWrapper<SmsCode>()
-                .eq("phone", phone)
-                .eq("type", type)
-                .eq("used", 0)
-                .set("used", 1));
     }
 }
 

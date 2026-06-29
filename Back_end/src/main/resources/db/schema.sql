@@ -343,20 +343,6 @@ CREATE TABLE notifications (
   CONSTRAINT fk_notifications_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知表';
 
-CREATE TABLE messages (
-  id VARCHAR(36) NOT NULL COMMENT '私信ID',
-  sender_id VARCHAR(36) NOT NULL COMMENT '发送用户ID',
-  receiver_id VARCHAR(36) NOT NULL COMMENT '接收用户ID',
-  content TEXT NOT NULL COMMENT '消息内容',
-  read_flag TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已读：0未读，1已读',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
-  PRIMARY KEY (id),
-  KEY idx_messages_receiver_read (receiver_id, read_flag, created_at),
-  KEY idx_messages_sender (sender_id, created_at),
-  CONSTRAINT fk_messages_sender FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_messages_receiver FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='私信表';
-
 CREATE TABLE feedback (
   id VARCHAR(36) NOT NULL COMMENT '反馈ID',
   user_id VARCHAR(36) NOT NULL COMMENT '提交用户ID',

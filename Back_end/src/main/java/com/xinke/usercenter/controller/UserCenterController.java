@@ -4,7 +4,6 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.usercenter.dto.FeedbackRequest;
 import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
-import com.xinke.usercenter.vo.MessageVO;
 import com.xinke.usercenter.vo.NotificationVO;
 import com.xinke.usercenter.vo.UnreadCountVO;
 import jakarta.validation.Valid;
@@ -38,13 +37,6 @@ public class UserCenterController {
     @SaCheckLogin
     public UnreadCountVO unreadCount(@RequestHeader(value = "Authorization", required = false) String authorization) {
         return userCenterService.unreadCount(authorization);
-    }
-
-    /** 查询当前用户的消息列表。 */
-    @GetMapping("/messages")
-    @SaCheckLogin
-    public List<MessageVO> messages(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return userCenterService.messages(authorization);
     }
 
     /** 提交当前用户的反馈内容。 */

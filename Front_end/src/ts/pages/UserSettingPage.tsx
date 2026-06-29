@@ -8,6 +8,7 @@ import {
   ChevronsRight,
 } from "lucide-react";
 import * as api from "../api";
+import AiAssistant from "../components/AiAssistant";
 import { getErrorMessage } from "../utils/authForms";
 
 type SettingTab = "account" | "notice";
@@ -47,7 +48,13 @@ type ProfileForm = ProfileDetails & {
 };
 
 /** 用户设置页 */
-export default function UserSettingPage() {
+interface UserSettingPageProps {
+  showAiAssistant?: boolean;
+}
+
+export default function UserSettingPage({
+  showAiAssistant = true,
+}: UserSettingPageProps) {
   const [activeTab, setActiveTab] = React.useState<SettingTab>("account");
   const [user, setUser] = React.useState<api.User | null>(() => api.getAuthUser());
   const [dialog, setDialog] = React.useState<DialogType>(null);
@@ -342,7 +349,8 @@ export default function UserSettingPage() {
   ];
 
   return (
-    <main className="user-setting-page">
+    <>
+      <main className="user-setting-page">
       <section className="usp-shell">
         <div className="usp-profile-head">
           <span className="usp-profile-avatar">
@@ -505,7 +513,23 @@ export default function UserSettingPage() {
           </form>
         </SettingDialog>
       )}
-    </main>
+      </main>
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="user-setting-page"
+          pageData={{
+            activeTab,
+            userName: profileName,
+            role: user?.role || "",
+            school: textValue(user?.school),
+            hasPhone: Boolean(phone),
+            hasEmail: Boolean(email),
+            profileEditing,
+            currentDialog: dialog || "",
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

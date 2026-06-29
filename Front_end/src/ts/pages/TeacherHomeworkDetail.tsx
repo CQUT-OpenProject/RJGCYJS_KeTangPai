@@ -21,6 +21,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import * as api from "../api";
+import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 type ReviewFilter = "all" | "unreviewed" | "reviewed" | "unsubmitted";
@@ -55,7 +56,13 @@ const shareStatusOptions = ["不限", "已分享", "未分享"];
 const memberGroupOptions = ["不限", "默认分组"];
 
 // 教师作业详情页
-export default function TeacherHomeworkDetail() {
+interface TeacherHomeworkDetailProps {
+  showAiAssistant?: boolean;
+}
+
+export default function TeacherHomeworkDetail({
+  showAiAssistant = true,
+}: TeacherHomeworkDetailProps) {
   const route = getHomeworkRouteParams();
   const [state, setState] = React.useState<HomeworkPageState>(initialState);
   const [activeTab, setActiveTab] = React.useState<DetailTab>(route.tabIndex === "review" ? "review" : "detail");
@@ -319,6 +326,26 @@ export default function TeacherHomeworkDetail() {
           )}
         </div>
       </main>
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="teacher-homework-detail"
+          pageData={{
+            activeTab,
+            reviewFilter,
+            search,
+            courseId: route.courseId,
+            homeworkId: route.homeworkId,
+            courseName: course?.name || "",
+            homeworkTitle: title,
+            totalScore: totalScore ?? "",
+            visibleSubmissionCount: visibleRows.length,
+            reviewedCount: stats.reviewed ?? "",
+            unreviewedCount: stats.unreviewed ?? "",
+            unsubmittedCount: stats.unsubmitted ?? "",
+            fallbackMode: state.fallbackMode,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

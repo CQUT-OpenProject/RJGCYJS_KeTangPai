@@ -28,20 +28,108 @@ export default function AiAssistant({
   const [suggestions, setSuggestions] = React.useState<string[]>([]);
   const [expanded, setExpanded] = React.useState(false);
   const [currentCmd, setCurrentCmd] = React.useState("");
-  const pointerDownRef = React.useRef<{ x: number; y: number } | null>(null);
 
-  /** 记录指针按下点 */
-  const handlePointerDown = (event: React.PointerEvent) => {
-    pointerDownRef.current = { x: event.clientX, y: event.clientY };
-  };
+  /* —— 全屏拖动 + 双击隐藏 —— */
+  const [position, setPosition] = React.useState({ x: 16, y: 64 });
+  const [hidden, setHidden] = React.useState(false);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const dragStateRef = React.useRef<{ startX: number; startY: number; posX: number; posY: number } | null>(null);
+  const isDraggingRef = React.useRef(false);
+  const clickTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastClickTimeRef = React.useRef(0);
+  const rafRef = React.useRef<number | null>(null);
+  const pendingPosRef = React.useRef<{ x: number; y: number } | null>(null);
 
-  /** 点击抬起后触发翻转 */
-  const handlePointerUp = (event: React.PointerEvent) => {
-    if (!pointerDownRef.current) return;
-    const dx = event.clientX - pointerDownRef.current.x;
-    const dy = event.clientY - pointerDownRef.current.y;
-    if (Math.sqrt(dx * dx + dy * dy) < 5 && !flipped) setFlipped(true);
-    pointerDownRef.current = null;
+  React.useEffect(() => {
+    return () => {
+      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  /**
+   * 开始拖动，同时区分「拖动 / 单击翻转 / 双击隐藏」。
+   * @param isHeader 是否从聊天面板头部发起（头部仅支持拖动 + 双击隐藏，不支持翻转）
+   */
+  const beginDrag = (event: React.PointerEvent, isHeader = false) => {
+    dragStateRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      posX: position.x,
+      posY: position.y,
+    };
+    isDraggingRef.current = false;
+
+    const handleMove = (e: PointerEvent) => {
+      if (!dragStateRef.current) return;
+      const dx = e.clientX - dragStateRef.current.startX;
+      const dy = e.clientY - dragStateRef.current.startY;
+      if (!isDraggingRef.current && Math.sqrt(dx * dx + dy * dy) > 5) {
+        isDraggingRef.current = true;
+        setIsDragging(true);
+      }
+      if (isDraggingRef.current) {
+        const clampedX = Math.max(-100, Math.min(window.innerWidth - 160, dragStateRef.current.posX + dx));
+        const clampedY = Math.max(0, Math.min(window.innerHeight - 60, dragStateRef.current.posY + dy));
+        /* 用 rAF 批量更新，每帧最多一次 setPosition，避免高频重渲染 */
+        pendingPosRef.current = { x: clampedX, y: clampedY };
+        if (rafRef.current === null) {
+          rafRef.current = requestAnimationFrame(() => {
+            rafRef.current = null;
+            if (pendingPosRef.current) {
+              setPosition(pendingPosRef.current);
+              pendingPosRef.current = null;
+            }
+          });
+        }
+      }
+    };
+
+    const handleUp = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      /* 取消待执行的 rAF，并立即刷新最终位置 */
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (pendingPosRef.current) {
+        setPosition(pendingPosRef.current);
+        pendingPosRef.current = null;
+      }
+      if (isDraggingRef.current) {
+        isDraggingRef.current = false;
+        setIsDragging(false);
+        dragStateRef.current = null;
+        return;
+      }
+      dragStateRef.current = null;
+
+      const now = Date.now();
+      if (now - lastClickTimeRef.current < 300) {
+        /* 双击 → 隐藏 */
+        if (clickTimerRef.current) {
+          clearTimeout(clickTimerRef.current);
+          clickTimerRef.current = null;
+        }
+        lastClickTimeRef.current = 0;
+        setHidden(true);
+        return;
+      }
+
+      lastClickTimeRef.current = now;
+
+      if (!isHeader) {
+        /* 正面单击 → 延迟翻转（等待可能的双击） */
+        clickTimerRef.current = setTimeout(() => {
+          clickTimerRef.current = null;
+          setFlipped(true);
+        }, 250);
+      }
+    };
+
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
   };
 
   /** 发送聊天内容 */
@@ -118,10 +206,30 @@ export default function AiAssistant({
       : "";
   const needsExpand = lastReply.length > 80;
 
+  /* 隐藏态：浮动小按钮，点击恢复 */
+  if (hidden) {
+    return (
+      <button
+        className="ai-agent-fab"
+        onClick={() => setHidden(false)}
+        title="显示 AI 助手"
+        aria-label="显示 AI 助手"
+      >
+        <span className="ai-agent-fab-text">AI</span>
+      </button>
+    );
+  }
+
   return (
-    <div className="ai-flip-container">
-      <div className={`ai-flip-inner ${flipped ? "flipped" : ""}`}>
-        <div className="ai-flip-front" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+    <div
+      className="ai-flip-container"
+      style={{
+        transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
+        willChange: isDragging ? "transform" : "auto",
+      }}
+    >
+      <div className={`ai-flip-inner ${flipped ? "flipped" : ""} ${isDragging ? "dragging" : ""}`}>
+        <div className="ai-flip-front" onPointerDown={(e) => beginDrag(e, false)}>
           <Suspense fallback={<div style={{ padding: 20, textAlign: "center", color: "#999" }}>加载中...</div>}>
             <Lanyard
               position={[0, 0, 2.5]}
@@ -130,14 +238,16 @@ export default function AiAssistant({
               frontImage="/assets/ai-assistant.png"
               imageFit="contain"
               lanyardWidth={6}
+              paused={isDragging}
             />
           </Suspense>
         </div>
         <div className="ai-flip-back">
           <div className="ai-chat-inner">
-            <div className="ai-assistant-header">
+            <div className="ai-assistant-header" onPointerDown={(e) => beginDrag(e, true)}>
               <button className="ai-back-btn" onClick={handleBack}>{"<"}</button>
               <span className="ai-chat-title">{currentCmd || "AI 智能助手"}</span>
+              <span className="ai-drag-hint">双击隐藏</span>
             </div>
             {viewState === "idle" ? (
               <div className="ai-idle-body">

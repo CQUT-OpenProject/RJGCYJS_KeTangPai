@@ -1,6 +1,7 @@
 import React from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import * as api from "../api";
+import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 type MemberPanelKey = "teaching" | "students" | "search";
@@ -10,7 +11,13 @@ type SortDirection = "none" | "ascending" | "descending";
 const pageSizeOptions = [50, 100, 150, 200];
 const defaultStudentTag = "默认标签";
 
-export default function TeacherMemberPage() {
+interface TeacherMemberPageProps {
+  showAiAssistant?: boolean;
+}
+
+export default function TeacherMemberPage({
+  showAiAssistant = true,
+}: TeacherMemberPageProps) {
   const routeHash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const courseId = getMemberCourseId(routeHash);
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
@@ -275,6 +282,26 @@ export default function TeacherMemberPage() {
           onClose={() => setMessageMember(null)}
         />
       )}
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="teacher-member-page"
+          pageData={{
+            courseId,
+            courseName: course?.name || "",
+            activePanel,
+            search: committedSearch,
+            teacherCount: teachingMembers.length,
+            studentCount: studentMembers.length,
+            totalRows,
+            currentPage,
+            pageSize,
+            privateMessageOpen: Boolean(messageMember),
+            visibleMembers: pagedRows
+              .slice(0, 10)
+              .map((member) => member.name || member.account || member.id),
+          }}
+        />
+      ) : null}
     </div>
   );
 }

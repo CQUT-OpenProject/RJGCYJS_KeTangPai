@@ -14,6 +14,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import * as api from "../api";
+import AiAssistant from "../components/AiAssistant";
 
 type PreviewState = {
   loading?: boolean;
@@ -24,7 +25,13 @@ type PreviewState = {
 
 type DetailTab = "comments" | "questions";
 
-export default function MaterialStudyPage() {
+interface MaterialStudyPageProps {
+  showAiAssistant?: boolean;
+}
+
+export default function MaterialStudyPage({
+  showAiAssistant = true,
+}: MaterialStudyPageProps) {
   const route = readMaterialStudyRoute();
   const [course, setCourse] = React.useState<api.CourseDetail | null>(null);
   const [activity, setActivity] = React.useState<api.Activity | null>(null);
@@ -304,6 +311,23 @@ export default function MaterialStudyPage() {
           setZoom={setZoom}
           onDownload={download}
           onClose={() => setPreviewOpen(false)}
+        />
+      ) : null}
+      {showAiAssistant && !previewOpen ? (
+        <AiAssistant
+          pageType="material-study-page"
+          pageData={{
+            courseId: route.courseId,
+            materialId: route.materialId,
+            courseName: course?.name || "",
+            materialTitle: activity?.title || "",
+            activeTab,
+            fileName,
+            fileKind,
+            commentCount: comments.length,
+            previewOpen,
+            materialSource: content.source || "",
+          }}
         />
       ) : null}
     </div>

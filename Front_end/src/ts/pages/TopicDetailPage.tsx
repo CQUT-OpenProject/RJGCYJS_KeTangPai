@@ -1,6 +1,7 @@
 import React from "react";
 import { FileText, Paperclip, Send } from "lucide-react";
 import * as api from "../api";
+import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
 type TopicState = {
@@ -15,7 +16,13 @@ const initialState: TopicState = {
   detail: null,
 };
 
-export default function TopicDetailPage() {
+interface TopicDetailPageProps {
+  showAiAssistant?: boolean;
+}
+
+export default function TopicDetailPage({
+  showAiAssistant = true,
+}: TopicDetailPageProps) {
   const route = getTopicRouteParams();
   const [state, setState] = React.useState<TopicState>(initialState);
   const [comment, setComment] = React.useState("");
@@ -162,6 +169,18 @@ export default function TopicDetailPage() {
           )}
         </div>
       </main>
+      {showAiAssistant ? (
+        <AiAssistant
+          pageType="topic-detail-page"
+          pageData={{
+            courseId: route.courseId,
+            topicId: route.topicId,
+            topicTitle: state.detail?.activity.title || "",
+            commentCount: state.detail?.comments.length ?? 0,
+            realName,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -87,7 +87,7 @@ public class AiServiceImpl {
         String intent = detectIntent(message);
         String pageName = pageName(request.pageType());
         String courseName = value(request.pageData(), "courseName");
-        String activeTab = value(request.pageData(), "activeTab");
+        String activeTab = firstValue(request.pageData(), "activeTab", "activePanel");
         String contentMode = value(request.pageData(), "contentMode");
         String courses = joinedListValue(request.pageData(), "courses");
 
@@ -168,6 +168,12 @@ public class AiServiceImpl {
 
     private List<String> pageSuggestions(String pageType) {
         return switch (pageType) {
+            case "teacher-homework-detail" -> List.of("Generate review tips", "List missing submissions", "Summarize homework results");
+            case "student-homework-detail" -> List.of("Summarize homework requirements", "Build a submission checklist", "Explain score improvement ideas");
+            case "teacher-member-page" -> List.of("Summarize class members", "Analyze member structure", "Draft communication tips");
+            case "material-study-page" -> List.of("Summarize material highlights", "Generate study questions", "Create a reading summary");
+            case "topic-detail-page" -> List.of("Summarize discussion points", "Draft a reply", "Extract key questions");
+            case "user-setting-page" -> List.of("Check profile completeness", "Suggest account security actions", "Review notification settings");
             case "teacher-dashboard" -> List.of("创建课程步骤", "整理我教的课程", "查看课程建设建议");
             case "student-dashboard" -> List.of("加入课程步骤", "整理待学习任务", "查看学习建议");
             case "teacher-course-detail" -> List.of("生成章节结构", "设计课堂互动", "输出课程小结");
@@ -178,6 +184,12 @@ public class AiServiceImpl {
 
     private String pageName(String pageType) {
         return switch (pageType) {
+            case "teacher-homework-detail" -> "Teacher homework detail";
+            case "student-homework-detail" -> "Student homework detail";
+            case "teacher-member-page" -> "Teacher member page";
+            case "material-study-page" -> "Material study page";
+            case "topic-detail-page" -> "Topic detail page";
+            case "user-setting-page" -> "User setting page";
             case "teacher-dashboard" -> "教师主页";
             case "student-dashboard" -> "学生主页";
             case "teacher-course-detail" -> "教师课程详情页";
@@ -246,6 +258,16 @@ public class AiServiceImpl {
     private String value(Map<String, Object> data, String key) {
         Object value = data.get(key);
         return value == null ? "" : String.valueOf(value);
+    }
+
+    private String firstValue(Map<String, Object> data, String... keys) {
+        for (String key : keys) {
+            String current = value(data, key);
+            if (StringUtils.hasText(current)) {
+                return current;
+            }
+        }
+        return "";
     }
 }
 

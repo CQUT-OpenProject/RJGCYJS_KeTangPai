@@ -14,12 +14,18 @@
     },
     "ai": {
       "assistant": {
-        "enabled": false,
+        "enabled": true,
         "pages": {
           "studentDashboard": true,
           "teacherDashboard": true,
           "studentCourseDetail": true,
-          "teacherCourseDetail": true
+          "teacherCourseDetail": true,
+          "studentHomeworkDetail": true,
+          "teacherHomeworkDetail": true,
+          "teacherMemberPage": true,
+          "materialStudyPage": true,
+          "topicDetailPage": true,
+          "userSettingPage": true
         },
         "showHomeFeatureCards": true,
         "showTeacherNavigation": true

@@ -1,9 +1,6 @@
 package com.xinke.ai.agent;
 
 import com.xinke.ai.dto.AiChatRequest;
-import com.xinke.analytics.service.impl.AnalyticsServiceImpl;
-import com.xinke.analytics.vo.AnalyticsVO;
-import com.xinke.analytics.vo.GradeVO;
 import com.xinke.common.response.PageResponse;
 import com.xinke.course.service.impl.CourseServiceImpl;
 import com.xinke.course.vo.ActivityVO;
@@ -23,16 +20,13 @@ import org.springframework.util.StringUtils;
 public class AiAgent {
 
     private final CourseServiceImpl courseService;
-    private final AnalyticsServiceImpl analyticsService;
     private final UserCenterServiceImpl userCenterService;
 
     public AiAgent(
             CourseServiceImpl courseService,
-            AnalyticsServiceImpl analyticsService,
             UserCenterServiceImpl userCenterService
     ) {
         this.courseService = courseService;
-        this.analyticsService = analyticsService;
         this.userCenterService = userCenterService;
     }
 
@@ -54,10 +48,6 @@ public class AiAgent {
                 results.add(safeTool("course_activities", () -> courseActivities(authorization, courseIdOrName)));
             }
 
-            if (containsAny(message, "学情", "分析", "成绩", "薄弱", "掌握", "全班")) {
-                results.add(safeTool("course_analytics", () -> courseAnalytics(authorization, courseIdOrName)));
-                results.add(safeTool("course_grades", () -> courseGrades(authorization, courseIdOrName)));
-            }
         }
 
         if (containsAny(message, "待办", "任务", "未完成", "检查", "提醒")) {
@@ -122,25 +112,7 @@ public class AiAgent {
         return "课程活动：共 " + activities.size() + " 个，最近活动包括：" + names;
     }
 
-    private String courseAnalytics(String authorization, String courseIdOrName) {
-        AnalyticsVO analytics = analyticsService.analytics(authorization, courseIdOrName);
-        return "学情数据：学生数 " + analytics.totalStudents()
-                + "，平均分 " + analytics.averageScore()
-                + "，参与率 " + analytics.participationRate() + "%。";
-    }
-
-    private String courseGrades(String authorization, String courseIdOrName) {
-        List<GradeVO> grades = analyticsService.grades(authorization, courseIdOrName);
-        if (grades.isEmpty()) {
-            return "成绩数据：暂无成绩记录。";
-        }
-        String students = grades.stream()
-                .limit(5)
-                .map(item -> item.studentName() + "(" + item.score() + "/" + item.total() + ")")
-                .reduce((left, right) -> left + "、" + right)
-                .orElse("");
-        return "成绩数据：共 " + grades.size() + " 条，样例：" + students;
-    }
+    
 
     private String todos(String authorization) {
         List<TodoVO> todos = userCenterService.todos(authorization);

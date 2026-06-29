@@ -327,19 +327,6 @@ CREATE TABLE grades (
   CONSTRAINT fk_grades_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='成绩表';
 
-CREATE TABLE analytics_snapshots (
-  id VARCHAR(36) NOT NULL COMMENT '学情快照ID',
-  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
-  total_students INT NOT NULL DEFAULT 0 COMMENT '学生总数',
-  average_score DECIMAL(6,2) NOT NULL DEFAULT 0.00 COMMENT '平均分',
-  participation_rate DECIMAL(5,2) NOT NULL DEFAULT 0.00 COMMENT '参与率百分比',
-  mastery_json JSON NULL COMMENT '知识点掌握情况JSON',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (id),
-  KEY idx_analytics_snapshots_course (course_id, created_at),
-  CONSTRAINT fk_analytics_snapshots_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学情分析快照表';
-
 CREATE TABLE notifications (
   id VARCHAR(36) NOT NULL COMMENT '通知ID',
   user_id VARCHAR(36) NOT NULL COMMENT '接收用户ID',

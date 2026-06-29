@@ -20,10 +20,10 @@ public class SaTokenRoleProvider implements StpInterface {
     public List<String> getPermissionList(Object loginId, String loginType) {
         List<String> roles = getRoleList(loginId, loginType);
         if (roles.contains("teacher")) {
-            return List.of("course:create", "course:manage", "classroom:manage", "analytics:view", "user:view");
+            return List.of("course:create", "course:manage", "classroom:manage", "user:view");
         }
         if (roles.contains("student")) {
-            return List.of("course:join", "course:view", "analytics:view", "user:view");
+            return List.of("course:join", "course:view", "user:view");
         }
         return Collections.emptyList();
     }

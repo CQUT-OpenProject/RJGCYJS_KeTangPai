@@ -27,7 +27,7 @@ export default function LoginPage() {
         <div className="login-art" aria-hidden="true">
           <img src="/assets/login-bg.png" alt="" />
         </div>
-        <section className="login-panel" aria-label="登录">
+        <section className="login-panel" data-login-mode={mode} aria-label="登录">
           <h1>{title}</h1>
           <div className="login-tabs" role="tablist" aria-label="登录方式">
             {modes.map(([key, label]) => (

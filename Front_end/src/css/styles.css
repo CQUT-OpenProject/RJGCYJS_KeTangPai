@@ -503,6 +503,12 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   height: 63px;
   background: url("/assets/qr-all.png") no-repeat 0 0 / cover;
 }
+.login-panel[data-login-mode="wechat"] .login-qr-corner {
+  background-position: 0 67%;
+}
+.login-panel[data-login-mode="account"] .login-qr-corner {
+  background-position: 0 0;
+}
 
 @media (max-width: 1100px) {
   .portal-header { gap: 20px; padding: 0 24px; }

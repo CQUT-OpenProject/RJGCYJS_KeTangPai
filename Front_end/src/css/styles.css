@@ -323,6 +323,9 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
   display: grid;
   gap: 10px;
 }
+.pw-input-wrapper {
+  position: relative;
+}
 .login-form input,
 .code-row input,
 .image-captcha-row input {
@@ -346,6 +349,23 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .image-captcha-row input:focus {
   border-color: rgb(66, 133, 244);
 }
+.pw-input-wrapper input {
+  padding-right: 56px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 34px;
+  height: 26px;
+  transform: translateY(-50%);
+  color: rgb(66, 133, 244);
+  background: rgba(66, 133, 244, .06);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .login-options {
   display: flex;
   justify-content: space-between;
@@ -406,6 +426,7 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .code-row button:disabled,
 .captcha-row > button:disabled,
 .image-captcha-btn:disabled,
+.pw-toggle:disabled,
 .login-options button:disabled,
 .login-form input:disabled,
 .code-row input:disabled,

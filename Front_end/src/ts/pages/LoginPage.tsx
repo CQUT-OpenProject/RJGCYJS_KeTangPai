@@ -1,4 +1,5 @@
 import React from "react";
+import { Eye, EyeOff } from "lucide-react";
 import * as api from "../api";
 import ImageCaptchaField from "../components/ImageCaptchaField";
 import { useImageCaptcha } from "../hooks/useImageCaptcha";
@@ -86,6 +87,7 @@ function LoginOptions({
 function AccountLoginForm() {
   const [account, setAccount] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [captchaCode, setCaptchaCode] = React.useState("");
   const [remember, setRemember] = React.useState(true);
   const [loading, setLoading] = React.useState(false);
@@ -144,17 +146,29 @@ function AccountLoginForm() {
         value={account}
         disabled={loading}
         onChange={(event) => setAccount(event.target.value)}
-        placeholder="请输入邮箱/手机号/账号"
+        placeholder="请输入邮箱/手机号"
       />
-      <input
-        aria-label="密码"
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        disabled={loading}
-        onChange={(event) => setPassword(event.target.value)}
-        placeholder="请输入密码"
-      />
+      <div className="pw-input-wrapper">
+        <input
+          aria-label="密码"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          value={password}
+          disabled={loading}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="请输入密码"
+        />
+        <button
+          type="button"
+          className="pw-toggle"
+          disabled={loading}
+          onClick={() => setShowPassword(!showPassword)}
+          title={showPassword ? "隐藏密码" : "显示密码"}
+          aria-label={showPassword ? "隐藏密码" : "显示密码"}
+        >
+          {showPassword ? <Eye size={16} /> : <EyeOff size={16} />}
+        </button>
+      </div>
       <ImageCaptchaField
         value={captchaCode}
         disabled={loading}

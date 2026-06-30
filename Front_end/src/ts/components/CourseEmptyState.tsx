@@ -1,5 +1,7 @@
+/** 课程空状态占位组件 — 无课程时的引导提示视图 */
 import "../../css/course-empty-state.css";
 
+/** 课程空状态占位组件属性 */
 interface CourseEmptyStateProps {
   text?: string;
   className?: string;

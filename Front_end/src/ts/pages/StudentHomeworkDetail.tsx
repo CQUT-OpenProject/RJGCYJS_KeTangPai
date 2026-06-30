@@ -1,11 +1,14 @@
+/** 学生作业提交详情页 — 查看作业要求、上传附件与提交答案 */
 import React from "react";
 import { Download, Eye, FileText, Paperclip, Send, Upload } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
+/** 学生作业页标签类型 */
 type StudentHomeworkTab = "detail" | "submit";
 
+/** 学生作业页加载状态 */
 type StudentHomeworkState = {
   loading: boolean;
   error: string;
@@ -20,6 +23,7 @@ const initialState: StudentHomeworkState = {
   fallbackMode: false,
 };
 
+/** 学生作业详情页组件属性 */
 interface StudentHomeworkDetailProps {
   showAiAssistant?: boolean;
 }
@@ -259,6 +263,7 @@ export default function StudentHomeworkDetail({
   );
 }
 
+/** 学生作业状态占位视图 */
 function StudentHomeworkStateView({ text, href }: { text: string; href?: string }) {
   return (
     <section className="student-homework-state">
@@ -269,6 +274,7 @@ function StudentHomeworkStateView({ text, href }: { text: string; href?: string 
   );
 }
 
+/** 学生作业详情面板（查看作业要求、附件、评论） */
 function StudentHomeworkDetailPanel({
   title,
   content,
@@ -356,6 +362,7 @@ function StudentHomeworkDetailPanel({
   );
 }
 
+/** 作业内容附件列表（预览/下载） */
 function HomeworkContentAttachmentList({
   attachments,
   onNotice,
@@ -416,6 +423,7 @@ function HomeworkContentAttachmentList({
   );
 }
 
+/** 学生作业提交面板（上传附件、确认提交） */
 function StudentHomeworkSubmitPanel({
   courseId,
   homeworkId,
@@ -587,6 +595,7 @@ function StudentHomeworkSubmitPanel({
   );
 }
 
+/** 学生作业批阅状态展示 */
 function StudentHomeworkReviewStatus({ submission }: { submission?: api.HomeworkSubmission | null }) {
   const state = getStudentSubmissionState(submission);
   if (!submission || state === "unsubmitted") return null;
@@ -606,6 +615,7 @@ function StudentHomeworkReviewStatus({ submission }: { submission?: api.Homework
   );
 }
 
+/** 作业摘要信息头部 */
 function HomeworkSummary({ title, meta, action }: { title: string; meta: string[]; action?: React.ReactNode }) {
   return (
     <header className="student-homework-summary">
@@ -628,6 +638,7 @@ function HomeworkSummary({ title, meta, action }: { title: string; meta: string[
   );
 }
 
+/** 解析作业路由参数 */
 function getHomeworkRouteParams() {
   const routeHash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const queryIndex = routeHash.indexOf("?");
@@ -640,11 +651,13 @@ function getHomeworkRouteParams() {
   };
 }
 
+/** 加载远程作业详情 */
 async function loadRemoteHomeworkDetail(courseId: string, homeworkId: string) {
   const res = await api.getHomeworkDetail(courseId, homeworkId);
   return normalizeHomeworkDetail(res.data);
 }
 
+/** 降级加载作业详情（通过课程活动接口拼凑数据） */
 async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) {
   const [courseResult, activitiesResult] = await Promise.all([
     api.getCourseDetail(courseId),
@@ -665,6 +678,7 @@ async function loadFallbackHomeworkDetail(courseId: string, homeworkId: string) 
   });
 }
 
+/** 标准化作业详情数据结构 */
 function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail {
   return {
     ...detail,
@@ -673,8 +687,10 @@ function normalizeHomeworkDetail(detail: api.HomeworkDetail): api.HomeworkDetail
   };
 }
 
+/** 学生作业提交状态 */
 type StudentSubmissionState = "draft" | "submitted" | "reviewed" | "returned" | "unsubmitted" | "unknown";
 
+/** 获取学生提交状态枚举 */
 function getStudentSubmissionState(submission?: api.HomeworkSubmission | null): StudentSubmissionState {
   if (!submission) return "unsubmitted";
   const status = (submission.status || "").toLowerCase();
@@ -688,6 +704,7 @@ function getStudentSubmissionState(submission?: api.HomeworkSubmission | null): 
   return "unknown";
 }
 
+/** 构建学生提交状态展示文案 */
 function buildStudentSubmissionCopy(
   state: StudentSubmissionState,
   scoreText: string,
@@ -730,12 +747,14 @@ function buildStudentSubmissionCopy(
   };
 }
 
+/** 格式化批阅分数 */
 function formatReviewScore(submission: api.HomeworkSubmission) {
   if (typeof submission.score !== "number") return "";
   const total = typeof submission.totalScore === "number" ? submission.totalScore : 100;
   return `${submission.score}/${total}分`;
 }
 
+/** 根据状态返回提交按钮文本 */
 function buildSubmitButtonText(submitting: boolean, state: StudentSubmissionState) {
   if (submitting) return "提交中...";
   if (state === "returned") return "重新提交";
@@ -743,6 +762,7 @@ function buildSubmitButtonText(submitting: boolean, state: StudentSubmissionStat
   return "确认提交";
 }
 
+/** 构建开发者演示用作业详情数据 */
 function buildDemoHomeworkDetail(courseId: string, homeworkId: string): api.HomeworkDetail {
   return {
     course: {
@@ -777,6 +797,7 @@ function buildDemoHomeworkDetail(courseId: string, homeworkId: string): api.Home
   };
 }
 
+/** 构建作业元信息数组 */
 function buildHomeworkMeta(activity: api.Activity | null) {
   if (!activity) return ["个人作业", "提交时间未设置", "100分", "查重"];
 
@@ -791,6 +812,7 @@ function buildHomeworkMeta(activity: api.Activity | null) {
   ].filter(Boolean);
 }
 
+/** 构建作业提交时间范围文案 */
 function buildSubmitRange(activity: api.Activity) {
   const start = formatCompactDateTime(readString(activity, ["startTime", "beginTime", "createdAt"]));
   const end = formatCompactDateTime(activity.deadline || activity.dueAt || activity.endTime || "");
@@ -799,10 +821,12 @@ function buildSubmitRange(activity: api.Activity) {
   return "提交时间未设置";
 }
 
+/** 分数格式化 */
 function formatScore(score?: number) {
   return typeof score === "number" ? `${score}分` : "100分";
 }
 
+/** 精简日期时间格式化 */
 function formatCompactDateTime(value: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -811,6 +835,7 @@ function formatCompactDateTime(value: string) {
   return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 文件大小可读格式化 */
 function formatFileSize(value?: number) {
   if (typeof value !== "number") return "";
   if (value < 1024) return `${value}B`;
@@ -818,6 +843,7 @@ function formatFileSize(value?: number) {
   return `${(value / 1024 / 1024).toFixed(1)}MB`;
 }
 
+/** 文件类型中文映射 */
 function formatFileKind(value?: string) {
   const labels: Record<string, string> = {
     image: "图片",
@@ -831,6 +857,7 @@ function formatFileKind(value?: string) {
   return labels[value || ""] || "附件";
 }
 
+/** 安全清理作业富文本内容 */
 function sanitizeHomeworkHtml(content: string) {
   const fallback = "<p>暂无作业说明</p>";
   if (!content?.trim()) return fallback;
@@ -856,11 +883,13 @@ function sanitizeHomeworkHtml(content: string) {
   return template.innerHTML || fallback;
 }
 
+/** 按优先键名读取字符串字段 */
 function readString(source: unknown, keys: string[]) {
   const value = readRecordValue(source, keys);
   return typeof value === "string" && value.trim() ? value.trim() : "";
 }
 
+/** 按优先键名读取数字字段 */
 function readNumber(source: unknown, keys: string[]) {
   const value = readRecordValue(source, keys);
   if (typeof value === "number") return value;
@@ -871,11 +900,13 @@ function readNumber(source: unknown, keys: string[]) {
   return undefined;
 }
 
+/** 按优先键名读取布尔字段 */
 function readBoolean(source: unknown, keys: string[]) {
   const value = readRecordValue(source, keys);
   return typeof value === "boolean" ? value : undefined;
 }
 
+/** 按优先键名从对象中读取值 */
 function readRecordValue(source: unknown, keys: string[]) {
   if (!source || typeof source !== "object") return undefined;
   const record = source as Record<string, unknown>;
@@ -885,6 +916,7 @@ function readRecordValue(source: unknown, keys: string[]) {
   return undefined;
 }
 
+/** 统一异常提示格式化 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

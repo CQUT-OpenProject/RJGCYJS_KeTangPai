@@ -1,8 +1,9 @@
+/** 自定义光标特效 — GSAP 驱动的指针动画与视差效果 */
 import { useEffect, useRef, useCallback, useMemo, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import "../css/TargetCursor.css";
 
-// 找到定位容器
+/** 找到定位容器 */
 const getContainingBlock = (element: HTMLElement | null) => {
   let node = element?.parentElement;
   while (node && node !== document.documentElement) {
@@ -23,14 +24,14 @@ const getContainingBlock = (element: HTMLElement | null) => {
   return null;
 };
 
-// 获取偏移值
+/** 获取偏移值 */
 const getContainingBlockOffset = (block: Element | null) => {
   if (!block) return { x: 0, y: 0 };
   const rect = (block as HTMLElement).getBoundingClientRect();
   return { x: rect.left + (block as HTMLElement).clientLeft, y: rect.top + (block as HTMLElement).clientTop };
 };
 
-// 光标组件
+/** 光标组件属性 */
 interface TargetCursorProps {
   showPointer?: boolean;
   showTargetFrame?: boolean;
@@ -43,7 +44,7 @@ interface TargetCursorProps {
   cursorColorOnTarget?: string;
 }
 
-// 目标光标渲染
+/** 目标光标渲染组件 */
 export default function TargetCursor({
   showPointer = true,
   showTargetFrame = true,

@@ -1,3 +1,4 @@
+/** 3D 挂绳卡片组件 — 基于 Three.js 的物理仿真名片展示 */
 /* eslint-disable react/no-unknown-property */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, extend, useFrame } from "@react-three/fiber";
@@ -18,6 +19,7 @@ const BLANK_PIXEL =
 const FRONT_UV_RECT = { x: 0, y: 0, w: 0.5, h: 0.755 };
 const BACK_UV_RECT = { x: 0.5, y: 0, w: 0.5, h: 0.757 };
 
+/** 3D 挂绳卡片组件属性 */
 interface LanyardProps {
   position?: [number, number, number];
   gravity?: [number, number, number];
@@ -31,7 +33,7 @@ interface LanyardProps {
   paused?: boolean;
 }
 
-// 悬挂卡片组件
+/** 悬挂卡片组件 */
 export default function Lanyard({
   position = [0, 0, 30],
   gravity = [0, -40, 0],
@@ -111,6 +113,7 @@ export default function Lanyard({
   );
 }
 
+/** 绳索动画组件属性 */
 interface BandProps {
   maxSpeed?: number;
   minSpeed?: number;
@@ -122,7 +125,7 @@ interface BandProps {
   lanyardWidth?: number;
 }
 
-// 绳索动画组件
+/** 绳索动画组件 */
 function Band({
   maxSpeed = 50,
   minSpeed = 0,
@@ -174,7 +177,7 @@ function Band({
 
     ctx.drawImage(baseImg, 0, 0, W, H);
 
-    // 图片适配绘制
+    /** 图片适配绘制 */
     const drawFitted = (img: HTMLImageElement, rect: typeof FRONT_UV_RECT) => {
       const rx = rect.x * W;
       const ry = rect.y * H;

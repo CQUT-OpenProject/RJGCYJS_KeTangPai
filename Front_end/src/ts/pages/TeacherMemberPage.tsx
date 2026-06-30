@@ -1,16 +1,21 @@
+/** 课程成员管理页 — 教学班/学生列表查看、搜索与标签管理 */
 import React from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
+/** 成员面板类型键 */
 type MemberPanelKey = "teaching" | "students" | "search";
+/** 教师成员表格显示模式 */
 type TeacherMemberTableMode = "teaching" | "students" | "search";
+/** 排序方向 */
 type SortDirection = "none" | "ascending" | "descending";
 
 const pageSizeOptions = [50, 100, 150, 200];
 const defaultStudentTag = "默认标签";
 
+/** 教师成员页组件属性 */
 interface TeacherMemberPageProps {
   showAiAssistant?: boolean;
 }
@@ -306,6 +311,7 @@ export default function TeacherMemberPage({
   );
 }
 
+/** 成员行组件（教学班/学生模式切换） */
 function TeacherMemberRow({
   member,
   onMessage,
@@ -342,6 +348,7 @@ function TeacherMemberRow({
   );
 }
 
+/** 成员身份标识组件（头像+姓名+标签） */
 function MemberIdentity({
   compactTag = false,
   member,
@@ -364,6 +371,7 @@ function MemberIdentity({
   );
 }
 
+/** 私信弹窗 */
 function PrivateMessageDialog({
   courseName,
   member,
@@ -402,6 +410,7 @@ function PrivateMessageDialog({
   );
 }
 
+/** 成员页加载/错误状态视图 */
 function TeacherMemberState({ text }: { text: string }) {
   return (
     <div className="teacher-member-page">
@@ -412,6 +421,7 @@ function TeacherMemberState({ text }: { text: string }) {
   );
 }
 
+/** 从路由 hash 中提取课程 ID */
 function getMemberCourseId(routeHash: string) {
   const queryIndex = routeHash.indexOf("?");
   if (queryIndex < 0) return "";
@@ -420,6 +430,7 @@ function getMemberCourseId(routeHash: string) {
   return params.get("courseid") || params.get("courseId") || "";
 }
 
+/** 切换成员面板并清除搜索状态 */
 function selectPanel(
   panel: MemberPanelKey,
   setActivePanel: React.Dispatch<React.SetStateAction<MemberPanelKey>>,
@@ -429,6 +440,7 @@ function selectPanel(
   setCommittedSearch("");
 }
 
+/** 执行成员搜索 */
 function runSearch(
   value: string,
   setActivePanel: React.Dispatch<React.SetStateAction<MemberPanelKey>>,
@@ -445,6 +457,7 @@ function runSearch(
   setCommittedSearch(keyword);
 }
 
+/** 根据激活面板和搜索关键词获取行数据 */
 function getPanelRows(
   activePanel: MemberPanelKey,
   search: string,
@@ -458,6 +471,7 @@ function getPanelRows(
   return studentMembers;
 }
 
+/** 获取当前视图的标题与计数 */
 function getViewMeta(activePanel: MemberPanelKey, count: number) {
   if (activePanel === "teaching") return { title: "教师团队", count };
   if (activePanel === "students") return { title: "全部学生", count };
@@ -465,18 +479,21 @@ function getViewMeta(activePanel: MemberPanelKey, count: number) {
   return { title: "全部学生", count };
 }
 
+/** 获取表格显示模式 */
 function getTableMode(activePanel: MemberPanelKey): TeacherMemberTableMode {
   if (activePanel === "teaching") return "teaching";
   if (activePanel === "search") return "search";
   return "students";
 }
 
+/** 根据表格模式获取列数 */
 function getColumnCount(tableMode: TeacherMemberTableMode) {
   if (tableMode === "teaching") return 4;
   if (tableMode === "search") return 6;
   return 5;
 }
 
+/** 按搜索关键词过滤成员列表 */
 function filterMembers(members: api.Member[], search: string) {
   const keyword = search.trim().toLowerCase();
   if (!keyword) return members;
@@ -484,6 +501,7 @@ function filterMembers(members: api.Member[], search: string) {
   return members.filter((member) => getSearchText(member).includes(keyword));
 }
 
+/** 按姓名排序成员列表 */
 function sortMembers(members: api.Member[], direction: SortDirection) {
   if (direction === "none") return members;
 
@@ -493,12 +511,14 @@ function sortMembers(members: api.Member[], direction: SortDirection) {
   });
 }
 
+/** 获取下一个排序方向 */
 function nextSortDirection(direction: SortDirection): SortDirection {
   if (direction === "none") return "ascending";
   if (direction === "ascending") return "descending";
   return "none";
 }
 
+/** 拼接成员搜索文本 */
 function getSearchText(member: api.Member) {
   return [
     member.name,
@@ -510,28 +530,34 @@ function getSearchText(member: api.Member) {
   ].filter(Boolean).join(" ").toLowerCase();
 }
 
+/** 获取成员显示名称 */
 function getMemberName(member: api.Member) {
   return member.name || member.account || member.id || "";
 }
 
+/** 获取学生标签 */
 function getStudentTag(member: api.Member) {
   return member.tag || defaultStudentTag;
 }
 
+/** 角色中文映射 */
 function formatRole(role: api.Member["role"]) {
   if (role === "teacher") return "管理员";
   if (role === "assistant") return "助教";
   return "学生";
 }
 
+/** 格式化账号显示 */
 function formatAccount(member: api.Member) {
   return member.account || member.id || "--";
 }
 
+/** 格式化学号显示 */
 function formatStudentNo(member: api.Member) {
   return member.studentNo || member.account || member.id || "--";
 }
 
+/** 格式化加入时间 */
 function formatJoinedAt(value?: string) {
   if (!value) return "--";
 
@@ -542,6 +568,7 @@ function formatJoinedAt(value?: string) {
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 统一异常提示格式化 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

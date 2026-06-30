@@ -1,3 +1,4 @@
+/** 根组件 — Hash 路由分发、认证守卫与远程功能开关 */
 import React from "react";
 import TargetCursor from "./TargetCursor";
 import GlobalTopNavigation from "./components/GlobalTopNavigation";

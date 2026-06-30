@@ -1,3 +1,4 @@
+/** 归档课程管理弹窗 — 按角色查看、搜索与恢复已归档课程 */
 import React from "react";
 import { MoreHorizontal, Search, X } from "lucide-react";
 import * as api from "../api";
@@ -11,6 +12,7 @@ export type ArchiveCourseTab = {
   label: string;
 };
 
+/** 归档课程弹窗组件属性 */
 type ArchivedCoursesDialogProps = {
   open: boolean;
   tabs: ArchiveCourseTab[];
@@ -204,6 +206,7 @@ export default function ArchivedCoursesDialog({
   );
 }
 
+/** 归档课程卡片组件 */
 function ArchiveCourseCard({
   course,
   tabKey,
@@ -263,6 +266,7 @@ function ArchiveCourseCard({
   );
 }
 
+/** 按学期分组课程 */
 function groupCoursesBySemester(courses: api.Course[]) {
   return courses.reduce<Record<string, api.Course[]>>((groups, course) => {
     const semester = course.semester || "未设置学期";
@@ -272,6 +276,7 @@ function groupCoursesBySemester(courses: api.Course[]) {
   }, {});
 }
 
+/** 根据课程成员角色判断所属标签 */
 function getCourseTab(course: api.Course, fallbackTab: ArchiveCourseTabKey): ArchiveCourseTabKey {
   if (course.memberRole === "teacher") return "teach";
   if (course.memberRole === "student") return "learn";
@@ -281,6 +286,7 @@ function getCourseTab(course: api.Course, fallbackTab: ArchiveCourseTabKey): Arc
   return fallbackTab;
 }
 
+/** 检查课程是否包含搜索关键词 */
 function courseContainsKeyword(course: api.Course, keyword: string) {
   return [
     course.name,
@@ -293,10 +299,12 @@ function courseContainsKeyword(course: api.Course, keyword: string) {
   ].some((item) => normalizeKeyword(item).includes(keyword));
 }
 
+/** 规范化搜索关键词 */
 function normalizeKeyword(value: string) {
   return value.trim().toLowerCase();
 }
 
+/** 判断加课码是否已停用 */
 function isJoinCodeDisabled(joinCode: string) {
   return joinCode.startsWith("~");
 }

@@ -1,3 +1,4 @@
+/** 应用入口 — 挂载 React 根组件，集中导入全局样式 */
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "../css/styles.css";

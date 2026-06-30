@@ -1,6 +1,7 @@
 import React from "react";
 import type { ImageCaptchaResult } from "../api";
 
+/** 图片验证码字段组件属性 */
 type ImageCaptchaFieldProps = {
   value: string;
   disabled?: boolean;
@@ -10,7 +11,7 @@ type ImageCaptchaFieldProps = {
   onRefresh: () => void;
 };
 
-// 图片验证码字段
+/** 图片验证码输入字段 */
 export default function ImageCaptchaField({
   value,
   disabled,

@@ -1,3 +1,4 @@
+/** Hash 路由导航工具 — 路由规范化、跳转与当前路由解析 */
 /** 规范路由哈希 */
 export function normalizeRouteHash(route: string) {
   const value = route.trim();

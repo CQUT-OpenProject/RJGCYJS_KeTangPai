@@ -1,3 +1,4 @@
+/** 课件资料管理面板 — 资料上传、文件夹组织与下载操作 */
 import React from "react";
 import {
   Check,
@@ -16,10 +17,14 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 
+/** 资料分类类型 */
 type MaterialCategory = "learning" | "mooc" | "screen" | "live";
+/** 资料草稿来源类型 */
 type DraftSource = "file" | "link";
+/** 排序选项 */
 type SortOption = "timeAsc" | "timeDesc" | "nameAsc" | "nameDesc";
 
+/** 课件资料管理面板组件属性 */
 interface CourseMaterialPanelProps {
   role: "teacher" | "student";
   courseId: string;
@@ -30,6 +35,7 @@ interface CourseMaterialPanelProps {
   onContentChanged?: () => Promise<void>;
 }
 
+/** 资料创建草稿数据 */
 interface MaterialDraft {
   source: DraftSource;
   title: string;
@@ -444,6 +450,7 @@ export default function CourseMaterialPanel({
   );
 }
 
+/** 排序控件 */
 function SortControl({
   activeSort,
   open,
@@ -476,6 +483,7 @@ function SortControl({
   );
 }
 
+/** 资料行组件 */
 function MaterialRow({
   activity,
   role,
@@ -577,6 +585,7 @@ function MaterialRow({
   );
 }
 
+/** 资料配置弹窗 */
 function MaterialConfigDialog({ draft, chapters, setDraft, onCancel, onSubmit }: {
   draft: MaterialDraft;
   chapters: api.Chapter[];
@@ -619,6 +628,7 @@ function MaterialConfigDialog({ draft, chapters, setDraft, onCancel, onSubmit }:
   );
 }
 
+/** 安全解析资料内容 JSON */
 function parseMaterialContent(value: string): api.MaterialContent {
   try {
     const parsed = JSON.parse(value || "{}");
@@ -628,12 +638,14 @@ function parseMaterialContent(value: string): api.MaterialContent {
   }
 }
 
+/** 根据资料内容判断所属分类 */
 function materialCategory(activity: api.Activity): MaterialCategory {
   const content = parseMaterialContent(activity.content);
   if (content.category === "mooc" || content.category === "screen" || content.category === "live") return content.category;
   return "learning";
 }
 
+/** 按选项排序资料行 */
 function sortRows(rows: api.Activity[], option: SortOption) {
   return [...rows].sort((a, b) => {
     if (option === "nameAsc" || option === "nameDesc") {
@@ -646,6 +658,7 @@ function sortRows(rows: api.Activity[], option: SortOption) {
   });
 }
 
+/** 拼接资料元信息 */
 function materialMeta(activity: api.Activity, content: api.MaterialContent) {
   const bits = [
     content.materialType || materialSourceLabel(content.source),
@@ -656,17 +669,20 @@ function materialMeta(activity: api.Activity, content: api.MaterialContent) {
   return bits.join(" · ");
 }
 
+/** 资料来源标签映射 */
 function materialSourceLabel(source?: string) {
   if (source === "link") return "外链";
   if (source === "folder") return "文件夹";
   return "资料";
 }
 
+/** 获取当前用户的学习状态 */
 function materialStudyStatus(content: api.MaterialContent) {
   const userId = api.getAuthUser()?.id || "";
   return userId ? content.studyRecords?.[userId]?.status || "" : "";
 }
 
+/** 统计学生学习完成情况 */
 function materialStudyStats(content: api.MaterialContent, studentCount: number) {
   const records = Object.values(content.studyRecords || {});
   const completed = records.filter((record) => record?.status === "completed").length;
@@ -678,6 +694,7 @@ function materialStudyStats(content: api.MaterialContent, studentCount: number) 
   };
 }
 
+/** 构建资料学习页跳转链接 */
 function buildMaterialStudyHref(courseId: string, activity: api.Activity) {
   const params = new URLSearchParams({
     courseid: courseId,
@@ -688,6 +705,7 @@ function buildMaterialStudyHref(courseId: string, activity: api.Activity) {
   return `/#/resource_detail?${params.toString()}`;
 }
 
+/** 文件大小可读格式化 */
 function formatSize(size?: number) {
   if (!size) return "";
   if (size < 1024) return `${size}B`;
@@ -695,11 +713,13 @@ function formatSize(size?: number) {
   return `${(size / 1024 / 1024).toFixed(2)}MB`;
 }
 
+/** 提取文件名后缀 */
 function fileExt(fileName: string) {
   const index = fileName.lastIndexOf(".");
   return index >= 0 ? fileName.slice(index + 1).toUpperCase() : "";
 }
 
+/** 完整日期时间格式化 */
 function formatDateTime(value?: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -708,6 +728,7 @@ function formatDateTime(value?: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 统一异常提示格式化 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

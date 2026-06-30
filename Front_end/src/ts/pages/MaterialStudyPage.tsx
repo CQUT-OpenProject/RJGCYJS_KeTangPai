@@ -1,3 +1,4 @@
+/** 课件/资料学习页 — 文档预览、分页导航与附件下载 */
 import React from "react";
 import {
   ArrowDown,
@@ -16,6 +17,7 @@ import {
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 
+/** 资料预览状态 */
 type PreviewState = {
   loading?: boolean;
   url?: string;
@@ -23,8 +25,10 @@ type PreviewState = {
   error?: string;
 };
 
+/** 讨论区标签类型 */
 type DetailTab = "comments" | "questions";
 
+/** 资料学习页组件属性 */
 interface MaterialStudyPageProps {
   showAiAssistant?: boolean;
 }
@@ -334,6 +338,7 @@ export default function MaterialStudyPage({
   );
 }
 
+/** 资料预览弹窗遮罩层 */
 function ResourcePreviewOverlay({
   activity,
   content,
@@ -386,6 +391,7 @@ function ResourcePreviewOverlay({
   );
 }
 
+/** 资料预览内容区域（支持图片/PDF/文本/文档） */
 function PreviewBody({
   activity,
   content,
@@ -418,10 +424,12 @@ function PreviewBody({
   );
 }
 
+/** 用户头像缩写组件 */
 function Avatar({ name }: { name: string }) {
   return <span className="ktp-resource-avatar">{(name || "用").slice(0, 1).toUpperCase()}</span>;
 }
 
+/** 解析资料学习页路由参数 */
 function readMaterialStudyRoute() {
   const hash = window.location.hash;
   const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
@@ -432,6 +440,7 @@ function readMaterialStudyRoute() {
   };
 }
 
+/** 将学习状态写入活动记录的 content JSON 中 */
 function withStudyStatus(activity: api.Activity, status: "learning" | "completed") {
   const userId = api.getAuthUser()?.id || "";
   if (!userId) return activity;
@@ -451,6 +460,7 @@ function withStudyStatus(activity: api.Activity, status: "learning" | "completed
   return { ...activity, content: JSON.stringify(nextContent) };
 }
 
+/** 安全解析资料内容 JSON */
 function parseMaterialContent(value: string): api.MaterialContent {
   try {
     const parsed = JSON.parse(value || "{}");
@@ -460,6 +470,7 @@ function parseMaterialContent(value: string): api.MaterialContent {
   }
 }
 
+/** 根据文件名后缀判断文件类型 */
 function fileKindFromName(name: string) {
   const lower = name.toLowerCase();
   if (/\.(png|jpe?g|gif|webp|bmp)$/.test(lower)) return "image";
@@ -468,6 +479,7 @@ function fileKindFromName(name: string) {
   return "file";
 }
 
+/** 文件大小可读格式化 */
 function formatSize(size?: number) {
   if (!size) return "";
   if (size < 1024) return `${size}B`;
@@ -475,6 +487,7 @@ function formatSize(size?: number) {
   return `${(size / 1024 / 1024).toFixed(2)}MB`;
 }
 
+/** 完整日期时间格式化 */
 function formatDateTime(value?: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -483,6 +496,7 @@ function formatDateTime(value?: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 精简日期格式化 */
 function formatShortDate(value?: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -491,6 +505,7 @@ function formatShortDate(value?: string) {
   return `${String(date.getFullYear()).slice(2)}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 统一异常提示格式化 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

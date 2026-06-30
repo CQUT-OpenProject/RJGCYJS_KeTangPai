@@ -1,9 +1,11 @@
+/** 全局顶部导航栏 — 登录后的页面导航、用户菜单与消息入口 */
 import React from "react";
 import { Bell, BookOpenCheck, ChevronRight, MoreHorizontal } from "lucide-react";
 import * as api from "../api";
 import { getRouteHref } from "../utils/navigation";
 import UserMenu from "./UserMenu";
 
+/** 全局顶部导航栏组件属性 */
 type GlobalTopNavigationProps = {
   routeHash: string;
   role?: api.User["role"];
@@ -11,6 +13,7 @@ type GlobalTopNavigationProps = {
   user?: api.User | null;
 };
 
+/** 导航栏菜单项 */
 type NavItem = {
   label: string;
   href?: string;

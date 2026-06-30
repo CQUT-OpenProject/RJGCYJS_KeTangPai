@@ -1,9 +1,11 @@
+/** 话题讨论详情页 — 话题内容展示与回复提交 */
 import React from "react";
 import { FileText, Paperclip, Send } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { getCurrentRouteHash } from "../utils/navigation";
 
+/** 话题详情加载状态 */
 type TopicState = {
   loading: boolean;
   error: string;
@@ -16,6 +18,7 @@ const initialState: TopicState = {
   detail: null,
 };
 
+/** 话题详情页组件属性 */
 interface TopicDetailPageProps {
   showAiAssistant?: boolean;
 }
@@ -185,6 +188,7 @@ export default function TopicDetailPage({
   );
 }
 
+/** 话题状态占位视图 */
 function TopicStateView({ text, href }: { text: string; href?: string }) {
   return (
     <section className="student-homework-state">
@@ -195,6 +199,7 @@ function TopicStateView({ text, href }: { text: string; href?: string }) {
   );
 }
 
+/** 话题摘要头部 */
 function TopicSummary({ title, createdAt }: { title: string; createdAt: string }) {
   return (
     <header className="student-homework-summary">
@@ -215,6 +220,7 @@ function TopicSummary({ title, createdAt }: { title: string; createdAt: string }
   );
 }
 
+/** 解析话题路由参数 */
 function getTopicRouteParams() {
   const routeHash = getCurrentRouteHash(window.location.pathname, window.location.hash);
   const queryIndex = routeHash.indexOf("?");
@@ -227,6 +233,7 @@ function getTopicRouteParams() {
   };
 }
 
+/** 安全清理话题富文本内容 */
 function sanitizeTopicHtml(content: string) {
   if (!content?.trim()) return "<p>暂无话题内容</p>";
   if (typeof document === "undefined") return content;
@@ -249,6 +256,7 @@ function sanitizeTopicHtml(content: string) {
   return template.innerHTML || "<p>暂无话题内容</p>";
 }
 
+/** HTML 特殊字符转义 */
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -257,6 +265,7 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
+/** 完整日期时间格式化 */
 function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -264,6 +273,7 @@ function formatDateTime(value: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** 统一异常提示格式化 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

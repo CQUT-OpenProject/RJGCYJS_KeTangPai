@@ -5,8 +5,10 @@ import { useImageCaptcha } from "../hooks/useImageCaptcha";
 import { getErrorMessage, validateAccountInput } from "../utils/authForms";
 import { navigateToHash } from "../utils/navigation";
 
+/** 注册身份 */
 type RegisterRole = "teacher" | "student";
 
+/** 注册表单字段 */
 type RegisterForm = {
   account: string;
   password: string;

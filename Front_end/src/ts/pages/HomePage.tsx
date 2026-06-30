@@ -1,3 +1,4 @@
+/** 首页/着陆页 — 产品介绍、功能展示与注册引导 */
 import React from "react";
 import {
   ArrowRight,
@@ -17,6 +18,7 @@ import {
 import * as api from "../api";
 import { getRouteHref, navigateToHash } from "../utils/navigation";
 
+/** 产品信息 */
 type Product = {
   chip: string;
   name: string;
@@ -27,12 +29,14 @@ type Product = {
   featured?: boolean;
 };
 
+/** 功能卡片数据 */
 type Card = {
   icon: React.ReactNode;
   title: string;
   detail: string;
 };
 
+/** 首页认证状态 */
 type HomeAuthState =
   | { status: "anonymous"; user: null }
   | { status: "checking"; user: null }

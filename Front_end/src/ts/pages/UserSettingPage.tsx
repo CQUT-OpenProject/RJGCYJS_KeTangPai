@@ -1,3 +1,4 @@
+/** 用户设置页 — 个人信息编辑、密码修改与手机号绑定 */
 import React from "react";
 import {
   CalendarDays,
@@ -11,15 +12,20 @@ import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
 import { getErrorMessage } from "../utils/authForms";
 
+/** 设置页标签类型 */
 type SettingTab = "account" | "notice";
+/** 弹窗类型 */
 type DialogType = "phone" | "unbindPhone" | "password" | null;
+/** 资料菜单类型 */
 type ProfileMenu = "educationLevel" | "major" | "grade" | null;
 
+/** 设置行数据 */
 type SettingRow = {
   label: string;
   value: React.ReactNode;
 };
 
+/** 设置操作按钮 */
 type SettingAction = {
   label: string;
   onClick: () => void;
@@ -41,7 +47,9 @@ const majorOptions: string[] = [];
 const gradeOptions = ["1年级", "2年级", "3年级", "4年级", "5年级", "6年级"];
 const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
 
+/** 资料明细字段 */
 type ProfileDetails = typeof defaultProfileDetails;
+/** 资料表单（包含姓名和学校） */
 type ProfileForm = ProfileDetails & {
   name: string;
   school: string;

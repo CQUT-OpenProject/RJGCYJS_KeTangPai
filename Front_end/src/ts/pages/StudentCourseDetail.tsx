@@ -16,7 +16,9 @@ interface StudentCourseDetailProps {
   showAiAssistant?: boolean;
 }
 
+/** 内容模式 */
 type ContentMode = "目录" | "学习计划";
+/** 教学页签 */
 type TeachingTab = "目录" | "互动课件" | "作业" | "测试" | "资料" | "腾讯会议" | "公告" | "话题" | "互动答题" | "案例学习（AI）";
 
 const primaryTabs = ["课程学习", "学情分析", "成绩管理", "课程介绍", "知识图谱"];
@@ -250,6 +252,7 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
 }
 
 // 课程状态页
+/** 课程加载状态占位 */
 function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   return (
     <div className="teacher-course-detail-page">
@@ -264,6 +267,7 @@ function CourseState({ text, backHref }: { text: string; backHref?: string }) {
 }
 
 // 渲染课程学习区
+/** 教学目录内容区 */
 function TeachingContent({
   contentMode,
   activeTab,
@@ -365,6 +369,7 @@ function TeachingContent({
 }
 
 // 活动内容卡片
+/** 活动列表单项 */
 function ActivityRow({ activity, courseId, compact = false }: { activity: api.Activity; courseId: string; compact?: boolean }) {
   const homeworkHref = activity.type === "homework" ? buildStudentHomeworkHref(courseId, activity.id) : "";
   const topicHref = activity.type === "topic" ? buildTopicHref(courseId, activity.id) : "";
@@ -415,6 +420,7 @@ function ActivityRow({ activity, courseId, compact = false }: { activity: api.Ac
 }
 
 // 构建学生作业详情链接
+/** 构建学生作业链接 */
 function buildStudentHomeworkHref(courseId: string, homeworkId: string) {
   const params = new URLSearchParams({
     courseid: courseId,
@@ -425,6 +431,7 @@ function buildStudentHomeworkHref(courseId: string, homeworkId: string) {
   return `/#/homework?${params.toString()}`;
 }
 
+/** 构建话题链接 */
 function buildTopicHref(courseId: string, topicId: string) {
   const params = new URLSearchParams({
     courseid: courseId,
@@ -434,7 +441,7 @@ function buildTopicHref(courseId: string, topicId: string) {
   return `/#/topic?${params.toString()}`;
 }
 
-// 空模块提示
+/** 模块占位提示 */
 function ModulePlaceholder({ title }: { title: string }) {
   return (
     <section className="teacher-course-list">
@@ -443,7 +450,7 @@ function ModulePlaceholder({ title }: { title: string }) {
   );
 }
 
-// 按标签筛活动
+/** 按标签筛活动 */
 function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   if (tab === "目录") return getCatalogActivities(activities);
 
@@ -459,12 +466,12 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   return activities.filter((activity) => activity.type === type);
 }
 
-// 目录只展示章节相关活动，作业和资料走各自菜单
+/** 目录只展示章节相关活动 */
 function getCatalogActivities(activities: api.Activity[]) {
   return activities.filter((activity) => activity.type !== "homework" && activity.type !== "material");
 }
 
-// 活动类型标签
+/** 活动类型标签映射 */
 function getActivityTypeLabel(type: api.Activity["type"]) {
   const labels: Record<api.Activity["type"], string> = {
     courseware: "互动课件",
@@ -476,6 +483,7 @@ function getActivityTypeLabel(type: api.Activity["type"]) {
   return labels[type] || type;
 }
 
+/** 从路由解析课程ID */
 function getStudentCourseKey(routeHash: string) {
   if (routeHash.startsWith("#/course/")) {
     return decodeURIComponent(routeHash.replace("#/course/", "").split("?")[0]);
@@ -489,6 +497,7 @@ function getStudentCourseKey(routeHash: string) {
   return "";
 }
 
+/** 从路由参数获取初始教学页签 */
 function getInitialTeachingTab(routeHash: string): TeachingTab {
   if (!routeHash.startsWith("#/main/classDetail")) return "目录";
   const queryIndex = routeHash.indexOf("?");
@@ -499,7 +508,7 @@ function getInitialTeachingTab(routeHash: string): TeachingTab {
   return "目录";
 }
 
-// 日期时间格式
+/** 格式化日期时间为 YYYY-MM-DD HH:mm */
 function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -508,12 +517,12 @@ function formatDateTime(value: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-// 标准化加课码
+/** 标准化加课码展示 */
 function formatJoinCode(joinCode: string) {
   return joinCode?.startsWith("~") ? "已停用" : joinCode;
 }
 
-// 统一错误文本
+/** 统一错误文本提取 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

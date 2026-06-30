@@ -1,3 +1,4 @@
+/** 远程 UI 功能配置加载器 — 从 JSON 读取 AI 助手、光标特效等功能的页面级开关 */
 interface UiConfigObject {
   [key: string]: unknown;
 }

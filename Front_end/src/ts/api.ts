@@ -1,18 +1,15 @@
-/**
- * api.ts — API 类型定义 + 函数桩
- *
- * 所有函数当前为桩，抛出 "TODO" 错误。
- * 后端实现后，将 throw 替换为真实 fetch/axios 调用即可。
- */
+/** API 层 — 后端接口类型定义与请求封装（认证、课程、作业、资料、话题等） */
 
 // ===================== 通用类型 =====================
 
+// 后端返回结果通用接口
 export interface ApiResponse<T> {
   code: number;
   message: string;
   data: T;
 }
 
+// 后端返回页面通用接口
 export interface PageResponse<T> {
   list: T[];
   total: number;
@@ -23,6 +20,7 @@ export interface PageResponse<T> {
 
 // ===================== 实体类型 =====================
 
+// 用户接口
 export interface User {
   id: string;
   account?: string;
@@ -34,6 +32,7 @@ export interface User {
   email: string;
 }
 
+// 课程接口，基础接口，用于主页课程卡片展示
 export interface Course {
   id: string;
   name: string;
@@ -49,11 +48,13 @@ export interface Course {
   isPinned: boolean;
 }
 
+// 课程的进阶接口，包含了课程描述和活动安排
 export interface CourseDetail extends Course {
   description: string;
   schedule: string;
 }
 
+//
 export interface Activity {
   id: string;
   courseId: string;

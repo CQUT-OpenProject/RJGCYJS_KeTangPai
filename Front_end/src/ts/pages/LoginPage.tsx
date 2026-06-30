@@ -5,6 +5,7 @@ import { useImageCaptcha } from "../hooks/useImageCaptcha";
 import { getErrorMessage, validateAccountInput } from "../utils/authForms";
 import { navigateToHash } from "../utils/navigation";
 
+/** 登录方式类型 */
 type LoginMode = "account" | "wechat";
 
 const modes: Array<[LoginMode, string]> = [

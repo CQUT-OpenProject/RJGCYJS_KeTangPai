@@ -1,3 +1,4 @@
+/** 作业布置编辑器面板 — 富文本编辑、附件上传与作业发布 */
 import React from "react";
 import {
   AlignCenter,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import type { Activity } from "../api";
 
+/** 包含作业特有属性的活动类型 */
 type AssignmentActivity = Activity & {
   deadline?: string;
   dueAt?: string;
@@ -36,6 +38,7 @@ type AssignmentActivity = Activity & {
   unsubmittedCount?: number;
 };
 
+/** 作业创建请求参数 */
 export interface AssignmentCreatePayload {
   title: string;
   content: string;
@@ -46,6 +49,7 @@ export interface AssignmentCreatePayload {
   status?: string;
 }
 
+/** 作业面板组件属性 */
 interface CourseAssignmentPanelProps {
   activities: Activity[];
   courseId?: string;
@@ -54,8 +58,10 @@ interface CourseAssignmentPanelProps {
   onCreateAssignment?: (payload: AssignmentCreatePayload) => Promise<void>;
 }
 
+/** 下拉菜单名称 */
 type DropdownName = "sort" | "download" | null;
 
+/** 作业列表视图数据 */
 interface AssignmentView {
   id: string;
   title: string;
@@ -68,6 +74,7 @@ interface AssignmentView {
   content: string;
 }
 
+/** 作业附件草稿 */
 interface AssignmentAttachmentDraft {
   id: string;
   file: File;
@@ -75,6 +82,7 @@ interface AssignmentAttachmentDraft {
   isImage: boolean;
 }
 
+/** 富文本编辑器下拉菜单名称 */
 type RichDropdownName = "foreColor" | "backColor" | "fontSize" | "table" | null;
 
 const sortOptions = ["按添加时间升序", "按添加时间降序", "按名称升序", "按名称降序"];
@@ -119,7 +127,7 @@ const tableOptions = [
 ];
 const MAX_ASSIGNMENT_SCORE = 9999;
 
-// 作业面板主入口
+/** 作业面板主入口 */
 export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
   const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
   const [openRowMenu, setOpenRowMenu] = React.useState<string | null>(null);
@@ -131,13 +139,13 @@ export default function CourseAssignmentPanel({ activities, courseId, memberCoun
     [activities, memberCount],
   );
 
-  // 关闭下拉菜单
+  /** 关闭下拉菜单 */
   const closeMenus = () => {
     setOpenDropdown(null);
     setOpenRowMenu(null);
   };
 
-  // 提示消息通道
+  /** 提示消息通道 */
   const showNotice = (message: string) => {
     onNotice?.(message);
     closeMenus();
@@ -298,7 +306,7 @@ export default function CourseAssignmentPanel({ activities, courseId, memberCoun
   );
 }
 
-// 作业弹窗
+/** 作业编辑弹窗 */
 function AssignmentEditModal({
   onClose,
   onNotice,
@@ -321,7 +329,7 @@ function AssignmentEditModal({
 
   const selectedTypeMeta = assignmentTypes.find((type) => type.label === selectedType) || assignmentTypes[0];
 
-  // 提交作业创建
+  /** 提交作业创建 */
   const confirm = async () => {
     const normalizedTitle = title.trim();
     if (!normalizedTitle) {
@@ -509,6 +517,7 @@ function AssignmentEditModal({
   );
 }
 
+/** 富文本作业编辑器组件属性 */
 interface RichAssignmentEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -803,6 +812,7 @@ export function RichAssignmentEditor({
   );
 }
 
+/** 颜色选择下拉面板 */
 function ColorDropdown({ onPick }: { onPick: (color: string) => void }) {
   return (
     <div className="ktp-rich-menu ktp-rich-color-menu" role="menu">
@@ -824,7 +834,7 @@ function ColorDropdown({ onPick }: { onPick: (color: string) => void }) {
   );
 }
 
-// 构建作业列表
+/** 构建作业列表视图数据 */
 function buildAssignments(activities: Activity[], memberCount: number): AssignmentView[] {
   const homeworkActivities = activities.filter((activity) => activity.type === "homework");
 
@@ -849,6 +859,7 @@ function buildAssignments(activities: Activity[], memberCount: number): Assignme
   });
 }
 
+/** 标准化富文本内容（清理脚本、内联图片转引用） */
 export function normalizeRichEditorContent(html: string, attachments: { id: string; file: File }[] = []) {
   const trimmed = html.trim();
   if (!trimmed || typeof document === "undefined") return trimmed;
@@ -884,6 +895,7 @@ export function normalizeRichEditorContent(html: string, attachments: { id: stri
   return template.innerHTML;
 }
 
+/** 从 HTML 提取纯文本 */
 function plainTextFromHtml(value: string) {
   if (!value) return "";
   if (typeof document === "undefined") {
@@ -894,16 +906,19 @@ function plainTextFromHtml(value: string) {
   return (template.content.textContent || "").replace(/\s+/g, " ").trim();
 }
 
+/** 生成唯一草稿 ID */
 function createDraftId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return `draft-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+/** 判断文件是否为图片 */
 function isImageFile(file: File) {
   if (file.type.startsWith("image/")) return true;
   return /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name);
 }
 
+/** 规范化编辑器输入的 URL */
 function normalizeEditorUrl(value: string) {
   const trimmed = value.trim();
   if (!trimmed || /^javascript:/i.test(trimmed)) return "";
@@ -911,6 +926,7 @@ function normalizeEditorUrl(value: string) {
   return `https://${trimmed}`;
 }
 
+/** HTML 特殊字符转义 */
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -920,21 +936,24 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
+/** HTML 属性值转义 */
 function escapeAttribute(value: string) {
   return escapeHtml(value).replace(/`/g, "&#96;");
 }
 
+/** CSS 属性值转义 */
 function cssAttributeValue(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
+/** 草稿文件大小可读格式化 */
 function formatDraftFileSize(value: number) {
   if (value < 1024) return `${value}B`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)}KB`;
   return `${(value / 1024 / 1024).toFixed(1)}MB`;
 }
 
-// 格式化课程时间
+/** 格式化课程日期时间 */
 function formatOfficialDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value || "未设置";
@@ -943,7 +962,7 @@ function formatOfficialDateTime(value: string) {
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-// 构建作业链接
+/** 构建作业详情页跳转链接 */
 function buildHomeworkHref(courseId: string, homeworkId: string) {
   const params = new URLSearchParams({
     courseid: courseId,

@@ -1,3 +1,4 @@
+/** 教师课程详情页 — 课程资料管理、章节编辑与教学工具入口 */
 import React from "react";
 import {
   BookOpen,
@@ -33,12 +34,16 @@ import CourseAssignmentPanel from "../components/CourseAssignmentPanel";
 import CourseMaterialPanel from "../components/CourseMaterialPanel";
 import { getCurrentRouteHash, navigateToHash } from "../utils/navigation";
 
+/** 教师课程详情页组件属性 */
 interface TeacherCourseDetailProps {
   showAiAssistant?: boolean;
 }
 
+/** 教学内容展示模式 */
 type ContentMode = "目录" | "教学计划";
+/** 教学功能标签页 */
 type TeachingTab = "目录" | "互动课件" | "作业" | "测试" | "资料" | "腾讯会议" | "公告" | "话题" | "互动答题" | "案例学习（AI）";
+/** 添加章节操作类型 */
 type AddChapterAction = "新建章节" | "从其他课程导入（仅章节结构）" | "从其他课程导入（包含所有内容）" | "批量导入";
 
 const primaryTabs = ["课程教学", "学情分析", "成绩管理", "课程达成度", "知识图谱"];
@@ -69,8 +74,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   const [chapterMenuOpen, setChapterMenuOpen] = React.useState(false);
   const [topicDialogOpen, setTopicDialogOpen] = React.useState(false);
 
-  // 加载课程章节活动
-  // 加载课程内容
+  /** 加载课程章节活动及课程内容 */
   const loadCourseContent = React.useCallback((nextCourseKey: string) => {
     setContentLoading(true);
     setContentError("");
@@ -200,17 +204,18 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     { label: "录屏", icon: <CirclePlay size={16} /> },
   ];
 
-  // 显示非阻断提示
+  /** 显示非阻断提示 */
   const showContentNotice = (message: string) => {
     setContentNotice(message);
   };
 
+  /** 统一格式化的操作错误提示 */
   const showActionNotice = (error: unknown, fallback: string) => {
     const message = getErrorMessage(error, fallback);
     setContentNotice(message.startsWith("API_NOT_IMPLEMENTED:") ? fallback : message);
   };
 
-  // 处理顶部操作
+  /** 处理顶部操作按钮点击 */
   const runTopAction = (label: string) => {
     if (label === "打包下载") {
       api.downloadCoursePackage(course.id).catch((err) => showActionNotice(err, "打包下载功能暂未开放"));
@@ -229,7 +234,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     setContentNotice(`${label}功能暂未开放`);
   };
 
-  // 处理加章菜单
+  /** 处理添加章节菜单操作 */
   const runAddChapterAction = (action: AddChapterAction) => {
     setChapterMenuOpen(false);
     if (action !== "新建章节") {
@@ -244,7 +249,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
       .catch((err) => setContentError(getErrorMessage(err, "添加章节失败")));
   };
 
-  // 新增课程内容
+  /** 新增课程内容（话题、课件等） */
   const addContent = () => {
     if (teachingTab === "话题") {
       setTopicDialogOpen(true);
@@ -477,7 +482,7 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
   );
 }
 
-// 课程加载状态展示
+/** 课程加载状态展示 */
 function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   return (
     <div className="teacher-course-detail-page">
@@ -491,7 +496,7 @@ function CourseState({ text, backHref }: { text: string; backHref?: string }) {
   );
 }
 
-// 渲染教学主内容
+/** 渲染教学主内容区 */
 function TeachingContent({
   role,
   contentMode,
@@ -658,7 +663,7 @@ function TeachingContent({
   );
 }
 
-// 活动项卡片
+/** 活动项卡片 */
 function ActivityRow({ activity, compact = false }: { activity: api.Activity; compact?: boolean }) {
   return (
     <article className={"teacher-course-card-row teacher-course-activity-row" + (compact ? " compact" : "")}>
@@ -677,6 +682,7 @@ function ActivityRow({ activity, compact = false }: { activity: api.Activity; co
   );
 }
 
+/** 话题列表面板 */
 function TopicListPanel({
   role,
   courseId,
@@ -733,6 +739,7 @@ function TopicListPanel({
   );
 }
 
+/** 新建话题弹窗 */
 function CreateTopicDialog({
   onClose,
   onSubmit,
@@ -816,6 +823,7 @@ function CreateTopicDialog({
   );
 }
 
+/** 话题编辑器工具弹出面板 */
 function TopicToolPopover({ tool }: { tool: string }) {
   if (tool === "table") {
     return <div className="ktp-topic-tool-popover">表格<br />单元格<br />行<br />列<br />表格属性<br />删除表格</div>;
@@ -835,7 +843,7 @@ function TopicToolPopover({ tool }: { tool: string }) {
   return <div className="ktp-topic-tool-popover color-grid">{["#202124", "#4285f4", "#34a853", "#fbbc04", "#ea4335", "#ffffff"].map((color) => <i key={color} style={{ background: color }} />)}</div>;
 }
 
-// 模块占位内容
+/** 模块占位内容 */
 function ModulePlaceholder({ title }: { title: string }) {
   return (
     <section className="teacher-course-list">
@@ -844,7 +852,7 @@ function ModulePlaceholder({ title }: { title: string }) {
   );
 }
 
-// 按标签过滤活动
+/** 按标签过滤活动 */
 function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   if (tab === "目录") return getCatalogActivities(activities);
 
@@ -860,12 +868,12 @@ function getVisibleActivities(activities: api.Activity[], tab: TeachingTab) {
   return activities.filter((activity) => activity.type === type);
 }
 
-// 课程目录只展示章节相关活动，作业和资料走各自菜单
+/** 课程目录只展示章节相关活动，作业和资料走各自菜单 */
 function getCatalogActivities(activities: api.Activity[]) {
   return activities.filter((activity) => activity.type !== "homework" && activity.type !== "material");
 }
 
-// 映射活动标签
+/** 映射活动类型标签 */
 function getActivityTypeLabel(type: api.Activity["type"]) {
   const labels: Record<api.Activity["type"], string> = {
     courseware: "互动课件",
@@ -877,6 +885,7 @@ function getActivityTypeLabel(type: api.Activity["type"]) {
   return labels[type] || type;
 }
 
+/** 构建话题详情页跳转链接 */
 function buildTopicHref(courseId: string, topicId: string) {
   const params = new URLSearchParams({
     courseid: courseId,
@@ -886,7 +895,7 @@ function buildTopicHref(courseId: string, topicId: string) {
   return `/#/topic?${params.toString()}`;
 }
 
-// 格式化时间
+/** 格式化日期时间 */
 function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -895,12 +904,12 @@ function formatDateTime(value: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-// 标准化加课码
+/** 标准化加课码显示 */
 function formatJoinCode(joinCode: string) {
   return joinCode?.startsWith("~") ? "已停用" : joinCode;
 }
 
-// 兼容本地路由和课堂派官方风格路由
+/** 兼容本地路由和课堂派官方风格路由，提取课程 key */
 function getTeacherCourseKey(routeHash: string) {
   if (routeHash.startsWith("#/teacher-course/")) {
     return decodeURIComponent(routeHash.replace("#/teacher-course/", "").split("?")[0]);
@@ -917,6 +926,7 @@ function getTeacherCourseKey(routeHash: string) {
   return "";
 }
 
+/** 根据路由 hash 解析初始教学标签页 */
 function getInitialTeachingTab(routeHash: string): TeachingTab {
   if (!routeHash.startsWith("#/main/classDetail")) return "目录";
   const queryIndex = routeHash.indexOf("?");
@@ -928,12 +938,12 @@ function getInitialTeachingTab(routeHash: string): TeachingTab {
   return "目录";
 }
 
-// 成员页官方风格地址
+/** 成员页官方风格地址 */
 function getTeacherMemberHref(courseId: string) {
   return `/#/main/member?courseid=${encodeURIComponent(courseId)}&courserole=0`;
 }
 
-// 统一错误提示
+/** 统一错误提示格式化 */
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;

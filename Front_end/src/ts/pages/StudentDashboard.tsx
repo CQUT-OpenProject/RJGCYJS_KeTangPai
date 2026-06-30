@@ -1,3 +1,4 @@
+/** 学生工作台 — 课程卡片浏览（加课/退课/归档）与学习入口 */
 import React from "react";
 import {
   Boxes,
@@ -16,9 +17,13 @@ import AiAssistant from "../components/AiAssistant";
 import ArchivedCoursesDialog, { type ArchiveCourseTab } from "../components/ArchivedCoursesDialog";
 import CourseEmptyState from "../components/CourseEmptyState";
 
+/** 学生课程页签 */
 type StudentCourseTab = "learn" | "assist";
+/** 课程卡片所属区域 */
 type CourseCardScope = "pinned" | "list";
+/** 学生工作台菜单状态 */
 type StudentMenuState = { courseId: string; scope: CourseCardScope } | null;
+/** 学生课程操作 */
 type StudentCourseAction = "退课" | "归档";
 
 interface StudentDashboardProps {

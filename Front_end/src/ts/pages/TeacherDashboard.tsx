@@ -1,3 +1,4 @@
+/** 教师工作台 — 课程卡片管理（创建/置顶/归档）、作业布置与学情概览 */
 import React from "react";
 import {
   Boxes,
@@ -25,23 +26,33 @@ interface TeacherDashboardProps {
   showAiAssistant?: boolean;
 }
 
+/** 教师课程页签 */
 type TeacherCourseTab = "teach" | "assist" | "learn";
+/** 课程卡片所属区域 */
 type CourseCardScope = "pinned" | "list";
+/** 课程菜单状态（创建/加课码/设置） */
 type TeacherCourseMenuState =
   | { type: "code"; courseId: string; scope: CourseCardScope }
   | { type: "settings"; courseId: string; scope: CourseCardScope };
+/** 教师工作台菜单状态 */
 type TeacherMenuState =
   | { type: "create" }
   | TeacherCourseMenuState
   | null;
+/** 加课码操作 */
 type CourseCodeAction = "disable" | "reset";
+/** 学年学期 */
 type AcademicTerm = "全年" | "第一学期" | "第二学期";
+/** 授课模式 */
 type CourseTeachingMode = "online" | "offline" | "hybrid";
+/** 审核方式 */
 type CourseAuditMode = "auto" | "manual";
+/** 报名信息收集字段 */
 type CourseRegistrationField = {
   label: string;
   checked: boolean;
 };
+/** 课程可编辑表单字段 */
 type CourseEditableForm = Pick<api.CreateCourseParams, "name" | "classInfo" | "semester"> & {
   academicYear: string;
   term: AcademicTerm;
@@ -57,9 +68,11 @@ type CourseEditableForm = Pick<api.CreateCourseParams, "name" | "classInfo" | "s
   customQuestions: string[];
   draftQuestion: string;
 };
+/** 创建课程表单（含完整字段） */
 type CreateCourseForm = CourseEditableForm & {
   type: api.CreateCourseParams["type"];
 };
+/** 课程设置操作 */
 type CourseSettingsAction =
   | "结课"
   | "删除"
@@ -70,6 +83,7 @@ type CourseSettingsAction =
   | "打包下载"
   | "复制到教研室"
   | "转让";
+/** 课程编辑表单 */
 type CourseEditForm = CourseEditableForm;
 const academicTermOptions: AcademicTerm[] = ["全年", "第一学期", "第二学期"];
 const teachingModeOptions: { value: CourseTeachingMode; label: string }[] = [
@@ -104,37 +118,44 @@ const teacherArchiveTabs: ArchiveCourseTab[] = [
   { key: "assist", label: "我协助的" },
 ];
 
+/** 格式化学年展示文本 */
 function formatAcademicYear(startYear: number) {
   return `${startYear}-${startYear + 1}`;
 }
 
+/** 获取当前学年起始年份（8月后为秋季新学期） */
 function getCurrentAcademicStart(reference = new Date()) {
   const year = reference.getFullYear();
   const month = reference.getMonth() + 1;
   return month >= 8 ? year : year - 1;
 }
 
+/** 获取可选学年列表 */
 function getAcademicYearOptions(reference = new Date()) {
   const currentStart = getCurrentAcademicStart(reference);
   return [currentStart, currentStart + 1, currentStart + 2, currentStart - 2, currentStart - 1]
     .map(formatAcademicYear);
 }
 
+/** 根据月份推断默认学期 */
 function getDefaultAcademicTerm(reference = new Date()): AcademicTerm {
   const month = reference.getMonth() + 1;
   if (month >= 8 || month === 1) return "第一学期";
   return "第二学期";
 }
 
+/** 拼接学年学期为后端格式 */
 function composeSemester(academicYear: string, term: AcademicTerm | "") {
   if (!academicYear || !term) return "";
   return `${academicYear} ${term}`;
 }
 
+/** 创建默认报名信息收集字段列表 */
 function createRegistrationFields(checked = true): CourseRegistrationField[] {
   return registrationFieldDefaults.map((label) => ({ label, checked }));
 }
 
+/** 构建初始创建课程表单 */
 function createInitialCourseForm(reference = new Date()): CreateCourseForm {
   const academicYear = getAcademicYearOptions(reference)[0];
   const term = getDefaultAcademicTerm(reference);
@@ -160,6 +181,7 @@ function createInitialCourseForm(reference = new Date()): CreateCourseForm {
   };
 }
 
+/** 拆分学期字符串为学年和学期 */
 function splitSemester(semester: string | undefined, reference = new Date()) {
   const normalized = semester?.trim() || "";
   const fallbackYear = getAcademicYearOptions(reference)[0];
@@ -170,6 +192,7 @@ function splitSemester(semester: string | undefined, reference = new Date()) {
   };
 }
 
+/** 构建编辑课程表单（从已有课程数据填充） */
 function createEditCourseForm(course?: Partial<api.CourseDetail>): CourseEditForm {
   const { academicYear, term } = splitSemester(course?.semester);
   return {
@@ -1307,6 +1330,7 @@ function CreateCourseDialog({
   );
 }
 
+/** 自定义下拉选择器 */
 function KtpCreateSelect<T extends string>({
   value,
   placeholder,
@@ -1363,6 +1387,7 @@ function KtpCreateSelect<T extends string>({
   );
 }
 
+/** 开关切换控件 */
 function KtpSwitch({
   checked,
   disabled,

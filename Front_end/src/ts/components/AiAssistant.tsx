@@ -10,6 +10,7 @@ const QUICK_COMMANDS = [
   { label: "询问其他", prompt: "请帮我解答问题", color: "#f59e0b" },
 ];
 
+/** 快捷指令类型 */
 type QuickCommand = (typeof QUICK_COMMANDS)[number];
 
 /** AI助手 */

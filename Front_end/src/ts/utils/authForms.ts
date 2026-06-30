@@ -1,3 +1,4 @@
+/** 表单验证与错误处理 — 账号格式校验、后端错误信息提取 */
 import * as api from "../api";
 
 const EMAIL_REGEXP = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

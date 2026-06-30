@@ -1,3 +1,4 @@
+/** Vite 构建配置 — React 插件 + API 代理 + GLB 资源支持 */
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 

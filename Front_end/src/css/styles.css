@@ -271,11 +271,12 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 .login-panel {
   position: relative;
   width: 386px;
-  height: 422px;
+  min-height: 422px;
+  height: auto;
   flex: 0 0 auto;
   margin-top: 0;
   padding: 0 31px;
-  overflow: hidden;
+  overflow: visible;
   background: #fff;
   border: 1px solid #eee;
   border-radius: 0;

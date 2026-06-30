@@ -14,12 +14,16 @@ export function getRouteHref(route: string) {
   return `/${normalizeRouteHash(route)}`;
 }
 
-/** 获取hash路由 */
+/**
+ * 从hash中获取路由
+*/
 export function getHashRoute(hash: string) {
   return hash.startsWith("#/") ? hash : "";
 }
 
-/** 获取路径路由 */
+/**
+ * 当无法从哈希中获取路由的时候的兜底逻辑，直接从URL路径尝试获取路由
+*/
 export function getPathRouteHash(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
 

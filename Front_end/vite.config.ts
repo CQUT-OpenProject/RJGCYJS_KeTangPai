@@ -2,7 +2,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-declare const process: { env: { VITE_API_PROXY_TARGET?: string } };
+declare const process: {
+  env:
+      { VITE_API_PROXY_TARGET?: string }
+};
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:8080";
 

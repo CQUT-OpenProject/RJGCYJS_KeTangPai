@@ -27,14 +27,19 @@ const readLocation = () => ({
 
 // 应用路由入口
 export default function App() {
-  const [location, setLocation] = React.useState(readLocation);
+  // 状态初始化
+  const [location, setLocation] = React.useState(readLocation); //初始化location
   const [config, setConfig] = React.useState<FeatureConfig>(getUiFeatureConfig());
   const { path, hash } = location;
-  const routeHash = getCurrentRouteHash(path, hash);
+  const routeHash = getCurrentRouteHash(path, hash); // 获取hash路由
+
+  // 获取当前登录用户信息
   const authUser = api.getAuthUser();
   const authRole = authUser?.role;
   const hasAuthToken = Boolean(api.getAuthToken());
   const isAuthenticatedRole = authRole === "teacher" || authRole === "student";
+
+  // 路由匹配
   const hashTeacherDashboard = routeHash === "#/teacher-dashboard";
   const hashStudentDashboard = routeHash === "#/student-dashboard";
   const hashUserSetting = routeHash === "#/main/UserSetting";
@@ -51,6 +56,7 @@ export default function App() {
   const hashMaterialStudy = hashLegacyMaterialStudy || routeHash.startsWith("#/resource_detail");
   const homeworkRole = getHomeworkRouteRole(routeHash);
   const shouldShowStudentHomework = hashTeacherHomework && (homeworkRole === "0" || (!homeworkRole && authRole === "student"));
+  // 被保护的路由列表，需要登录才能正常访问
   const isProtectedRoute =
     hashTeacherDashboard ||
     hashStudentDashboard ||
@@ -70,6 +76,7 @@ export default function App() {
       : null;
   const resolvedDashboardRole: "teacher" | "student" = (isAuthenticatedRole ? authRole : requestedDashboard) || "teacher";
 
+//  -----------------------------------------------------------
   React.useEffect(() => {
     const syncLocation = () => {
       setLocation(readLocation());
@@ -108,6 +115,9 @@ export default function App() {
     }
   }, [isProtectedRoute, hasAuthToken]);
 
+// --------------------------------------------------------------
+
+  // ai开关
   const shouldShowStudentDashboardAssistant =
     config.ai.assistant.enabled && config.ai.assistant.pages.studentDashboard;
   const shouldShowTeacherDashboardAssistant =
@@ -133,12 +143,15 @@ export default function App() {
     config.ai.assistant.enabled && config.ai.assistant.showTeacherNavigation;
   const shouldEnableTargetCursor =
     config.cursor.enabled && (config.cursor.showPointer || config.cursor.showTargetFrame);
+  // 顶部导航栏
   const shouldShowGlobalTopNavigation =
     hasAuthToken &&
     Boolean(routeHash) &&
     routeHash !== "#/login" &&
     routeHash !== "#/regist" &&
     !hashLegacyMaterialStudy;
+
+// ---------------------路由分发跳转----------------------
 
   let page: React.ReactNode;
 
@@ -179,45 +192,57 @@ export default function App() {
     page = <HomePage showAiFeatureCards={shouldShowHomeFeatureCards} />;
   }
 
+// ---------------------- TS输出渲染的页面 ---------------------
   return (
-    <>
-      {shouldShowGlobalTopNavigation ? (
-        <GlobalTopNavigation
-          routeHash={routeHash}
-          role={resolvedDashboardRole}
-          showTeacherAiNavigation={shouldShowTeacherAiNavigation}
-          user={authUser}
-        />
-      ) : null}
-      {page}
-      {shouldEnableTargetCursor ? (
-        <TargetCursor
-          showPointer={config.cursor.showPointer}
-          showTargetFrame={config.cursor.showTargetFrame}
-          targetSelector={config.cursor.targetSelector}
-          spinDuration={config.cursor.spinDuration}
-          hoverDuration={config.cursor.hoverDuration}
-          hideDefaultCursor={config.cursor.hideDefaultCursor}
-          parallaxOn={config.cursor.parallaxOn}
-          cursorColor={config.cursor.cursorColor}
-          cursorColorOnTarget={config.cursor.cursorColorOnTarget}
-        />
-      ) : null}
-    </>
+      <>
+        {shouldShowGlobalTopNavigation ? (
+            <GlobalTopNavigation
+                routeHash={routeHash}
+                role={resolvedDashboardRole}
+                showTeacherAiNavigation={shouldShowTeacherAiNavigation}
+                user={authUser}
+            />
+        ) : null}
+        {page}
+        {shouldEnableTargetCursor ? (
+            <TargetCursor
+                showPointer={config.cursor.showPointer}
+                showTargetFrame={config.cursor.showTargetFrame}
+                targetSelector={config.cursor.targetSelector}
+                spinDuration={config.cursor.spinDuration}
+                hoverDuration={config.cursor.hoverDuration}
+                hideDefaultCursor={config.cursor.hideDefaultCursor}
+                parallaxOn={config.cursor.parallaxOn}
+                cursorColor={config.cursor.cursorColor}
+                cursorColorOnTarget={config.cursor.cursorColorOnTarget}
+            />
+        ) : null}
+      </>
   );
 }
 
+/**
+ * 从作业路由中获取courserole值
+ * 返回的值用来渲染对应的页面，老师和学生的页面不一样
+ */
 function getHomeworkRouteRole(routeHash: string) {
   if (!routeHash.startsWith("#/homework")) return "";
+
   const queryIndex = routeHash.indexOf("?");
   if (queryIndex < 0) return "";
 
-  const params = new URLSearchParams(routeHash.slice(queryIndex + 1));
+  const params = new URLSearchParams(routeHash.slice(queryIndex + 1)); // 解析查询参数
   return params.get("courserole") || params.get("courseRole") || "";
 }
 
+
+/**
+ * 从课程路由中获取courserole值
+ * 返回的值用来渲染对应的页面，老师和学生的页面不一样
+ */
 function getOfficialCourseRouteRole(routeHash: string) {
   if (!routeHash.startsWith("#/main/classDetail")) return "";
+
   const queryIndex = routeHash.indexOf("?");
   if (queryIndex < 0) return "";
 

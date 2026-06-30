@@ -54,7 +54,6 @@ export interface CourseDetail extends Course {
   schedule: string;
 }
 
-//
 export interface Activity {
   id: string;
   courseId: string;
@@ -452,25 +451,21 @@ function buildQueryString(params?: CourseListParams) {
 }
 
 // 读取本地存储
-
 function getLocalStorage() {
   return typeof window === "undefined" ? null : window.localStorage;
 }
 
 // 读取会话存储
-
 function getSessionStorage() {
   return typeof window === "undefined" ? null : window.sessionStorage;
 }
 
 // 读取登录token
-
 export function getAuthToken() {
   return getLocalStorage()?.getItem(AUTH_TOKEN_KEY) || getSessionStorage()?.getItem(AUTH_TOKEN_KEY) || "";
 }
 
 // 读取用户信息
-
 export function getAuthUser() {
   const raw = getLocalStorage()?.getItem(AUTH_USER_KEY) || getSessionStorage()?.getItem(AUTH_USER_KEY);
   if (!raw) return null;
@@ -482,7 +477,6 @@ export function getAuthUser() {
 }
 
 // 保存登录会话
-
 export function setAuthSession(session: AuthSession, remember: boolean) {
   clearAuthSession();
   const storage = remember ? getLocalStorage() : getSessionStorage();
@@ -491,7 +485,6 @@ export function setAuthSession(session: AuthSession, remember: boolean) {
 }
 
 // 更新缓存用户
-
 export function updateAuthUser(user: User) {
   const serializedUser = JSON.stringify(user);
   const localStorage = getLocalStorage();
@@ -507,7 +500,6 @@ export function updateAuthUser(user: User) {
 }
 
 // 清理登录会话
-
 export function clearAuthSession() {
   getLocalStorage()?.removeItem(AUTH_TOKEN_KEY);
   getLocalStorage()?.removeItem(AUTH_USER_KEY);
@@ -516,7 +508,6 @@ export function clearAuthSession() {
 }
 
 // 跳转登录页
-
 export function redirectToLogin() {
   if (typeof window === "undefined") return;
   if (window.location.pathname === "/login") return;

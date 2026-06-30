@@ -1,5 +1,9 @@
 /** Hash 路由导航工具 — 路由规范化、跳转与当前路由解析 */
-/** 规范路由哈希 */
+
+/**
+ * 规范路由哈希
+ * 自动在hash的前方补全"#/"
+*/
 export function normalizeRouteHash(route: string) {
   const value = route.trim();
   if (!value) return "#/";
@@ -44,7 +48,10 @@ export function getCurrentRouteHash(pathname: string, hash: string) {
   return getHashRoute(hash) || getPathRouteHash(pathname);
 }
 
-/** 同步历史路由 */
+/**
+ * 将整个浏览器地址统一为哈希路由格式，用于跳转
+ * 这个方法是AI加的，用于兜底。虽然应该用不到这里的兜底逻辑但是ai这么做应该有他的道理......
+*/
 export function canonicalizeRouteUrl(pathname: string, hash: string) {
   const routeHash = getCurrentRouteHash(pathname, hash);
   if (!routeHash) return false;

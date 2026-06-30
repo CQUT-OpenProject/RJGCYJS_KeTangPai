@@ -422,7 +422,6 @@ export class ApiRequestError extends Error {
 }
 
 // 规范API基址
-
 function normalizeApiBaseUrl(baseUrl: string) {
   const trimmed = baseUrl.trim();
   if (!trimmed || trimmed === "/") return "";
@@ -516,14 +515,12 @@ export function redirectToLogin() {
 }
 
 // 处理未授权
-
 function handleUnauthorized() {
   clearAuthSession();
   redirectToLogin();
 }
 
 // 构建JSON体
-
 function createJsonBody(body: unknown) {
   return JSON.stringify(body);
 }
@@ -605,7 +602,6 @@ const TODO = (name: string): never => {
 // ---------- 认证模块 ----------
 
 // 登录
-
 export async function login(params: LoginParams): Promise<ApiResponse<{ token: string; user: User }>> {
   return request("/auth/login", {
     method: "POST",
@@ -615,7 +611,6 @@ export async function login(params: LoginParams): Promise<ApiResponse<{ token: s
 }
 
 // 注册
-
 export async function register(params: RegisterParams): Promise<ApiResponse<{ success: boolean }>> {
   return request("/auth/register", {
     method: "POST",
@@ -625,7 +620,6 @@ export async function register(params: RegisterParams): Promise<ApiResponse<{ su
 }
 
 // 发送验证码
-
 export async function sendSms(phone: string, type: "login" | "register" | "reset"): Promise<ApiResponse<SmsSendResult>> {
   return request("/auth/sms/send", {
     method: "POST",
@@ -635,7 +629,6 @@ export async function sendSms(phone: string, type: "login" | "register" | "reset
 }
 
 // 获取图形验证码
-
 export async function getImageCaptcha(): Promise<ApiResponse<ImageCaptchaResult>> {
   return request("/auth/captcha/image", {
     method: "GET",
@@ -644,7 +637,6 @@ export async function getImageCaptcha(): Promise<ApiResponse<ImageCaptchaResult>
 }
 
 // 退出登录
-
 export async function logout(): Promise<ApiResponse<{ success: boolean }>> {
   try {
     return await request("/auth/logout", { method: "POST" });
@@ -654,13 +646,11 @@ export async function logout(): Promise<ApiResponse<{ success: boolean }>> {
 }
 
 // 读取个人资料
-
 export async function getProfile(): Promise<ApiResponse<User>> {
   return request("/auth/profile");
 }
 
 // 更新个人资料
-
 export async function updateProfile(params: UpdateProfileParams): Promise<ApiResponse<User>> {
   return request("/auth/profile", {
     method: "PUT",
@@ -669,7 +659,6 @@ export async function updateProfile(params: UpdateProfileParams): Promise<ApiRes
 }
 
 // 修改手机号
-
 export async function changePhone(params: ChangePhoneParams): Promise<ApiResponse<User>> {
   return request("/auth/phone", {
     method: "PUT",
@@ -678,7 +667,6 @@ export async function changePhone(params: ChangePhoneParams): Promise<ApiRespons
 }
 
 // 解绑手机号
-
 export async function unbindPhone(): Promise<ApiResponse<User>> {
   return request("/auth/phone", {
     method: "DELETE",
@@ -686,7 +674,6 @@ export async function unbindPhone(): Promise<ApiResponse<User>> {
 }
 
 // 修改密码
-
 export async function changePassword(params: ChangePasswordParams): Promise<ApiResponse<{ success: boolean }>> {
   return request("/auth/password", {
     method: "PUT",
@@ -695,7 +682,6 @@ export async function changePassword(params: ChangePasswordParams): Promise<ApiR
 }
 
 // 重置密码
-
 export async function resetPassword(account: string, code: string, newPassword: string): Promise<ApiResponse<{ success: boolean }>> {
   return request("/auth/password/reset", {
     method: "POST",
@@ -707,7 +693,6 @@ export async function resetPassword(account: string, code: string, newPassword: 
 // ---------- 课程模块 ----------
 
 // 创建课程
-
 export async function createCourse(params: CreateCourseParams): Promise<ApiResponse<Course>> {
   return request("/courses/create", {
     method: "POST",
@@ -716,7 +701,6 @@ export async function createCourse(params: CreateCourseParams): Promise<ApiRespo
 }
 
 // 加入课程
-
 export async function joinCourse(params: JoinCourseParams): Promise<ApiResponse<{ course: Course; role: string }>> {
   return request("/courses/join", {
     method: "POST",
@@ -725,43 +709,36 @@ export async function joinCourse(params: JoinCourseParams): Promise<ApiResponse<
 }
 
 // 查询教学课程
-
 export async function getTeachingCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
   return request(`/courses/teaching${buildQueryString(params)}`);
 }
 
 // 查询学习课程
-
 export async function getLearningCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
   return request(`/courses/learning${buildQueryString(params)}`);
 }
 
 // 查询协助课程
-
 export async function getAssistingCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
   return request(`/courses/assisting${buildQueryString(params)}`);
 }
 
 // 查询收藏课程
-
 export async function getPinnedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
   return request(`/courses/pinned${buildQueryString(params)}`);
 }
 
 // 查询归档课程
-
 export async function getArchivedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
   return request(`/courses/archived${buildQueryString(params)}`);
 }
 
 // 查询课程详情
-
 export async function getCourseDetail(courseId: string): Promise<ApiResponse<CourseDetail>> {
   return request(`/courses/${encodeURIComponent(courseId)}`);
 }
 
 // 更新课程
-
 export async function updateCourse(courseId: string, data: UpdateCourseParams): Promise<ApiResponse<Course>> {
   return request(`/courses/${encodeURIComponent(courseId)}`, {
     method: "PUT",
@@ -770,7 +747,6 @@ export async function updateCourse(courseId: string, data: UpdateCourseParams): 
 }
 
 // 禁用加入码
-
 export async function disableCourseJoinCode(courseId: string): Promise<ApiResponse<Course>> {
   return request(`/courses/${encodeURIComponent(courseId)}/join-code/disable`, {
     method: "PUT",
@@ -778,7 +754,6 @@ export async function disableCourseJoinCode(courseId: string): Promise<ApiRespon
 }
 
 // 重置加入码
-
 export async function resetCourseJoinCode(courseId: string): Promise<ApiResponse<Course>> {
   return request(`/courses/${encodeURIComponent(courseId)}/join-code/reset`, {
     method: "PUT",
@@ -786,7 +761,6 @@ export async function resetCourseJoinCode(courseId: string): Promise<ApiResponse
 }
 
 // 切换课程置顶
-
 export async function togglePin(courseId: string, pinned: boolean): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/pin`, {
     method: "PUT",
@@ -795,7 +769,6 @@ export async function togglePin(courseId: string, pinned: boolean): Promise<ApiR
 }
 
 // 关闭课程
-
 export async function closeCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/close`, {
     method: "PUT",
@@ -803,7 +776,6 @@ export async function closeCourse(courseId: string): Promise<ApiResponse<{ succe
 }
 
 // 归档课程
-
 export async function archiveCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/archive`, {
     method: "PUT",
@@ -811,7 +783,6 @@ export async function archiveCourse(courseId: string): Promise<ApiResponse<{ suc
 }
 
 // 恢复归档课程
-
 export async function restoreCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/restore`, {
     method: "PUT",
@@ -819,7 +790,6 @@ export async function restoreCourse(courseId: string): Promise<ApiResponse<{ suc
 }
 
 // 当前用户退出课程
-
 export async function leaveCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/members/me`, {
     method: "DELETE",
@@ -827,7 +797,6 @@ export async function leaveCourse(courseId: string): Promise<ApiResponse<{ succe
 }
 
 // 删除课程
-
 export async function deleteCourse(courseId: string): Promise<ApiResponse<{ success: boolean }>> {
   return request(`/courses/${encodeURIComponent(courseId)}`, {
     method: "DELETE",
@@ -835,7 +804,6 @@ export async function deleteCourse(courseId: string): Promise<ApiResponse<{ succ
 }
 
 // 复制课程
-
 export async function copyCourse(courseId: string): Promise<ApiResponse<Course>> {
   return request(`/courses/${encodeURIComponent(courseId)}/copy`, {
     method: "POST",
@@ -843,13 +811,11 @@ export async function copyCourse(courseId: string): Promise<ApiResponse<Course>>
 }
 
 // 获取课程成员
-
 export async function getCourseMembers(courseId: string): Promise<ApiResponse<Member[]>> {
   return request(`/courses/${encodeURIComponent(courseId)}/members`);
 }
 
 // 课程排序
-
 export async function sortCourses(courseIds: string[]): Promise<ApiResponse<{ success: boolean }>> {
   return request("/courses/sort", {
     method: "PUT",
@@ -858,13 +824,11 @@ export async function sortCourses(courseIds: string[]): Promise<ApiResponse<{ su
 }
 
 // 获取课程活动
-
 export async function getCourseActivities(courseId: string): Promise<ApiResponse<Activity[]>> {
   return request(`/courses/${encodeURIComponent(courseId)}/activities`);
 }
 
 // 查询作业详情
-
 export async function getHomeworkDetail(courseId: string, homeworkId: string): Promise<ApiResponse<HomeworkDetail>> {
   return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}`);
 }
@@ -938,13 +902,11 @@ export async function addTopicComment(courseId: string, topicId: string, params:
 }
 
 // 查询课程章节
-
 export async function getCourseChapters(courseId: string): Promise<ApiResponse<Chapter[]>> {
   return request(`/courses/${encodeURIComponent(courseId)}/chapters`);
 }
 
 // 新增章节
-
 export async function addChapter(courseId: string, title: string): Promise<ApiResponse<{ id: string }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/chapters`, {
     method: "POST",
@@ -953,7 +915,6 @@ export async function addChapter(courseId: string, title: string): Promise<ApiRe
 }
 
 // 新增课程内容
-
 export async function addContent(courseId: string, chapterId: string, title: string, type: Activity["type"], content?: string): Promise<ApiResponse<{ id: string }>>;
 export async function addContent(courseId: string, params: AddHomeworkContentParams): Promise<ApiResponse<{ id: string }>>;
 export async function addContent(
@@ -1036,13 +997,11 @@ export async function getMaterialFileBlob(courseId: string, activityId: string, 
 }
 
 // 获取课程日历
-
 export async function getCourseCalendar(courseId: string): Promise<ApiResponse<{ date: string; title: string }[]>> {
   return request(`/courses/${encodeURIComponent(courseId)}/calendar`);
 }
 
 // 下载课程包
-
 export async function downloadCoursePackage(courseId: string): Promise<ApiResponse<{ downloadUrl: string }>> {
   return request(`/courses/${encodeURIComponent(courseId)}/package`, {
     method: "POST",
@@ -1052,37 +1011,31 @@ export async function downloadCoursePackage(courseId: string): Promise<ApiRespon
 // ---------- 课堂互动模块 ----------
 
 // 开启课堂
-
 export async function startClass(courseId: string): Promise<ApiResponse<{ classroomId: string; startTime: string }>> {
   return TODO("startClass");
 }
 
 // 提交签到
-
 export async function takeAttendance(courseId: string, method: "qrcode" | "code" | "gps"): Promise<ApiResponse<{ attendanceId: string }>> {
   return TODO("takeAttendance");
 }
 
 // 提交提问
-
 export async function askQuestion(courseId: string, content: string): Promise<ApiResponse<{ questionId: string }>> {
   return TODO("askQuestion");
 }
 
 // 发布抢答
-
 export async function rushAnswer(courseId: string, question: string): Promise<ApiResponse<{ rushId: string }>> {
   return TODO("rushAnswer");
 }
 
 // 获取黑板
-
 export async function getBlackboard(courseId: string): Promise<ApiResponse<{ content: string }>> {
   return TODO("getBlackboard");
 }
 
 // 开启直播
-
 export async function startLive(courseId: string): Promise<ApiResponse<{ liveUrl: string }>> {
   return TODO("startLive");
 }
@@ -1096,31 +1049,26 @@ export async function startRecord(courseId: string): Promise<ApiResponse<{ recor
 // ---------- 学情分析模块 ----------
 
 // 获取课程分析
-
 export async function getAnalytics(courseId: string): Promise<ApiResponse<AnalyticsData>> {
   return TODO("getAnalytics");
 }
 
 // 获取成绩
-
 export async function getGrades(courseId: string): Promise<ApiResponse<Grade[]>> {
   return TODO("getGrades");
 }
 
 // 获取学习成果
-
 export async function getAchievement(courseId: string): Promise<ApiResponse<{ completionRate: number; masteryLevel: number }>> {
   return TODO("getAchievement");
 }
 
 // 课程介绍信息
-
 export async function getCourseIntroduction(courseId: string): Promise<ApiResponse<{ description: string; objectives: string[]; syllabus: string }>> {
   return TODO("getCourseIntroduction");
 }
 
 // 获取知识图谱
-
 export async function getKnowledgeGraph(courseId: string): Promise<ApiResponse<KnowledgeGraph>> {
   return TODO("getKnowledgeGraph");
 }
@@ -1128,37 +1076,31 @@ export async function getKnowledgeGraph(courseId: string): Promise<ApiResponse<K
 // ---------- 用户/通知模块 ----------
 
 // 获取系统通知
-
 export async function getNotifications(): Promise<ApiResponse<Notification[]>> {
   return TODO("getNotifications");
 }
 
 // 获取未读消息
-
 export async function getUnreadCount(): Promise<ApiResponse<{ count: number }>> {
   return TODO("getUnreadCount");
 }
 
 // 获取待办
-
 export async function getTodos(): Promise<ApiResponse<Todo[]>> {
   return TODO("getTodos");
 }
 
 // 获取消息
-
 export async function getMessages(): Promise<ApiResponse<Message[]>> {
   return TODO("getMessages");
 }
 
 // 获取好友
-
 export async function getFriends(): Promise<ApiResponse<Friend[]>> {
   return TODO("getFriends");
 }
 
 // 提交反馈
-
 export async function submitFeedback(content: string): Promise<ApiResponse<{ success: boolean }>> {
   return TODO("submitFeedback");
 }
@@ -1166,19 +1108,16 @@ export async function submitFeedback(content: string): Promise<ApiResponse<{ suc
 // ---------- 公共模块 ----------
 
 // 获取新闻列表
-
 export async function getNewsList(): Promise<ApiResponse<NewsItem[]>> {
   return TODO("getNewsList");
 }
 
 // 获取新闻详情
-
 export async function getNewsDetail(newsId: string): Promise<ApiResponse<NewsItem>> {
   return TODO("getNewsDetail");
 }
 
 // 获取产品列表
-
 export async function getProducts(): Promise<ApiResponse<{ name: string; desc: string[]; tags: string[] }[]>> {
   return TODO("getProducts");
 }
@@ -1204,7 +1143,6 @@ export interface AiChatResponse {
 }
 
 // AI对话请求
-
 export async function aiChat(params: AiChatParams): Promise<ApiResponse<AiChatResponse>> {
   return request("/ai/chat", {
     method: "POST",

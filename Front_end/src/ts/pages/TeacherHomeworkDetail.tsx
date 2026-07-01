@@ -536,7 +536,9 @@ function HomeworkReviewModal({
   const maxScore = row.totalScore ?? totalScore ?? 100;
   const attachments = React.useMemo(() => row.attachments || [], [row.attachments]);
   const [selectedAttachmentId, setSelectedAttachmentId] = React.useState(attachments[0]?.id || "");
-  const [previewObjectUrl, setPreviewObjectUrl] = React.useState("");
+  const [previewText, setPreviewText] = React.useState("");
+  const [previewImageUrl, setPreviewImageUrl] = React.useState("");
+  const [previewKind, setPreviewKind] = React.useState<"text" | "image" | "pdf" | "other">("other");
   const [previewLoading, setPreviewLoading] = React.useState(false);
   const [score, setScore] = React.useState(row.score == null ? "" : String(row.score));
   const [feedback, setFeedback] = React.useState(row.feedback || "");
@@ -556,7 +558,6 @@ function HomeworkReviewModal({
   const [markedReviewed, setMarkedReviewed] = React.useState(getStatusBucket(row.status) === "reviewed");
 
   const selectedAttachment = attachments.find((attachment) => attachment.id === selectedAttachmentId) || attachments[0] || null;
-  const previewable = Boolean(selectedAttachment?.previewable && selectedAttachment.previewUrl);
 
   React.useEffect(() => {
     setSelectedAttachmentId((current) => (
@@ -568,30 +569,74 @@ function HomeworkReviewModal({
     let cancelled = false;
     let objectUrl = "";
 
-    if (!previewable || !selectedAttachment?.previewUrl) {
-      setPreviewObjectUrl("");
+    if (!selectedAttachment?.previewUrl || !selectedAttachment.previewable) {
+      setPreviewText("");
+      setPreviewImageUrl("");
+      setPreviewKind("other");
       return () => {};
     }
 
+    const kind = selectedAttachment.fileKind || "other";
     setPreviewLoading(true);
-    api.getHomeworkAttachmentBlob(selectedAttachment.previewUrl)
-      .then((blob) => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setPreviewObjectUrl(objectUrl);
-      })
-      .catch((error) => {
-        if (!cancelled) onNotice(getErrorMessage(error, "附件预览加载失败"));
-      })
-      .finally(() => {
-        if (!cancelled) setPreviewLoading(false);
-      });
+
+    if (kind === "doc" || kind === "docx") {
+      /* Word文档：后端返回HTML，从<pre>标签提取文本直接展示在DOM中 */
+      api.getHomeworkAttachmentText(selectedAttachment.previewUrl)
+        .then((html) => {
+          if (cancelled) return;
+          const match = html.match(/<pre>([\s\S]*?)<\/pre>/);
+          const text = match ? match[1].trim() : html.replace(/<[^>]+>/g, "").trim();
+          setPreviewText(text || "该文档暂无可提取文本");
+          setPreviewKind("text");
+        })
+        .catch((error) => {
+          if (!cancelled) onNotice(getErrorMessage(error, "附件预览加载失败"));
+        })
+        .finally(() => {
+          if (!cancelled) setPreviewLoading(false);
+        });
+    } else if (kind === "text") {
+      /* 文本文件：直接获取文本内容展示在DOM中 */
+      api.getHomeworkAttachmentText(selectedAttachment.previewUrl)
+        .then((text) => {
+          if (cancelled) return;
+          setPreviewText(text);
+          setPreviewKind("text");
+        })
+        .catch((error) => {
+          if (!cancelled) onNotice(getErrorMessage(error, "附件预览加载失败"));
+        })
+        .finally(() => {
+          if (!cancelled) setPreviewLoading(false);
+        });
+    } else if (kind === "image") {
+      /* 图片：获取blob URL，用<img>展示（alt和src可被抓取） */
+      api.getHomeworkAttachmentBlob(selectedAttachment.previewUrl)
+        .then((blob) => {
+          if (cancelled) return;
+          objectUrl = URL.createObjectURL(blob);
+          setPreviewImageUrl(objectUrl);
+          setPreviewKind("image");
+        })
+        .catch((error) => {
+          if (!cancelled) onNotice(getErrorMessage(error, "附件预览加载失败"));
+        })
+        .finally(() => {
+          if (!cancelled) setPreviewLoading(false);
+        });
+    } else if (kind === "pdf") {
+      setPreviewKind("pdf");
+      setPreviewLoading(false);
+    } else {
+      setPreviewKind("other");
+      setPreviewLoading(false);
+    }
 
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [previewable, selectedAttachment?.previewUrl, onNotice]);
+  }, [selectedAttachment?.previewUrl, selectedAttachment?.previewable, selectedAttachment?.fileKind, onNotice]);
 
   const downloadAttachment = async (attachment: api.HomeworkAttachment) => {
     try {
@@ -748,8 +793,29 @@ function HomeworkReviewModal({
             <div className="ktp-review-paper">
               {previewLoading ? (
                 <p className="ktp-review-loading">附件预览加载中...</p>
-              ) : previewObjectUrl ? (
-                <iframe title="学生作业附件预览" src={previewObjectUrl} />
+              ) : previewKind === "text" && previewText ? (
+                <div className="ktp-review-text-content" data-filename={selectedAttachment?.fileName || ""}>
+                  <h3 className="ktp-review-text-title">{selectedAttachment?.fileName || "作业内容"}</h3>
+                  <pre className="ktp-review-text-pre">{previewText}</pre>
+                </div>
+              ) : previewKind === "image" && previewImageUrl ? (
+                <img
+                  src={previewImageUrl}
+                  alt={selectedAttachment?.fileName || "作业图片"}
+                  className="ktp-review-image"
+                />
+              ) : previewKind === "pdf" ? (
+                <div className="ktp-review-download-only">
+                  <FileText size={148} />
+                  <div>
+                    <p>PDF 文档，请下载查看完整内容</p>
+                    {selectedAttachment ? (
+                      <button type="button" onClick={() => downloadAttachment(selectedAttachment)}>
+                        下载 {selectedAttachment.fileName}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               ) : (
                 <div className="ktp-review-download-only">
                   <FileText size={148} />

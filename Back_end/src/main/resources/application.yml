@@ -62,9 +62,9 @@ sa-token:
   is-read-cookie: false
 
 ai:
-  provider: mock
-  model: mock-model-v1
-  base-url: ""
+  provider: deepseek
+  model: deepseek-chat
+  base-url: https://api.deepseek.com
   api-key:
   timeout-ms: 30000
   max-tokens: 2048

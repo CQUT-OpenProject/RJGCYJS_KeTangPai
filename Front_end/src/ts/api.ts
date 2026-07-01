@@ -594,6 +594,36 @@ async function requestBlob(path: string, init: ApiRequestInit = {}): Promise<Blo
   return response.blob();
 }
 
+async function requestText(path: string, init: ApiRequestInit = {}): Promise<string> {
+  const { auth = true, headers: initHeaders, ...requestInit } = init;
+  const headers = new Headers(initHeaders);
+
+  if (auth && !headers.has("Authorization")) {
+    const token = getAuthToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(buildApiUrl(path), {
+    ...requestInit,
+    headers,
+  });
+  const contentType = response.headers.get("Content-Type") || "";
+
+  if (contentType.includes("application/json")) {
+    const payload = await response.json().catch(() => null) as Partial<ApiResponse<unknown>> | null;
+    const message = payload?.message || response.statusText || "文件请求失败";
+    if (auth && (response.status === 401 || payload?.code === 401)) handleUnauthorized();
+    throw new ApiRequestError(message, payload?.code || response.status, response.status, payload?.data ?? payload);
+  }
+
+  if (!response.ok) {
+    if (auth && response.status === 401) handleUnauthorized();
+    throw new ApiRequestError(response.statusText || "文件请求失败", response.status, response.status, null);
+  }
+
+  return response.text();
+}
+
 // TODO占位抛错
 const TODO = (name: string): never => {
   throw new Error(`API_NOT_IMPLEMENTED: ${name}`);
@@ -886,6 +916,10 @@ export async function getHomeworkAttachmentBlob(path: string): Promise<Blob> {
   return requestBlob(path);
 }
 
+export async function getHomeworkAttachmentText(path: string): Promise<string> {
+  return requestText(path);
+}
+
 export async function getTopicDetail(courseId: string, topicId: string): Promise<ApiResponse<TopicDetail>> {
   return request(`/courses/${encodeURIComponent(courseId)}/topics/${encodeURIComponent(topicId)}`);
 }
@@ -1133,13 +1167,14 @@ export interface AiMessage {
 export interface AiChatParams {
   pageType: string;
   pageData: Record<string, unknown>;
-  message: string;
+  module: string;
+  message?: string;
+  pageSnapshot?: string;
   history: AiMessage[];
 }
 
 export interface AiChatResponse {
   reply: string;
-  suggestions: string[];
 }
 
 // AI对话请求

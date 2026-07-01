@@ -292,7 +292,8 @@ export interface UpdateProfileParams {
 
 export interface ChangePhoneParams {
   phone: string;
-  code: string;
+  captchaId: string;
+  captchaCode: string;
   currentPassword?: string;
 }
 

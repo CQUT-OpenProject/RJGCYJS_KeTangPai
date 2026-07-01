@@ -129,6 +129,7 @@ public class AuthServiceImpl {
     @Transactional(rollbackFor = Exception.class)
     public UserVO changePhone(String authorization, ChangePhoneRequest request) {
         User user = getCurrentActiveUser(authorization);
+        imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode()); // 验证图形验证码
         String newPhone = request.getPhone().trim();
         String oldPhone = trimToEmpty(user.getPhone());
         if (newPhone.equals(oldPhone)) {
@@ -216,6 +217,9 @@ public class AuthServiceImpl {
         return user;
     }
 
+    /**
+     * 获取当前用户数据
+     */
     private User getCurrentActiveUser(String authorization) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         User user = userMapper.selectById(authUser.getId());

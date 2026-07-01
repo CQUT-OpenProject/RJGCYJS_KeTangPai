@@ -148,10 +148,11 @@ class AuthServiceImplTest {
         return request;
     }
 
-    private ChangePhoneRequest changePhoneRequest(String phone, String code, String currentPassword) {
+    private ChangePhoneRequest changePhoneRequest(String phone, String captchaCode, String currentPassword) {
         ChangePhoneRequest request = new ChangePhoneRequest();
         request.setPhone(phone);
-        request.setCode(code);
+        request.setCaptchaId("captcha-id");
+        request.setCaptchaCode(captchaCode);
         request.setCurrentPassword(currentPassword);
         return request;
     }

@@ -1,6 +1,7 @@
 package com.xinke.auth.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import cn.dev33.satoken.stp.StpUtil;
 import com.xinke.auth.dto.ChangePasswordRequest;
 import com.xinke.auth.dto.ChangePhoneRequest;
 import com.xinke.auth.dto.LoginRequest;
@@ -88,6 +89,8 @@ public class AuthController {
     @DeleteMapping("/phone")
     @SaCheckLogin
     public UserVO unbindPhone(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        String token = StpUtil.getTokenValue();
+        System.err.println(token);
         return authService.unbindPhone(authorization);
     }
 

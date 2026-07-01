@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import * as api from "../api";
 import AiAssistant from "../components/AiAssistant";
+import ImageCaptchaField from "../components/ImageCaptchaField";
+import { useImageCaptcha } from "../hooks/useImageCaptcha";
 import { getErrorMessage } from "../utils/authForms";
 
 /** 设置页标签类型 */
@@ -67,7 +69,6 @@ export default function UserSettingPage({
   const [user, setUser] = React.useState<api.User | null>(() => api.getAuthUser());
   const [dialog, setDialog] = React.useState<DialogType>(null);
   const [saving, setSaving] = React.useState(false);
-  const [sendingCode, setSendingCode] = React.useState(false);
   const [formError, setFormError] = React.useState("");
   const [formMessage, setFormMessage] = React.useState("");
   const [profileEditing, setProfileEditing] = React.useState(false);
@@ -76,6 +77,7 @@ export default function UserSettingPage({
   const [calendarMonth, setCalendarMonth] = React.useState(() => firstDayOfMonth(new Date()));
   const [profileDetails, setProfileDetails] = React.useState<ProfileDetails>(defaultProfileDetails);
   const [phoneForm, setPhoneForm] = React.useState({ phone: "", code: "", currentPassword: "" });
+  const captcha = useImageCaptcha();
   const [passwordForm, setPasswordForm] = React.useState({
     currentPassword: "",
     newPassword: "",
@@ -112,6 +114,7 @@ export default function UserSettingPage({
 
     if (nextDialog === "phone") {
       setPhoneForm({ phone: "", code: "", currentPassword: "" });
+      captcha.refresh();
     }
     if (nextDialog === "password") {
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -119,7 +122,7 @@ export default function UserSettingPage({
   };
   /** 关闭弹窗 */
   const closeDialog = () => {
-    if (saving || sendingCode) return;
+    if (saving) return;
     setDialog(null);
     setFormError("");
     setFormMessage("");
@@ -167,26 +170,6 @@ export default function UserSettingPage({
     setProfileMenu(null);
     setDatePickerOpen((open) => !open);
   };
-  /** 发送验证码 */
-  const sendPhoneCode = async () => {
-    const phone = phoneForm.phone.trim();
-    if (!phoneRegExp.test(phone)) {
-      setFormError("请输入正确的手机号");
-      return;
-    }
-
-    setSendingCode(true);
-    setFormError("");
-    setFormMessage("");
-    try {
-      const res = await api.sendSms(phone, "reset");
-      setFormMessage(res.data.debugCode ? `验证码已发送：${res.data.debugCode}` : "验证码已发送");
-    } catch (err) {
-      setFormError(getErrorMessage(err, "验证码发送失败"));
-    } finally {
-      setSendingCode(false);
-    }
-  };
   /** 提交手机号 */
   const submitPhone = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -197,19 +180,26 @@ export default function UserSettingPage({
       setFormError("请输入正确的手机号");
       return;
     }
-    if (!code) {
-      setFormError("请输入验证码");
+    if (!captcha.captcha?.captchaId || !code) {
+      setFormError("请输入图形验证码");
       return;
     }
 
     setSaving(true);
     setFormError("");
     try {
-      const res = await api.changePhone({ phone, code, currentPassword: currentPassword || undefined });
+      const res = await api.changePhone({
+        phone,
+        captchaId: captcha.captcha.captchaId,
+        captchaCode: code,
+        currentPassword: currentPassword || undefined,
+      });
       applyUser(res.data);
       closeAfterSuccess();
     } catch (err) {
       setFormError(getErrorMessage(err, "手机号更新失败"));
+      setPhoneForm((form) => ({ ...form, code: "" }));
+      captcha.refresh();
     } finally {
       setSaving(false);
     }
@@ -433,24 +423,24 @@ export default function UserSettingPage({
               <span>新手机号</span>
               <input
                 value={phoneForm.phone}
-                disabled={saving || sendingCode}
+                disabled={saving}
                 onChange={(event) => setPhoneForm((form) => ({ ...form, phone: event.target.value }))}
                 placeholder="请输入新手机号"
               />
             </label>
             <label>
-              <span>验证码</span>
-              <div className="usp-code-row">
-                <input
-                  value={phoneForm.code}
-                  disabled={saving}
-                  onChange={(event) => setPhoneForm((form) => ({ ...form, code: event.target.value }))}
-                  placeholder="请输入验证码"
-                />
-                <button type="button" disabled={saving || sendingCode} onClick={sendPhoneCode}>
-                  {sendingCode ? "发送中..." : "获取验证码"}
-                </button>
-              </div>
+              <span>图形验证码</span>
+              <ImageCaptchaField
+                value={phoneForm.code}
+                disabled={saving}
+                captcha={captcha.captcha}
+                loading={captcha.loading}
+                onChange={(value) => setPhoneForm((form) => ({ ...form, code: value }))}
+                onRefresh={() => {
+                  setPhoneForm((form) => ({ ...form, code: "" }));
+                  captcha.refresh();
+                }}
+              />
             </label>
             <label>
               <span>当前密码</span>
@@ -462,7 +452,7 @@ export default function UserSettingPage({
                 placeholder="手机号为登录账号时必填"
               />
             </label>
-            <DialogStatus error={formError} message={formMessage} />
+            <DialogStatus error={formError || captcha.error} message={formMessage} />
             <DialogActions saving={saving} onCancel={closeDialog} submitLabel="保存" />
           </form>
         </SettingDialog>

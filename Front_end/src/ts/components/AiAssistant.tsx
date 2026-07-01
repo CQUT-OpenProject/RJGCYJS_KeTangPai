@@ -1,14 +1,14 @@
-import React, { Suspense, lazy } from "react";
+﻿import React, { Suspense, lazy } from "react";
 import * as api from "../api";
 import "../../css/Lanyard.css";
 
 const Lanyard = lazy(() => import("../Lanyard"));
 
 const MODULES = [
-  { key: "summarize", label: "页面总结", prompt: "请对当前页面内容进行总结", color: "#4f7cff" },
-  { key: "grading", label: "批改作业", prompt: "请帮我批改当前页面的作业", color: "#8b5cf6" },
-  { key: "plagiarism", label: "AI查重", prompt: "请对当前页面内容进行查重分析", color: "#10b981" },
-  { key: "general", label: "询问其他", prompt: "", color: "#f59e0b" },
+  { key: "summarize", label: "椤甸潰鎬荤粨", prompt: "璇峰褰撳墠椤甸潰鍐呭杩涜鎬荤粨", color: "#4f7cff" },
+  { key: "grading", label: "鎵规敼浣滀笟", prompt: "璇峰府鎴戞壒鏀瑰綋鍓嶉〉闈㈢殑浣滀笟", color: "#8b5cf6" },
+  { key: "plagiarism", label: "AI鏌ラ噸", prompt: "璇峰褰撳墠椤甸潰鍐呭杩涜鏌ラ噸鍒嗘瀽", color: "#10b981" },
+  { key: "general", label: "璇㈤棶鍏朵粬", prompt: "", color: "#f59e0b" },
 ] as const;
 
 /** 快捷指令类型 */
@@ -16,10 +16,8 @@ type QuickCommand = (typeof QUICK_COMMANDS)[number];
 type Module = (typeof MODULES)[number];
 
 const LONG_PRESS_MS = 3000;
-
-/**
- * 抓取页面上所有元素（文本+图片+文件链接+表格+表单+嵌入文档），
- * 序列化为文本快照提交给后端 API。
+ * 鎶撳彇椤甸潰涓婃墍鏈夊厓绱狅紙鏂囨湰+鍥剧墖+鏂囦欢閾炬帴+琛ㄦ牸+琛ㄥ崟+宓屽叆鏂囨。锛夛紝
+ * 搴忓垪鍖栦负鏂囨湰蹇収鎻愪氦缁欏悗绔?API銆?
  */
 async function capturePageContent(): Promise<string> {
   const clone = document.body.cloneNode(true) as HTMLElement;
@@ -27,14 +25,14 @@ async function capturePageContent(): Promise<string> {
 
   const parts: string[] = [];
 
-  /* 1. 抓取所有文本内容 */
+  /* 1. 鎶撳彇鎵€鏈夋枃鏈唴瀹?*/
   const text = clone.innerText || clone.textContent || '';
   if (text.trim()) {
-    parts.push('=== 页面文本内容 ===');
+    parts.push('=== 椤甸潰鏂囨湰鍐呭 ===');
     parts.push(text.replace(/\s+/g, ' ').trim());
   }
 
-  /* 2. 抓取所有图片 */
+  /* 2. 鎶撳彇鎵€鏈夊浘鐗?*/
   const images = clone.querySelectorAll('img');
   if (images.length > 0) {
     const imgList: string[] = [];
@@ -44,12 +42,12 @@ async function capturePageContent(): Promise<string> {
       if (src) imgList.push(`${alt ? `[${alt}] ` : ''}${src}`);
     });
     if (imgList.length > 0) {
-      parts.push('\n=== 页面图片 ===');
+      parts.push('\n=== 椤甸潰鍥剧墖 ===');
       parts.push(imgList.join('\n'));
     }
   }
 
-  /* 3. 抓取所有文件链接 */
+  /* 3. 鎶撳彇鎵€鏈夋枃浠堕摼鎺?*/
   const links = clone.querySelectorAll('a[href]');
   if (links.length > 0) {
     const fileLinks: string[] = [];
@@ -69,17 +67,17 @@ async function capturePageContent(): Promise<string> {
       }
     });
     if (fileLinks.length > 0) {
-      parts.push('\n=== 页面文件资源 ===');
+      parts.push('\n=== 椤甸潰鏂囦欢璧勬簮 ===');
       parts.push(fileLinks.join('\n'));
     }
   }
 
-  /* 4. 抓取所有表格数据 */
+  /* 4. 鎶撳彇鎵€鏈夎〃鏍兼暟鎹?*/
   const tables = clone.querySelectorAll('table');
   if (tables.length > 0) {
-    parts.push('\n=== 表格数据 ===');
+    parts.push('\n=== 琛ㄦ牸鏁版嵁 ===');
     tables.forEach((table, ti) => {
-      parts.push(`表格${ti + 1}:`);
+      parts.push(`琛ㄦ牸${ti + 1}:`);
       table.querySelectorAll('tr').forEach(row => {
         const cells = row.querySelectorAll('td, th');
         const rowData = Array.from(cells).map(cell => cell.textContent?.trim() || '').join(' | ');
@@ -88,7 +86,7 @@ async function capturePageContent(): Promise<string> {
     });
   }
 
-  /* 5. 抓取所有表单输入值 */
+  /* 5. 鎶撳彇鎵€鏈夎〃鍗曡緭鍏ュ€?*/
   const inputs = clone.querySelectorAll('input, textarea, select');
   if (inputs.length > 0) {
     const formValues: string[] = [];
@@ -102,15 +100,15 @@ async function capturePageContent(): Promise<string> {
       }
     });
     if (formValues.length > 0) {
-      parts.push('\n=== 表单数据 ===');
+      parts.push('\n=== 琛ㄥ崟鏁版嵁 ===');
       parts.push(formValues.join('\n'));
     }
   }
 
-  /* 6. 抓取 iframe 嵌入文档内容（如作业附件预览） */
+  /* 6. 鎶撳彇 iframe 宓屽叆鏂囨。鍐呭锛堝浣滀笟闄勪欢棰勮锛?*/
   const iframes = document.body.querySelectorAll('iframe');
   if (iframes.length > 0) {
-    parts.push('\n=== 嵌入文档/预览 ===');
+    parts.push('\n=== 宓屽叆鏂囨。/棰勮 ===');
     for (let i = 0; i < iframes.length; i++) {
       const iframe = iframes[i] as HTMLIFrameElement;
       const src = iframe.src || '';
@@ -118,32 +116,32 @@ async function capturePageContent(): Promise<string> {
       if (!src) continue;
 
       if (src.startsWith('blob:')) {
-        /* 尝试 fetch blob URL 的内容 */
+        /* 灏濊瘯 fetch blob URL 鐨勫唴瀹?*/
         try {
           const response = await fetch(src);
           const blob = await response.blob();
           const contentType = blob.type || 'unknown';
 
           if (contentType.startsWith('text/') || contentType.includes('json') || contentType.includes('xml') || contentType.includes('html')) {
-            /* 文本类型文件：直接读取内容 */
+            /* 鏂囨湰绫诲瀷鏂囦欢锛氱洿鎺ヨ鍙栧唴瀹?*/
             const blobText = await blob.text();
-            parts.push(`文档${i + 1}: ${title || '预览文件'} (类型: ${contentType})`);
-            parts.push(`内容: ${blobText.substring(0, 3000)}`);
+            parts.push(`鏂囨。${i + 1}: ${title || '棰勮鏂囦欢'} (绫诲瀷: ${contentType})`);
+            parts.push(`鍐呭: ${blobText.substring(0, 3000)}`);
           } else {
-            /* 二进制文件（doc/pdf/xls等）：记录类型+大小+周边文件名 */
-            parts.push(`文档${i + 1}: ${title || '预览文件'} (类型: ${contentType}, 大小: ${blob.size} bytes)`);
-            /* 从父容器提取文件名等信息 */
+            /* 浜岃繘鍒舵枃浠讹紙doc/pdf/xls绛夛級锛氳褰曠被鍨?澶у皬+鍛ㄨ竟鏂囦欢鍚?*/
+            parts.push(`鏂囨。${i + 1}: ${title || '棰勮鏂囦欢'} (绫诲瀷: ${contentType}, 澶у皬: ${blob.size} bytes)`);
+            /* 浠庣埗瀹瑰櫒鎻愬彇鏂囦欢鍚嶇瓑淇℃伅 */
             const parent = iframe.parentElement;
             if (parent) {
               const nearby = parent.textContent?.trim().replace(/\s+/g, ' ') || '';
-              if (nearby) parts.push(`  周边文本: ${nearby.substring(0, 300)}`);
+              if (nearby) parts.push(`  鍛ㄨ竟鏂囨湰: ${nearby.substring(0, 300)}`);
             }
           }
         } catch {
-          parts.push(`文档${i + 1}: ${title || '预览文件'} (blobURL: ${src}, 内容无法读取)`);
+          parts.push(`鏂囨。${i + 1}: ${title || '棰勮鏂囦欢'} (blobURL: ${src}, 鍐呭鏃犳硶璇诲彇)`);
         }
       } else {
-        parts.push(`嵌入页面${i + 1}: ${title ? `[${title}] ` : ''}${src}`);
+        parts.push(`宓屽叆椤甸潰${i + 1}: ${title ? `[${title}] ` : ''}${src}`);
       }
     }
   }
@@ -151,7 +149,7 @@ async function capturePageContent(): Promise<string> {
   return parts.join('\n').substring(0, 8000);
 }
 
-/** AI助手 */
+/** AI鍔╂墜 */
 export default function AiAssistant({
   pageType,
   pageData,
@@ -166,7 +164,7 @@ export default function AiAssistant({
   const [messages, setMessages] = React.useState<api.AiMessage[]>([]);
   const [currentModule, setCurrentModule] = React.useState<Module | null>(null);
 
-  /* —— 全局位置拖动（仅顶部横线长按3秒触发）—— */
+  /* 鈥斺€?鍏ㄥ眬浣嶇疆鎷栧姩锛堜粎椤堕儴妯嚎闀挎寜3绉掕Е鍙戯級鈥斺€?*/
   const [position, setPosition] = React.useState({ x: 16, y: 64 });
   const [hidden, setHidden] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -176,17 +174,17 @@ export default function AiAssistant({
   const rafRef = React.useRef<number | null>(null);
   const pendingPosRef = React.useRef<{ x: number; y: number } | null>(null);
 
-  /* —— 卡片点击检测（单击翻转 / 双击隐藏）—— */
+  /* 鈥斺€?鍗＄墖鐐瑰嚮妫€娴嬶紙鍗曞嚮缈昏浆 / 鍙屽嚮闅愯棌锛夆€斺€?*/
   const clickTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastClickTimeRef = React.useRef(0);
 
-  /* —— 聊天框缩放（右下角拖拽）—— */
+  /* 鈥斺€?鑱婂ぉ妗嗙缉鏀撅紙鍙充笅瑙掓嫋鎷斤級鈥斺€?*/
   const [chatSize, setChatSize] = React.useState<{ w: number; h: number } | null>(null);
   const [isResizing, setIsResizing] = React.useState(false);
   const resizeRafRef = React.useRef<number | null>(null);
   const resizePendingRef = React.useRef<{ w: number; h: number } | null>(null);
 
-  /* —— 消息自动滚动到底部 —— */
+  /* 鈥斺€?娑堟伅鑷姩婊氬姩鍒板簳閮?鈥斺€?*/
   const messagesEndRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
@@ -205,9 +203,9 @@ export default function AiAssistant({
   }, []);
 
   /**
-   * 顶部横线：长按3秒后才能拖动整个面板。
-   * 长按期间如果有明显移动则取消（避免误触）。
-   * 双击横线隐藏面板。
+   * 椤堕儴妯嚎锛氶暱鎸?绉掑悗鎵嶈兘鎷栧姩鏁翠釜闈㈡澘銆?
+   * 闀挎寜鏈熼棿濡傛灉鏈夋槑鏄剧Щ鍔ㄥ垯鍙栨秷锛堥伩鍏嶈瑙︼級銆?
+   * 鍙屽嚮妯嚎闅愯棌闈㈡澘銆?
    */
   const beginBarDrag = (event: React.PointerEvent) => {
     event.preventDefault();
@@ -301,8 +299,8 @@ export default function AiAssistant({
   };
 
   /**
-   * 卡片正面：仅检测单击/双击，不触发全局拖动。
-   * 正常拖拽卡片只触发 Lanyard 3D 物理交互。
+   * 鍗＄墖姝ｉ潰锛氫粎妫€娴嬪崟鍑?鍙屽嚮锛屼笉瑙﹀彂鍏ㄥ眬鎷栧姩銆?
+   * 姝ｅ父鎷栨嫿鍗＄墖鍙Е鍙?Lanyard 3D 鐗╃悊浜や簰銆?
    */
   const beginCardClick = (event: React.PointerEvent) => {
     const startX = event.clientX;
@@ -344,7 +342,7 @@ export default function AiAssistant({
   };
 
   /**
-   * 右下角缩放手柄：拖拽调整聊天框宽高。
+   * 鍙充笅瑙掔缉鏀炬墜鏌勶細鎷栨嫿璋冩暣鑱婂ぉ妗嗗楂樸€?
    */
   const beginResize = (event: React.PointerEvent) => {
     event.preventDefault();
@@ -391,7 +389,7 @@ export default function AiAssistant({
     window.addEventListener("pointerup", handleUp);
   };
 
-  /** 发送聊天内容 */
+  /** 鍙戦€佽亰澶╁唴瀹?*/
   const handleSend = async (text: string, module: string, historyOverride?: api.AiMessage[]) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
@@ -416,7 +414,7 @@ export default function AiAssistant({
         ...prev,
         {
           role: "assistant",
-          content: "抱歉，AI 助手暂时不可用，请稍后再试。",
+          content: "鎶辨瓑锛孉I 鍔╂墜鏆傛椂涓嶅彲鐢紝璇风◢鍚庡啀璇曘€?,
           timestamp: new Date().toISOString(),
         },
       ]);
@@ -425,7 +423,7 @@ export default function AiAssistant({
     }
   };
 
-  /** 处理Enter键发送 */
+  /** 澶勭悊Enter閿彂閫?*/
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -433,7 +431,7 @@ export default function AiAssistant({
     }
   };
 
-  /** 触发快捷指令 */
+  /** 瑙﹀彂蹇嵎鎸囦护 */
   const handleQuickCmd = (cmd: Module) => {
     setCurrentModule(cmd);
     setViewState("chat");
@@ -443,7 +441,7 @@ export default function AiAssistant({
     }
   };
 
-  /** 关闭/返回上层 */
+  /** 鍏抽棴/杩斿洖涓婂眰 */
   const handleBack = () => {
     if (viewState === "chat") {
       setViewState("idle");
@@ -455,14 +453,14 @@ export default function AiAssistant({
     }
   };
 
-  /* 隐藏态：浮动小按钮，点击恢复 */
+  /* 闅愯棌鎬侊細娴姩灏忔寜閽紝鐐瑰嚮鎭㈠ */
   if (hidden) {
     return (
       <button
         className="ai-agent-fab"
         onClick={() => setHidden(false)}
-        title="显示 AI 助手"
-        aria-label="显示 AI 助手"
+        title="鏄剧ず AI 鍔╂墜"
+        aria-label="鏄剧ず AI 鍔╂墜"
       >
         <span className="ai-agent-fab-text">AI</span>
       </button>
@@ -477,7 +475,7 @@ export default function AiAssistant({
         willChange: isDragging ? "transform" : "auto",
       }}
     >
-      {/* 顶部可拖拽手柄 —— 长按3秒激活 */}
+      {/* 椤堕儴鍙嫋鎷芥墜鏌?鈥斺€?闀挎寜3绉掓縺娲?*/}
       <div
         className={`ai-drag-bar ${isLongPressing ? "long-pressing" : ""} ${isDragging ? "can-drag" : ""}`}
         onPointerDown={beginBarDrag}
@@ -491,7 +489,7 @@ export default function AiAssistant({
         style={chatSize ? { width: chatSize.w, height: chatSize.h } : undefined}
       >
         <div className="ai-flip-front" onPointerDown={beginCardClick}>
-          <Suspense fallback={<div style={{ padding: 20, textAlign: "center", color: "#999" }}>加载中...</div>}>
+          <Suspense fallback={<div style={{ padding: 20, textAlign: "center", color: "#999" }}>鍔犺浇涓?..</div>}>
             <Lanyard
               position={[0, 0, 2.5]}
               gravity={[0, -40, 0]}
@@ -504,13 +502,13 @@ export default function AiAssistant({
           </Suspense>
         </div>
         <div className="ai-flip-back">
-          {/* 右下角缩放手柄 */}
+          {/* 鍙充笅瑙掔缉鏀炬墜鏌?*/}
           <div className="ai-resize-handle" onPointerDown={beginResize} />
           <div className="ai-chat-inner">
             <div className="ai-assistant-header">
               <button className="ai-back-btn" onClick={handleBack}>{"<"}</button>
-              <span className="ai-chat-title">{currentModule?.label || "AI 智能助手"}</span>
-              <span className="ai-drag-hint">长按顶部拖动</span>
+              <span className="ai-chat-title">{currentModule?.label || "AI 鏅鸿兘鍔╂墜"}</span>
+              <span className="ai-drag-hint">闀挎寜椤堕儴鎷栧姩</span>
             </div>
             {viewState === "idle" ? (
               <div className="ai-idle-body">
@@ -536,7 +534,7 @@ export default function AiAssistant({
                   ))}
                   {loading && (
                     <div className="ai-assistant-loading">
-                      AI 思考中<span>.</span><span>.</span><span>.</span>
+                      AI 鎬濊€冧腑<span>.</span><span>.</span><span>.</span>
                     </div>
                   )}
                   <div ref={messagesEndRef} />
@@ -546,10 +544,10 @@ export default function AiAssistant({
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={currentModule?.key === "general" ? "输入你的问题..." : "继续对话..."}
+                    placeholder={currentModule?.key === "general" ? "杈撳叆浣犵殑闂..." : "缁х画瀵硅瘽..."}
                     rows={1}
                   />
-                  <button onClick={() => handleSend(input, currentModule?.key || "general")} disabled={!input.trim() || loading}>发送</button>
+                  <button onClick={() => handleSend(input, currentModule?.key || "general")} disabled={!input.trim() || loading}>鍙戦€?/button>
                 </div>
               </>
             )}

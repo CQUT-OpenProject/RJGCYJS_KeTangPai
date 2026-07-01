@@ -54,54 +54,50 @@ public class AuthController {
     /** 当前登录用户退出登录。 */
     @PostMapping("/logout")
     @SaCheckLogin
-    public SuccessVO logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return authService.logout(authorization);
+    public SuccessVO logout() {
+        String token = StpUtil.getTokenValue();
+        return authService.logout(token);
     }
 
     /** 获取当前登录用户的个人资料。 */
     @GetMapping("/profile")
     @SaCheckLogin
-    public UserVO getProfile(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return authService.getProfile(authorization);
+    public UserVO getProfile() {
+        String token = StpUtil.getTokenValue();
+        return authService.getProfile(token);
     }
 
     /** 更新当前登录用户的基础资料。 */
     @PutMapping("/profile")
     @SaCheckLogin
-    public UserVO updateProfile(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            @Valid @RequestBody UpdateProfileRequest request
-    ) {
-        return authService.updateProfile(authorization, request);
+    public UserVO updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+        String token = StpUtil.getTokenValue();
+        return authService.updateProfile(token, request);
     }
 
     /** 更换当前登录用户的手机号。 */
     @PutMapping("/phone")
     @SaCheckLogin
-    public UserVO changePhone(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            @Valid @RequestBody ChangePhoneRequest request
-    ) {
-        return authService.changePhone(authorization, request);
+    public UserVO changePhone(@Valid @RequestBody ChangePhoneRequest request) {
+        String token = StpUtil.getTokenValue();
+        return authService.changePhone(token, request);
     }
 
     /** 解绑当前登录用户的手机号。 */
     @DeleteMapping("/phone")
     @SaCheckLogin
-    public UserVO unbindPhone(@RequestHeader(value = "Authorization", required = false) String authorization) {
+    public UserVO unbindPhone() {
         String token = StpUtil.getTokenValue();
         System.err.println(token);
-        return authService.unbindPhone(authorization);
+        return authService.unbindPhone(token);
     }
 
     /** 修改当前登录用户的密码。 */
     @PutMapping("/password")
     @SaCheckLogin
-    public SuccessVO changePassword(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            @Valid @RequestBody ChangePasswordRequest request
-    ) {
-        return authService.changePassword(authorization, request);
+    public SuccessVO changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        String token = StpUtil.getTokenValue();
+        return authService.changePassword(token, request);
     }
 
     /** 通过验证码重置账号密码。 */

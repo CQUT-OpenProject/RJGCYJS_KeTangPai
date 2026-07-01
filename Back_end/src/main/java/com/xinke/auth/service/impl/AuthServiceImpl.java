@@ -96,7 +96,7 @@ public class AuthServiceImpl {
     /**
      * 当前用户登出
      */
-    public SuccessVO logout(String authorization) {
+    public SuccessVO logout(String token) {
         authTokenService.logout();
         return new SuccessVO(true);
     }
@@ -104,8 +104,8 @@ public class AuthServiceImpl {
     /**
      * 获取用户个人资料
      */
-    public UserVO getProfile(String authorization) {
-        User user = getCurrentActiveUser(authorization);
+    public UserVO getProfile(String token) {
+        User user = getCurrentActiveUser(token);
         return UserVO.from(user);
     }
 
@@ -113,8 +113,8 @@ public class AuthServiceImpl {
      * 更新用户个人资料
      */
     @Transactional(rollbackFor = Exception.class)
-    public UserVO updateProfile(String authorization, UpdateProfileRequest request) {
-        User user = getCurrentActiveUser(authorization);
+    public UserVO updateProfile(String token, UpdateProfileRequest request) {
+        User user = getCurrentActiveUser(token);
         user.setName(request.getName().trim());
         user.setSchool(trimToNull(request.getSchool()));
         user.setAvatar(trimToNull(request.getAvatar()));
@@ -127,8 +127,8 @@ public class AuthServiceImpl {
      * 更换手机号
      */
     @Transactional(rollbackFor = Exception.class)
-    public UserVO changePhone(String authorization, ChangePhoneRequest request) {
-        User user = getCurrentActiveUser(authorization);
+    public UserVO changePhone(String token, ChangePhoneRequest request) {
+        User user = getCurrentActiveUser(token);
         imageCaptchaService.verify(request.getCaptchaId(), request.getCaptchaCode()); // 验证图形验证码
         String newPhone = request.getPhone().trim();
         String oldPhone = trimToEmpty(user.getPhone());
@@ -157,8 +157,8 @@ public class AuthServiceImpl {
      * 解绑手机号
      */
     @Transactional(rollbackFor = Exception.class)
-    public UserVO unbindPhone(String authorization) {
-        User user = getCurrentActiveUser(authorization);
+    public UserVO unbindPhone(String token) {
+        User user = getCurrentActiveUser(token);
         String phone = trimToEmpty(user.getPhone());
         if (!StringUtils.hasText(phone)) {
             return UserVO.from(user);
@@ -174,8 +174,8 @@ public class AuthServiceImpl {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public SuccessVO changePassword(String authorization, ChangePasswordRequest request) {
-        User user = getCurrentActiveUser(authorization);
+    public SuccessVO changePassword(String token, ChangePasswordRequest request) {
+        User user = getCurrentActiveUser(token);
         verifyCurrentPassword(user, request.getCurrentPassword());
         String newPassword = request.getNewPassword().trim();
         if (newPassword.equals(request.getCurrentPassword())) {
@@ -220,8 +220,8 @@ public class AuthServiceImpl {
     /**
      * 获取当前用户数据
      */
-    private User getCurrentActiveUser(String authorization) {
-        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+    private User getCurrentActiveUser(String token) {
+        AuthUser authUser = authTokenService.parseBearerToken(token);
         User user = userMapper.selectById(authUser.getId());
         if (user == null || Integer.valueOf(1).equals(user.getDeleted())) {
             throw new BusinessException(ResponseCode.NOT_FOUND, "用户不存在");

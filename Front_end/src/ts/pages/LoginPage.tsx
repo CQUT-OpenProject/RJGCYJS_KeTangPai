@@ -198,6 +198,7 @@ function AccountLoginForm() {
 
 /** 微信登录表单 */
 function WechatLoginForm() {
+    // 该方法只是一个占位符
   return (
     <div className="wechat-login">
       <div className="wechat-qr" aria-label="微信登录二维码">

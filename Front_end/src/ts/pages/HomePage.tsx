@@ -36,11 +36,15 @@ type Card = {
   detail: string;
 };
 
+interface HomePageProps {
+    showAiFeatureCards?: boolean;
+}
+
 /** 首页认证状态 */
 type HomeAuthState =
-  | { status: "anonymous"; user: null }
-  | { status: "checking"; user: null }
-  | { status: "authenticated"; user: api.User };
+  | { status: "anonymous"; user: null } // 未登录
+  | { status: "checking"; user: null } // 中间状态
+  | { status: "authenticated"; user: api.User }; // 已认证
 
 const products: Product[] = [
   {
@@ -136,34 +140,6 @@ const news = [
   },
 ];
 
-interface HomePageProps {
-  showAiFeatureCards?: boolean;
-}
-
-/** 首页入口 */
-export default function HomePage({ showAiFeatureCards = true }: HomePageProps) {
-  const authState = useVerifiedAuthState();
-  const visibleProducts = React.useMemo(() => getVisibleProducts(showAiFeatureCards), [showAiFeatureCards]);
-  const visibleWisdomCards = React.useMemo(() => getVisibleWisdomCards(showAiFeatureCards), [showAiFeatureCards]);
-
-  return (
-    <div className="site-shell">
-      <Header authState={authState} />
-      <main className="official-website">
-        <BackgroundDecor />
-        <Hero authState={authState} />
-        <Products products={visibleProducts} />
-        <Blend />
-        <Wisdom authState={authState} wisdomCards={visibleWisdomCards} />
-        <Mechanism authState={authState} />
-        <News />
-        <CTA authState={authState} />
-      </main>
-      <Footer />
-    </div>
-  );
-}
-
 /** 解析登录状态 */
 function useVerifiedAuthState(): HomeAuthState {
   const [authState, setAuthState] = React.useState<HomeAuthState>(() =>
@@ -205,36 +181,6 @@ function useVerifiedAuthState(): HomeAuthState {
   return authState;
 }
 
-/** 顶部导航 */
-function Header({ authState }: { authState: HomeAuthState }) {
-  return (
-    <header className="portal-header">
-      <a className="logo" href="#top" aria-label="课堂派">
-        <img src="/assets/logo_blue.png" alt="课堂派" />
-      </a>
-      <nav>
-        {["首页", "产品矩阵", "解决方案", "渠道合作", "会员权益", "帮助中心"].map((item) => (
-          <a key={item} href={`#${item}`}>
-            {item}
-          </a>
-        ))}
-      </nav>
-      <div className="header-actions">
-        {authState.status === "authenticated" ? (
-          <a className="register-button" href={getClassroomHref(authState.user)}>进入课堂</a>
-        ) : authState.status === "checking" ? (
-          <button className="register-button auth-check-button" type="button" disabled>验证中...</button>
-        ) : (
-          <>
-            <a className="ghost-button" href="/#/login">登录</a>
-            <a className="register-button" href="/#/regist">注册</a>
-          </>
-        )}
-      </div>
-    </header>
-  );
-}
-
 /** 获取课堂入口 */
 function getClassroomHash(user: api.User) {
   return user.role === "teacher" ? "#/teacher-dashboard" : "#/student-dashboard";
@@ -267,13 +213,67 @@ function getAuthAwareLabel(authState: HomeAuthState, anonymousLabel: string) {
   return anonymousLabel;
 }
 
+/** 顶部导航 */
+function Header({ authState }: { authState: HomeAuthState }) {
+    return (
+        <header className="portal-header">
+            <a className="logo" href="#top" aria-label="课堂派">
+                <img src="/assets/logo_blue.png" alt="课堂派" />
+            </a>
+            <nav>
+                {["首页", "产品矩阵", "解决方案", "渠道合作", "会员权益", "帮助中心"].map((item) => (
+                    <a key={item} href={`#${item}`}>
+                        {item}
+                    </a>
+                ))}
+            </nav>
+            <div className="header-actions">
+                {authState.status === "authenticated" ? (
+                    <a className="register-button" href={getClassroomHref(authState.user)}>进入课堂</a>
+                ) : authState.status === "checking" ? (
+                    <button className="register-button auth-check-button" type="button" disabled>验证中...</button>
+                ) : (
+                    <>
+                        <a className="ghost-button" href="/#/login">登录</a>
+                        <a className="register-button" href="/#/regist">注册</a>
+                    </>
+                )}
+            </div>
+        </header>
+    );
+}
+
+/** 首页入口 */
+export default function HomePage({ showAiFeatureCards = true }: HomePageProps) {
+    const authState = useVerifiedAuthState();
+    const visibleProducts = React.useMemo(() => getVisibleProducts(showAiFeatureCards), [showAiFeatureCards]);
+    const visibleWisdomCards = React.useMemo(() => getVisibleWisdomCards(showAiFeatureCards), [showAiFeatureCards]);
+
+    return (
+        <div className="site-shell">
+            <Header authState={authState} />
+            <main className="official-website">
+                <BackgroundDecor />                       {/* 背景装饰 —— 底部网格 */}
+                <Hero authState={authState} />            {/* 英雄区域 —— 首页开始的那一部分 */}
+                <Products products={visibleProducts} />   {/* 产品矩阵 */}
+                <Blend />
+                <Wisdom authState={authState} wisdomCards={visibleWisdomCards} />
+                <Mechanism authState={authState} />
+                <News />
+                <CTA authState={authState} />
+            </main>
+            <Footer />
+        </div>
+    );
+}
+
 /** 认证感知按钮 */
 function AuthAwareButton({
-  authState,
-  anonymousLabel,
-  anonymousHash,
-  className,
-  arrowSize,
+  authState,        // 登录状态
+  anonymousLabel,   // 按钮占位文本
+  anonymousHash,    // 目标网关
+  className,        // 目标按钮的class
+  arrowSize,        // 按钮尺寸
 }: {
   authState: HomeAuthState;
   anonymousLabel: string;
@@ -296,7 +296,7 @@ function AuthAwareButton({
   );
 }
 
-/** 背景装饰 */
+/** 背景装饰 —— 底部网格*/
 function BackgroundDecor() {
   return (
     <div className="bg-decoration" aria-hidden="true">

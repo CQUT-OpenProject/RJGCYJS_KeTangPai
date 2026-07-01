@@ -26,13 +26,13 @@ public class DeepSeekClient {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${ai.base-url:https://api.deepseek.com}")
+    @Value("${ai.base-url:}")
     private String baseUrl;
 
     @Value("${ai.api-key:}")
     private String apiKey;
 
-    @Value("${ai.model:deepseek-chat}")
+    @Value("${ai.model:}")
     private String model;
 
     @Value("${ai.max-tokens:2048}")

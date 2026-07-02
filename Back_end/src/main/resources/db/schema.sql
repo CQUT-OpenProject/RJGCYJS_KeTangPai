@@ -339,30 +339,6 @@ CREATE TABLE feedback (
   CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='反馈表';
 
-CREATE TABLE news (
-  id VARCHAR(36) NOT NULL COMMENT '新闻ID',
-  title VARCHAR(200) NOT NULL COMMENT '新闻标题',
-  content TEXT NOT NULL COMMENT '新闻正文',
-  image_url VARCHAR(500) NULL COMMENT '封面图片地址',
-  publish_date DATE NOT NULL COMMENT '发布日期',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  KEY idx_news_publish_date (publish_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='新闻公告表';
-
-CREATE TABLE products (
-  id VARCHAR(36) NOT NULL COMMENT '产品ID',
-  name VARCHAR(120) NOT NULL COMMENT '产品名称',
-  description_json JSON NOT NULL COMMENT '产品描述数组JSON',
-  tags_json JSON NOT NULL COMMENT '标签数组JSON',
-  display_order INT NOT NULL DEFAULT 0 COMMENT '展示排序值',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  KEY idx_products_display_order (display_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='产品信息表';
-
 CREATE TABLE ai_conversations (
   id VARCHAR(36) NOT NULL COMMENT 'AI会话ID',
   user_id VARCHAR(36) NULL COMMENT '用户ID，未登录时为空',

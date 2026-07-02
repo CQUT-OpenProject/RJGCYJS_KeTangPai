@@ -206,7 +206,7 @@ export default function StudentCourseDetail({ showAiAssistant = true }: StudentC
                   </div>
 
                   <div className="teacher-course-toolbar-right">
-                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历加载失败")))}>
+                    <button className="teacher-course-toolbar-btn warning" type="button" onClick={() => api.getCourseCalendar(course.id).catch((err) => setContentError(getErrorMessage(err, "教学日历功能暂未开放")))}>
                       <CalendarDays size={15} />
                       <span>教学日历</span>
                     </button>

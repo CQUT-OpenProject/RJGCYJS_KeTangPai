@@ -181,18 +181,6 @@ CREATE TABLE topic_comments (
   CONSTRAINT fk_topic_comments_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='话题评论表';
 
-CREATE TABLE course_calendar_events (
-  id VARCHAR(36) NOT NULL COMMENT '日历事件ID',
-  course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
-  title VARCHAR(120) NOT NULL COMMENT '事件标题',
-  event_date DATE NOT NULL COMMENT '事件日期',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  KEY idx_course_calendar_events_course_date (course_id, event_date),
-  CONSTRAINT fk_calendar_events_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='课程日历事件表';
-
 CREATE TABLE course_packages (
   id VARCHAR(36) NOT NULL COMMENT '打包任务ID',
   course_id VARCHAR(36) NOT NULL COMMENT '课程ID',

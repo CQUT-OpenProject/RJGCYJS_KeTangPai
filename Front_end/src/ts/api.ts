@@ -1033,9 +1033,9 @@ export async function getMaterialFileBlob(courseId: string, activityId: string, 
   return requestBlob(`/courses/${encodeURIComponent(courseId)}/materials/${encodeURIComponent(activityId)}/file?inline=${String(inline)}`);
 }
 
-// 获取课程日历
+// 获取课程日历（占位）
 export async function getCourseCalendar(courseId: string): Promise<ApiResponse<{ date: string; title: string }[]>> {
-  return request(`/courses/${encodeURIComponent(courseId)}/calendar`);
+  return TODO("getCourseCalendar");
 }
 
 // 下载课程包
@@ -1045,7 +1045,7 @@ export async function downloadCoursePackage(courseId: string): Promise<ApiRespon
   });
 }
 
-// ---------- 课堂互动模块 ----------
+// ---------- 课堂互动模块（占位） ----------
 
 // 开启课堂
 export async function startClass(courseId: string): Promise<ApiResponse<{ classroomId: string; startTime: string }>> {
@@ -1078,7 +1078,6 @@ export async function startLive(courseId: string): Promise<ApiResponse<{ liveUrl
 }
 
 // 启动录制
-
 export async function startRecord(courseId: string): Promise<ApiResponse<{ recordId: string }>> {
   return TODO("startRecord");
 }

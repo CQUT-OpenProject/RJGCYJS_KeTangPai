@@ -264,16 +264,19 @@ export default function TeacherDashboard({
     }, {});
   }, [teacherCourses]);
   const hasTeacherCourses = teacherCourses.length > 0;
-  const searchPlaceholder = "搜索我教的课程";
+  const searchPlaceholder = activeTab === "learn" ? "搜索我学的课程" : "搜索我教的课程";
 
   React.useEffect(() => {
-    if (activeTab !== "teach") return;
+    if (activeTab === "assist") return;
 
     let active = true;
     const timer = window.setTimeout(() => {
       setLoadingCourses(true);
       setCourseError("");
-      api.getTeachingCourses({ page: 1, pageSize: 100, search: search.trim() })
+      const fetchCourses = activeTab === "teach"
+        ? api.getTeachingCourses({ page: 1, pageSize: 100, search: search.trim() })
+        : api.getLearningCourses({ page: 1, pageSize: 100, search: search.trim() });
+      fetchCourses
         .then((res) => {
           if (!active) return;
           setTeacherCourses(res.data.list || []);
@@ -692,7 +695,7 @@ export default function TeacherDashboard({
             </div>
           </div>
 
-          {activeTab === "teach" && (
+          {activeTab !== "assist" && (
             <>
               {loadingCourses && !hasTeacherCourses ? (
                 <div className="td-home-empty-search">课程加载中...</div>
@@ -759,7 +762,7 @@ export default function TeacherDashboard({
             </>
           )}
 
-          {activeTab !== "teach" && (
+          {activeTab === "assist" && (
             <CourseEmptyState />
           )}
         </main>

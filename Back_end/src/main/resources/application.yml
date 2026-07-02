@@ -40,8 +40,6 @@ mybatis-plus:
       logic-not-delete-value: 0
 
 app:
-  database:
-    lifecycle-check-enabled: true
   auth:
     sms-code: 123456
     sms-expire-minutes: 5

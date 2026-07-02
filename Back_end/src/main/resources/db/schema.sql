@@ -1,3 +1,13 @@
+-- ============================================================
+-- 数据库初始化脚本（彻底重建：执行前丢弃所有已有表）
+-- 整合自原运行时迁移逻辑（DatabaseLifecycleManager 已移除）：
+-- course_members.archived、course_activities 作业相关列、
+-- homework_* 三表、topic_comments、grades.source_id 等
+-- 均在此统一建表，不再依赖启动时增量迁移。
+-- ============================================================
+
+SET FOREIGN_KEY_CHECKS = 0;
+
 CREATE TABLE users (
   id VARCHAR(36) NOT NULL COMMENT '用户唯一ID',
   account VARCHAR(80) NOT NULL COMMENT '登录账号，可为邮箱、手机号或自定义账号',
@@ -368,4 +378,6 @@ CREATE TABLE ai_messages (
   KEY idx_ai_messages_conversation (conversation_id, created_at),
   CONSTRAINT fk_ai_messages_conversation FOREIGN KEY (conversation_id) REFERENCES ai_conversations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI消息表';
+
+SET FOREIGN_KEY_CHECKS = 1;
 

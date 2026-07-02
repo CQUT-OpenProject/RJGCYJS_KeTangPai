@@ -46,7 +46,7 @@ CREATE TABLE course_members (
   id VARCHAR(36) NOT NULL COMMENT '课程成员记录ID',
   course_id VARCHAR(36) NOT NULL COMMENT '课程ID',
   user_id VARCHAR(36) NOT NULL COMMENT '用户ID',
-  role VARCHAR(20) NOT NULL DEFAULT 'student' COMMENT '成员角色：teacher、assistant、student',
+  role VARCHAR(20) NOT NULL DEFAULT 'student' COMMENT '成员角色：teacher、student',
   pinned TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否置顶：0否，1是',
   archived TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否归档：0否，1是',
   display_order INT NOT NULL DEFAULT 0 COMMENT '展示排序值',

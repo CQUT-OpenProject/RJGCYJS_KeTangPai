@@ -280,7 +280,6 @@ function groupCoursesBySemester(courses: api.Course[]) {
 function getCourseTab(course: api.Course, fallbackTab: ArchiveCourseTabKey): ArchiveCourseTabKey {
   if (course.memberRole === "teacher") return "teach";
   if (course.memberRole === "student") return "learn";
-  if (course.memberRole === "assistant") return "assist";
   if (course.type === "teacher") return "teach";
   if (course.type === "student") return "learn";
   return fallbackTab;

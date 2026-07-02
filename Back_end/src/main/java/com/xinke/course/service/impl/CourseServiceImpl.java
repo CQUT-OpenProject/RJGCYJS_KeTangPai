@@ -80,7 +80,6 @@ public class CourseServiceImpl {
     private static final String ARCHIVED = "archived";
     private static final String CLOSED = "closed";
     private static final String ROLE_TEACHER = "teacher";
-    private static final String ROLE_ASSISTANT = "assistant";
     private static final String ROLE_STUDENT = "student";
     private static final String TYPE_TOPIC = "topic";
     private static final String TYPE_MATERIAL = "material";
@@ -206,11 +205,6 @@ public class CourseServiceImpl {
     public PageResponse<CourseVO> listLearningCourses(String authorization, int page, int pageSize, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         return listByMembership(authUser.getId(), ROLE_STUDENT, ACTIVE, false, false, page, pageSize, search);
-    }
-
-    public PageResponse<CourseVO> listAssistingCourses(String authorization, int page, int pageSize, String search) {
-        AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), ROLE_ASSISTANT, ACTIVE, false, false, page, pageSize, search);
     }
 
     public PageResponse<CourseVO> listPinnedCourses(String authorization, int page, int pageSize, String search) {

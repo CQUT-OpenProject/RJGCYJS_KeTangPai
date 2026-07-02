@@ -749,11 +749,6 @@ export async function getLearningCourses(params?: CourseListParams): Promise<Api
   return request(`/courses/learning${buildQueryString(params)}`);
 }
 
-// 查询协助课程
-export async function getAssistingCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
-  return request(`/courses/assisting${buildQueryString(params)}`);
-}
-
 // 查询收藏课程
 export async function getPinnedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
   return request(`/courses/pinned${buildQueryString(params)}`);

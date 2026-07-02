@@ -68,9 +68,9 @@ public class CourseController {
         return courseService.createCourse(token, request);
     }
 
-    /** 学生通过邀请码加入课程。 */
+    /** 通过邀请码加入课程。 */
     @PostMapping("/join")
-    @SaCheckRole("student")
+    @SaCheckLogin
     public JoinCourseVO joinCourse(
             @Valid @RequestBody JoinCourseRequest request
     ) {
@@ -90,9 +90,9 @@ public class CourseController {
         return courseService.listTeachingCourses(token, page, pageSize, search);
     }
 
-    /** 查询学生正在学习的课程列表。 */
+    /** 查询当前用户正在学习的课程列表。 */
     @GetMapping("/learning")
-    @SaCheckRole("student")
+    @SaCheckLogin
     public PageResponse<CourseVO> learning(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
@@ -100,18 +100,6 @@ public class CourseController {
     ) {
         String token = StpUtil.getTokenValue();
         return courseService.listLearningCourses(token, page, pageSize, search);
-    }
-
-    /** 查询当前用户协助管理的课程列表。 */
-    @GetMapping("/assisting")
-    @SaCheckLogin
-    public PageResponse<CourseVO> assisting(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String search
-    ) {
-        String token = StpUtil.getTokenValue();
-        return courseService.listAssistingCourses(token, page, pageSize, search);
     }
 
     /** 查询当前用户置顶的课程列表。 */

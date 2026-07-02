@@ -63,13 +63,20 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   React.useEffect(() => {
     let active = true;
 
-    const courseLoader = activeTab === "learn" ? api.getLearningCourses : api.getAssistingCourses;
-
     setLoading(true);
     setError("");
     setOpenMenu(null);
 
-    courseLoader({ page: 1, pageSize: 100 })
+    // "我协助的"功能暂未接入，保留占位
+    if (activeTab === "assist") {
+      setCourses([]);
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    api.getLearningCourses({ page: 1, pageSize: 100 })
       .then((res) => {
         if (!active) return;
         setCourses(res.data.list || []);

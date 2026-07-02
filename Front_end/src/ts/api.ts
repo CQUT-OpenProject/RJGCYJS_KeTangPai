@@ -54,6 +54,13 @@ export interface CourseDetail extends Course {
   schedule: string;
 }
 
+// 课程列表分组结果，将正常课程、置顶课程与归档课程合并返回
+export interface CourseListResult {
+  list: Course[];
+  pinned: Course[];
+  archived: Course[];
+}
+
 export interface Activity {
   id: string;
   courseId: string;
@@ -739,24 +746,14 @@ export async function joinCourse(params: JoinCourseParams): Promise<ApiResponse<
   });
 }
 
-// 查询教学课程
-export async function getTeachingCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+// 查询教学课程（含置顶与归档分组）
+export async function getTeachingCourses(params?: CourseListParams): Promise<ApiResponse<CourseListResult>> {
   return request(`/courses/teaching${buildQueryString(params)}`);
 }
 
-// 查询学习课程
-export async function getLearningCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
+// 查询学习课程（含置顶与归档分组）
+export async function getLearningCourses(params?: CourseListParams): Promise<ApiResponse<CourseListResult>> {
   return request(`/courses/learning${buildQueryString(params)}`);
-}
-
-// 查询收藏课程
-export async function getPinnedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
-  return request(`/courses/pinned${buildQueryString(params)}`);
-}
-
-// 查询归档课程
-export async function getArchivedCourses(params?: CourseListParams): Promise<ApiResponse<PageResponse<Course>>> {
-  return request(`/courses/archived${buildQueryString(params)}`);
 }
 
 // 查询课程详情

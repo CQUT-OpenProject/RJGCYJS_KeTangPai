@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
-import com.xinke.common.response.PageResponse;
 import com.xinke.auth.entity.User;
 import com.xinke.course.dto.CreateCourseRequest;
 import com.xinke.course.entity.Course;
@@ -18,6 +17,7 @@ import com.xinke.course.mapper.CourseMemberMapper;
 import com.xinke.course.mapper.CoursePackageMapper;
 import com.xinke.course.mapper.TopicCommentMapper;
 import com.xinke.homework.mapper.HomeworkSubmissionMapper;
+import com.xinke.course.vo.CourseListVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.auth.mapper.UserMapper;
@@ -164,7 +164,7 @@ class CourseServiceImplTest {
     }
 
     @Test
-    void listArchivedCoursesIncludesMemberRole() {
+    void listLearningCoursesGroupsArchivedCourses() {
         Course course = course();
         CourseMember archivedMember = member("student");
         archivedMember.setArchived(1);
@@ -173,11 +173,13 @@ class CourseServiceImplTest {
         when(courseMapper.selectById("course-1")).thenReturn(course);
         when(courseMemberMapper.selectCount(any(LambdaQueryWrapper.class))).thenReturn(1L);
 
-        PageResponse<CourseVO> result = courseService.listArchivedCourses("Bearer token", 1, 20, "");
+        CourseListVO result = courseService.listLearningCourses("Bearer token", "");
 
-        assertThat(result.getList()).hasSize(1);
-        assertThat(result.getList().get(0).id()).isEqualTo("course-1");
-        assertThat(result.getList().get(0).memberRole()).isEqualTo("student");
+        assertThat(result.archived()).hasSize(1);
+        assertThat(result.archived().get(0).id()).isEqualTo("course-1");
+        assertThat(result.archived().get(0).memberRole()).isEqualTo("student");
+        assertThat(result.list()).isEmpty();
+        assertThat(result.pinned()).isEmpty();
     }
 
     @Test

@@ -3,7 +3,6 @@ package com.xinke.course.controller;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.stp.StpUtil;
-import com.xinke.common.response.PageResponse;
 import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.course.dto.AddChapterRequest;
@@ -23,6 +22,7 @@ import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CourseMaterialFileResource;
 import com.xinke.course.vo.CoursePackageVO;
+import com.xinke.course.vo.CourseListVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
@@ -61,9 +61,7 @@ public class CourseController {
     /** 教师创建新课程。 */
     @PostMapping("/create")
     @SaCheckRole("teacher")
-    public CourseVO createCourse(
-            @Valid @RequestBody CreateCourseRequest request
-    ) {
+    public CourseVO createCourse(@Valid @RequestBody CreateCourseRequest request) {
         String token = StpUtil.getTokenValue();
         return courseService.createCourse(token, request);
     }
@@ -78,52 +76,20 @@ public class CourseController {
         return courseService.joinCourse(token, request);
     }
 
-    /** 查询教师正在教学的课程列表。 */
+    /** 查询教师正在教学的课程列表（含置顶与归档分组）。 */
     @GetMapping("/teaching")
     @SaCheckRole("teacher")
-    public PageResponse<CourseVO> teaching(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String search
-    ) {
+    public CourseListVO teaching(@RequestParam(required = false) String search) {
         String token = StpUtil.getTokenValue();
-        return courseService.listTeachingCourses(token, page, pageSize, search);
+        return courseService.listTeachingCourses(token, search);
     }
 
-    /** 查询当前用户正在学习的课程列表。 */
+    /** 查询当前用户正在学习的课程列表（含置顶与归档分组）。 */
     @GetMapping("/learning")
     @SaCheckLogin
-    public PageResponse<CourseVO> learning(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String search
-    ) {
+    public CourseListVO learning(@RequestParam(required = false) String search) {
         String token = StpUtil.getTokenValue();
-        return courseService.listLearningCourses(token, page, pageSize, search);
-    }
-
-    /** 查询当前用户置顶的课程列表。 */
-    @GetMapping("/pinned")
-    @SaCheckLogin
-    public PageResponse<CourseVO> pinned(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String search
-    ) {
-        String token = StpUtil.getTokenValue();
-        return courseService.listPinnedCourses(token, page, pageSize, search);
-    }
-
-    /** 查询当前用户归档的课程列表。 */
-    @GetMapping("/archived")
-    @SaCheckLogin
-    public PageResponse<CourseVO> archived(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String search
-    ) {
-        String token = StpUtil.getTokenValue();
-        return courseService.listArchivedCourses(token, page, pageSize, search);
+        return courseService.listLearningCourses(token, search);
     }
 
     /** 查询指定课程详情。 */

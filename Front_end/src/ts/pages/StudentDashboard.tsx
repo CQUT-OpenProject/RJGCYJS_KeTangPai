@@ -42,6 +42,8 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [courses, setCourses] = React.useState<api.Course[]>([]);
+  const [pinnedCourses, setPinnedCourses] = React.useState<api.Course[]>([]);
+  const [archivedCourses, setArchivedCourses] = React.useState<api.Course[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [joinOpen, setJoinOpen] = React.useState(false);
@@ -80,10 +82,14 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
       .then((res) => {
         if (!active) return;
         setCourses(res.data.list || []);
+        setPinnedCourses(res.data.pinned || []);
+        setArchivedCourses(res.data.archived || []);
       })
       .catch((err) => {
         if (!active) return;
         setCourses([]);
+        setPinnedCourses([]);
+        setArchivedCourses([]);
         setError(getErrorMessage(err, "课程加载失败"));
       })
       .finally(() => {
@@ -97,11 +103,8 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
 
   const searchValue = search.trim().toLowerCase();
   const visibleCourses = courses.filter((course) => course.name.toLowerCase().includes(searchValue));
+  const visiblePinnedCourses = pinnedCourses.filter((course) => course.name.toLowerCase().includes(searchValue));
   const isArchivedView = false;
-  const pinnedCourses = React.useMemo(
-    () => visibleCourses.filter((course) => course.isPinned),
-    [visibleCourses],
-  );
   const semesterGroups: Record<string, api.Course[]> = {};
   for (const course of visibleCourses) {
     if (!semesterGroups[course.semester]) semesterGroups[course.semester] = [];
@@ -169,11 +172,12 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     }
   };
 
-  /** 恢复归档课程 */
+  /** 恢复归档课程：从归档列表移回正常列表 */
   const restoreStudentCourse = async (course: api.Course) => {
     try {
       await api.restoreCourse(course.id);
-      removeCourseFromList(course.id);
+      setArchivedCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setCourses((prev) => [...prev, { ...course, isPinned: false }]);
       setError("");
     } catch (err) {
       setError(getErrorMessage(err, "恢复课程失败"));
@@ -183,15 +187,20 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
   /** 从列表移除课程 */
   const removeCourseFromList = (courseId: string) => {
     setCourses((prev) => prev.filter((course) => course.id !== courseId));
+    setPinnedCourses((prev) => prev.filter((course) => course.id !== courseId));
   };
 
-  /** 切换课程置顶 */
+  /** 切换课程置顶：在正常列表与置顶列表之间移动 */
   const updateCoursePinned = async (course: api.Course) => {
     const nextPinned = !course.isPinned;
     await api.togglePin(course.id, nextPinned);
-    setCourses((prev) =>
-      sortCoursesByPinned(prev.map((item) => item.id === course.id ? { ...item, isPinned: nextPinned } : item)),
-    );
+    if (nextPinned) {
+      setCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setPinnedCourses((prev) => [{ ...course, isPinned: true }, ...prev]);
+    } else {
+      setPinnedCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setCourses((prev) => [...prev, { ...course, isPinned: false }]);
+    }
     setOpenMenu(null);
     setError("");
   };
@@ -217,14 +226,16 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
     }
   };
 
-  /** 归档课程 */
+  /** 归档课程：从正常/置顶列表移入归档列表 */
   const archiveStudentCourse = async (course: api.Course) => {
     const confirmed = window.confirm(`确认归档「${course.name}」吗？归档后可在归档管理中查看。`);
     if (!confirmed) return;
 
     try {
       await api.archiveCourse(course.id);
-      removeCourseFromList(course.id);
+      setCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setPinnedCourses((prev) => prev.filter((item) => item.id !== course.id));
+      setArchivedCourses((prev) => [{ ...course, isPinned: false }, ...prev]);
       setError("");
     } catch (err) {
       setError(getErrorMessage(err, "归档课程失败"));
@@ -253,13 +264,13 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
             </button>
           </div>
 
-          {pinnedCourses.length > 0 ? (
+          {visiblePinnedCourses.length > 0 ? (
             <div className="td-home-pinned-region student-home-pinned-region">
               <div className="td-home-semester-head td-home-pinned-head">
                 <h2>置顶课程</h2>
               </div>
               <div className="td-home-cards-grid">
-                {pinnedCourses.map((course) => (
+                {visiblePinnedCourses.map((course) => (
                   <StudentCourseCard
                     key={course.id}
                     course={course}
@@ -387,11 +398,12 @@ export default function StudentDashboard({ showAiAssistant = true }: StudentDash
       ) : null}
       <ArchivedCoursesDialog
         open={archiveOpen}
+        courses={archivedCourses}
         tabs={studentArchiveTabs}
         initialTab="learn"
         fallbackTab="learn"
         onClose={() => setArchiveOpen(false)}
-        onRestore={(course) => api.restoreCourse(course.id).then(() => undefined)}
+        onRestore={restoreStudentCourse}
       />
       {joinOpen ? (
         <JoinCourseDialog
@@ -589,7 +601,3 @@ function getErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-/** 课程置顶排序 */
-function sortCoursesByPinned(courses: api.Course[]) {
-  return [...courses].sort((left, right) => Number(right.isPinned) - Number(left.isPinned));
-}

@@ -13,7 +13,6 @@ import com.xinke.common.auth.AuthTokenService;
 import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
-import com.xinke.common.response.PageResponse;
 import com.xinke.common.util.DateTimeUtils;
 import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
@@ -49,6 +48,7 @@ import com.xinke.course.vo.ChapterVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CourseMaterialFileResource;
 import com.xinke.course.vo.CoursePackageVO;
+import com.xinke.course.vo.CourseListVO;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.course.vo.MemberVO;
@@ -64,7 +64,6 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,6 +127,9 @@ public class CourseServiceImpl {
         this.homeworkSubmissionMapper = homeworkSubmissionMapper;
     }
 
+    /**
+     * 创建新的课程
+     */
     @Transactional(rollbackFor = Exception.class)
     public CourseVO createCourse(String authorization, CreateCourseRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -135,6 +137,7 @@ public class CourseServiceImpl {
             throw new BusinessException(ResponseCode.FORBIDDEN, "只有教师可以创建课程");
         }
         User teacher = getUser(authUser.getId());
+
         LocalDateTime now = DateTimeUtils.now();
         Course course = new Course();
         course.setId(UUID.randomUUID().toString());
@@ -150,6 +153,7 @@ public class CourseServiceImpl {
         course.setDeleted(0);
         course.setCreatedAt(now);
         course.setUpdatedAt(now);
+
         courseMapper.insert(course);
 
         CourseMember member = newMember(course.getId(), teacher.getId(), ROLE_TEACHER, now);
@@ -157,6 +161,9 @@ public class CourseServiceImpl {
         return CourseVO.of(course, 1, false);
     }
 
+    /**
+     * 成员添加课程
+     */
     @Transactional(rollbackFor = Exception.class)
     public JoinCourseVO joinCourse(String authorization, JoinCourseRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -202,24 +209,68 @@ public class CourseServiceImpl {
         return new JoinCourseVO(CourseVO.of(course, countMembers(course.getId()), false, ROLE_STUDENT), ROLE_STUDENT);
     }
 
-    public PageResponse<CourseVO> listTeachingCourses(String authorization, int page, int pageSize, String search) {
+    public CourseListVO listTeachingCourses(String authorization, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), ROLE_TEACHER, ACTIVE, false, false, page, pageSize, search);
+        return listGroupedCourses(authUser.getId(), ROLE_TEACHER, search);
     }
 
-    public PageResponse<CourseVO> listLearningCourses(String authorization, int page, int pageSize, String search) {
+    public CourseListVO listLearningCourses(String authorization, String search) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), ROLE_STUDENT, ACTIVE, false, false, page, pageSize, search);
+        return listGroupedCourses(authUser.getId(), ROLE_STUDENT, search);
     }
 
-    public PageResponse<CourseVO> listPinnedCourses(String authorization, int page, int pageSize, String search) {
-        AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), null, ACTIVE, true, false, page, pageSize, search);
-    }
-
-    public PageResponse<CourseVO> listArchivedCourses(String authorization, int page, int pageSize, String search) {
-        AuthUser authUser = authTokenService.parseBearerToken(authorization);
-        return listByMembership(authUser.getId(), null, null, false, true, page, pageSize, search);
+    /**
+     * 一次性查询当前用户在指定角色下的全部课程成员关系，并按归档、置顶分组返回。
+     *
+     * <ul>
+     *   <li>{@code archived}：成员已归档，或课程状态为 archived；</li>
+     *   <li>{@code pinned}：未归档且成员已置顶；</li>
+     *   <li>{@code list}：未归档、未置顶的正常课程。</li>
+     * </ul>
+     * 结课（closed）课程不展示。{@code search} 为关键字时三组均按课程名称过滤。
+     */
+    private CourseListVO listGroupedCourses(String userId, String memberRole, String search) {
+        LambdaQueryWrapper<CourseMember> wrapper = new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getDeleted, 0)
+                .eq(CourseMember::getUserId, userId)
+                .eq(CourseMember::getRole, memberRole)
+                .orderByDesc(CourseMember::getPinned)
+                .orderByAsc(CourseMember::getDisplayOrder)
+                .orderByDesc(CourseMember::getJoinedAt);
+        List<CourseMember> memberships = courseMemberMapper.selectList(wrapper);
+        boolean hasSearch = StringUtils.hasText(search);
+        List<CourseVO> normal = new ArrayList<>();
+        List<CourseVO> pinned = new ArrayList<>();
+        List<CourseVO> archived = new ArrayList<>();
+        for (CourseMember membership : memberships) {
+            Course course = courseMapper.selectById(membership.getCourseId());
+            if (course == null || course.getDeleted() == 1) {
+                continue;
+            }
+            if (CLOSED.equals(course.getStatus())) {
+                continue;
+            }
+            boolean memberArchived = membership.getArchived() != null && membership.getArchived() == 1;
+            boolean courseArchived = ARCHIVED.equals(course.getStatus());
+            boolean isPinned = membership.getPinned() != null && membership.getPinned() == 1;
+            if (hasSearch && !course.getName().contains(search)) {
+                continue;
+            }
+            CourseVO vo = CourseVO.of(
+                    course,
+                    countMembers(course.getId()),
+                    isPinned,
+                    membership.getRole()
+            );
+            if (memberArchived || courseArchived) {
+                archived.add(vo);
+            } else if (isPinned) {
+                pinned.add(vo);
+            } else {
+                normal.add(vo);
+            }
+        }
+        return new CourseListVO(normal, pinned, archived);
     }
 
     public CourseDetailVO getCourseDetail(String authorization, String courseId) {
@@ -1044,64 +1095,6 @@ public class CourseServiceImpl {
 
     private String materialDownloadContentType(String contentType) {
         return StringUtils.hasText(contentType) ? contentType : "application/octet-stream";
-    }
-
-    private PageResponse<CourseVO> listByMembership(
-            String userId,
-            String memberRole,
-            String courseStatus,
-            boolean pinnedOnly,
-            boolean archivedOnly,
-            int page,
-            int pageSize,
-            String search
-    ) {
-        int normalizedPage = Math.max(page, 1);
-        int normalizedPageSize = Math.max(pageSize, 1);
-        LambdaQueryWrapper<CourseMember> wrapper = new LambdaQueryWrapper<CourseMember>()
-                .eq(CourseMember::getDeleted, 0)
-                .eq(CourseMember::getUserId, userId)
-                .orderByDesc(CourseMember::getPinned)
-                .orderByAsc(CourseMember::getDisplayOrder)
-                .orderByDesc(CourseMember::getJoinedAt);
-        if (StringUtils.hasText(memberRole)) {
-            wrapper.eq(CourseMember::getRole, memberRole);
-        }
-        if (pinnedOnly) {
-            wrapper.eq(CourseMember::getPinned, 1);
-        }
-        List<CourseMember> memberships = courseMemberMapper.selectList(wrapper);
-        List<CourseVO> all = new ArrayList<>();
-        for (CourseMember membership : memberships) {
-            Course course = courseMapper.selectById(membership.getCourseId());
-            if (course == null || course.getDeleted() == 1) {
-                continue;
-            }
-            boolean memberArchived = membership.getArchived() != null && membership.getArchived() == 1;
-            if (archivedOnly) {
-                if (!memberArchived && !ARCHIVED.equals(course.getStatus())) {
-                    continue;
-                }
-            } else if (memberArchived) {
-                continue;
-            }
-            if (StringUtils.hasText(courseStatus) && !courseStatus.equals(course.getStatus())) {
-                continue;
-            }
-            if (StringUtils.hasText(search) && !course.getName().contains(search)) {
-                continue;
-            }
-            all.add(CourseVO.of(
-                    course,
-                    countMembers(course.getId()),
-                    membership.getPinned() != null && membership.getPinned() == 1,
-                    membership.getRole()
-            ));
-        }
-        all.sort(Comparator.comparing(CourseVO::isPinned).reversed());
-        int from = Math.min((normalizedPage - 1) * normalizedPageSize, all.size());
-        int to = Math.min(from + normalizedPageSize, all.size());
-        return PageResponse.of(all.subList(from, to), all.size(), normalizedPage, normalizedPageSize);
     }
 
     private User getUser(String userId) {

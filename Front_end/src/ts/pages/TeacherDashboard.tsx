@@ -225,6 +225,8 @@ export default function TeacherDashboard({
   const [semesters, setSemesters] = React.useState<Record<string, boolean>>({});
   const [search, setSearch] = React.useState("");
   const [teacherCourses, setTeacherCourses] = React.useState<api.Course[]>([]);
+  const [pinnedCourses, setPinnedCourses] = React.useState<api.Course[]>([]);
+  const [archivedCourses, setArchivedCourses] = React.useState<api.Course[]>([]);
   const [loadingCourses, setLoadingCourses] = React.useState(false);
   const [courseError, setCourseError] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<TeacherMenuState>(null);
@@ -251,10 +253,6 @@ export default function TeacherDashboard({
     { icon: <PenLine size={18} />, label: "反馈" },
   ];
   const isArchivedView = false;
-  const pinnedCourses = React.useMemo(
-    () => teacherCourses.filter((course) => course.isPinned),
-    [teacherCourses],
-  );
   const semesterGroups = React.useMemo(() => {
     return teacherCourses.reduce<Record<string, api.Course[]>>((groups, course) => {
       const semester = course.semester || "未设置学期";
@@ -280,10 +278,14 @@ export default function TeacherDashboard({
         .then((res) => {
           if (!active) return;
           setTeacherCourses(res.data.list || []);
+          setPinnedCourses(res.data.pinned || []);
+          setArchivedCourses(res.data.archived || []);
         })
         .catch((err) => {
           if (!active) return;
           setTeacherCourses([]);
+          setPinnedCourses([]);
+          setArchivedCourses([]);
           setCourseError(getErrorMessage(err, "课程加载失败，请稍后重试"));
         })
         .finally(() => {
@@ -297,47 +299,58 @@ export default function TeacherDashboard({
     };
   }, [activeTab, search]);
 
-  /** 更新课程列表 */
+  /** 更新课程列表（正常列表与置顶列表同步） */
   const updateCourseInList = (updatedCourse: api.Course) => {
     setTeacherCourses((courses) =>
-      sortCoursesByPinned(courses.map((course) => course.id === updatedCourse.id ? updatedCourse : course)),
+      courses.map((course) => course.id === updatedCourse.id ? updatedCourse : course),
+    );
+    setPinnedCourses((courses) =>
+      courses.map((course) => course.id === updatedCourse.id ? updatedCourse : course),
     );
   };
 
   /** 移除课程 */
   const removeCourseFromList = (courseId: string) => {
     setTeacherCourses((courses) => courses.filter((course) => course.id !== courseId));
+    setPinnedCourses((courses) => courses.filter((course) => course.id !== courseId));
   };
 
   /** 新增课程 */
   const addCourseToList = (course: api.Course) => {
-    setTeacherCourses((courses) => sortCoursesByPinned([course, ...courses.filter((item) => item.id !== course.id)]));
+    setTeacherCourses((courses) => [course, ...courses.filter((item) => item.id !== course.id)]);
     setSemesters((current) => ({ ...current, [course.semester || "未设置学期"]: true }));
   };
 
-  /** 切换课程置顶 */
+  /** 切换课程置顶：在正常列表与置顶列表之间移动 */
   const updateCoursePinned = async (course: api.Course) => {
     const nextPinned = !course.isPinned;
     await api.togglePin(course.id, nextPinned);
-    setTeacherCourses((courses) =>
-      sortCoursesByPinned(courses.map((item) => item.id === course.id ? { ...item, isPinned: nextPinned } : item)),
-    );
+    if (nextPinned) {
+      setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
+      setPinnedCourses((courses) => [{ ...course, isPinned: true }, ...courses]);
+    } else {
+      setPinnedCourses((courses) => courses.filter((item) => item.id !== course.id));
+      setTeacherCourses((courses) => [...courses, { ...course, isPinned: false }]);
+    }
     setOpenMenu(null);
   };
 
-  /** 归档课程 */
+  /** 归档课程：从正常/置顶列表移入归档列表 */
   const archiveCourse = async (course: api.Course) => {
     const confirmed = window.confirm(`确认归档「${course.name}」吗？归档后可在归档管理中查看和恢复。`);
     if (!confirmed) return;
 
     await api.archiveCourse(course.id);
     setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
+    setPinnedCourses((courses) => courses.filter((item) => item.id !== course.id));
+    setArchivedCourses((courses) => [{ ...course, isPinned: false }, ...courses]);
   };
 
-  /** 恢复课程 */
+  /** 恢复课程：从归档列表移回正常列表 */
   const restoreCourse = async (course: api.Course) => {
     await api.restoreCourse(course.id);
-    setTeacherCourses((courses) => courses.filter((item) => item.id !== course.id));
+    setArchivedCourses((courses) => courses.filter((item) => item.id !== course.id));
+    setTeacherCourses((courses) => [...courses, { ...course, isPinned: false }]);
   };
 
   /** 打开创建弹窗 */
@@ -789,11 +802,12 @@ export default function TeacherDashboard({
       ) : null}
       <ArchivedCoursesDialog
         open={archiveOpen}
+        courses={archivedCourses}
         tabs={teacherArchiveTabs}
         initialTab="teach"
         fallbackTab="teach"
         onClose={() => setArchiveOpen(false)}
-        onRestore={(course) => api.restoreCourse(course.id).then(() => undefined)}
+        onRestore={restoreCourse}
       />
       {createOpen ? (
         <CreateCourseDialog
@@ -1814,11 +1828,6 @@ function JoinCourseDialog({
       </section>
     </div>
   );
-}
-
-/** 课程置顶排序 */
-function sortCoursesByPinned(courses: api.Course[]) {
-  return [...courses].sort((left, right) => Number(right.isPinned) - Number(left.isPinned));
 }
 
 /** 判断加课码停用 */

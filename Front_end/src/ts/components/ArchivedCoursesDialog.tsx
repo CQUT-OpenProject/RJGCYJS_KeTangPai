@@ -15,6 +15,7 @@ export type ArchiveCourseTab = {
 /** 归档课程弹窗组件属性 */
 type ArchivedCoursesDialogProps = {
   open: boolean;
+  courses: api.Course[];
   tabs: ArchiveCourseTab[];
   initialTab: ArchiveCourseTabKey;
   fallbackTab: ArchiveCourseTabKey;
@@ -25,6 +26,7 @@ type ArchivedCoursesDialogProps = {
 /** 课堂派官方风格的归档课程弹窗。 */
 export default function ArchivedCoursesDialog({
   open,
+  courses,
   tabs,
   initialTab,
   fallbackTab,
@@ -33,41 +35,18 @@ export default function ArchivedCoursesDialog({
 }: ArchivedCoursesDialogProps) {
   const [activeTab, setActiveTab] = React.useState<ArchiveCourseTabKey>(initialTab);
   const [activeSemester, setActiveSemester] = React.useState("");
-  const [courses, setCourses] = React.useState<api.Course[]>([]);
   const [search, setSearch] = React.useState("");
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState("");
   const [restoreId, setRestoreId] = React.useState("");
   const [openMenuId, setOpenMenuId] = React.useState("");
+  const [error, setError] = React.useState("");
 
   React.useEffect(() => {
     if (!open) return;
-
-    let active = true;
     setActiveTab(initialTab);
     setActiveSemester("");
     setSearch("");
     setError("");
     setOpenMenuId("");
-    setLoading(true);
-
-    api.getArchivedCourses({ page: 1, pageSize: 200 })
-      .then((res) => {
-        if (!active) return;
-        setCourses(res.data.list || []);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setCourses([]);
-        setError(getErrorMessage(err, "归档课程加载失败"));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
   }, [open, initialTab]);
 
   const tabCounts = React.useMemo(() => {
@@ -98,14 +77,13 @@ export default function ArchivedCoursesDialog({
   if (!open) return null;
 
   const selectedCourses = activeSemester ? semesterGroups[activeSemester] || [] : [];
-  const showEmpty = !loading && !error && visibleCourses.length === 0;
+  const showEmpty = !error && visibleCourses.length === 0;
 
   const handleRestore = async (course: api.Course) => {
     setRestoreId(course.id);
     setError("");
     try {
       await onRestore(course);
-      setCourses((current) => current.filter((item) => item.id !== course.id));
       setOpenMenuId("");
     } catch (err) {
       setError(getErrorMessage(err, "恢复课程失败"));
@@ -160,9 +138,7 @@ export default function ArchivedCoursesDialog({
             </label>
           </div>
 
-          {loading ? (
-            <div className="ktp-archive-empty">课程加载中...</div>
-          ) : error ? (
+          {error ? (
             <div className="ktp-archive-empty error">{error}</div>
           ) : showEmpty ? (
             <div className="ktp-archive-empty">暂无数据</div>

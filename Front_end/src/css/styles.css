@@ -1063,7 +1063,6 @@ section { position: relative; z-index: 1; max-width: 1539px; margin: 0 auto; pad
 }
 .td-home-create-menu-wrap {
   position: relative;
-  z-index: 1100;
   display: inline-flex;
 }
 .td-home-create-btn {

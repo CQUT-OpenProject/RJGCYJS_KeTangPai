@@ -1,4 +1,4 @@
-﻿import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy } from "react";
 import * as api from "../api";
 import "../../css/Lanyard.css";
 
@@ -167,7 +167,22 @@ export default function AiAssistant({
 
   /* —— 全局位置拖动（仅顶部横线长按3秒触发）—— */
   const [position, setPosition] = React.useState({ x: 16, y: 64 });
-  const [hidden, setHidden] = React.useState(false);
+  const [hidden, setHidden] = React.useState<boolean>(() => {
+    try {
+      return localStorage.getItem("ai-assistant-hidden") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  /* 隐藏状态持久化到 localStorage，页面跳转/刷新后保持 */
+  React.useEffect(() => {
+    try {
+      localStorage.setItem("ai-assistant-hidden", String(hidden));
+    } catch {
+      /* localStorage 不可用时静默忽略 */
+    }
+  }, [hidden]);
   const [isDragging, setIsDragging] = React.useState(false);
   const [isLongPressing, setIsLongPressing] = React.useState(false);
   const isDraggingRef = React.useRef(false);

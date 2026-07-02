@@ -839,6 +839,21 @@ function HomeworkReviewModal({
               <p>提交状态：{formatSubmitState(row)}</p>
               <p>查重： {formatSimilarity(row.similarity)}</p>
             </div>
+            <div className="ktp-review-side-score">
+              <span>成绩</span>
+              <div className="ktp-review-side-score-row">
+                <input
+                  type="number"
+                  min="0"
+                  max={maxScore}
+                  step="0.5"
+                  value={score}
+                  onChange={(event) => setScore(event.target.value)}
+                  placeholder="输入分数"
+                />
+                <em>/ {maxScore}</em>
+              </div>
+            </div>
             <button
               type="button"
               className={markedReviewed ? "active" : ""}

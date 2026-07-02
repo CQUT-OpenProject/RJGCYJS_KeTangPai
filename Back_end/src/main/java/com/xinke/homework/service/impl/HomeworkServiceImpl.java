@@ -1,6 +1,7 @@
 package com.xinke.homework.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.xinke.analytics.entity.Grade;
 import com.xinke.analytics.mapper.GradeMapper;
 import com.xinke.auth.entity.User;
@@ -10,6 +11,7 @@ import com.xinke.common.auth.AuthUser;
 import com.xinke.common.enums.ResponseCode;
 import com.xinke.common.exception.BusinessException;
 import com.xinke.common.util.DateTimeUtils;
+import com.xinke.common.vo.SuccessVO;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseActivity;
 import com.xinke.course.entity.CourseMember;
@@ -344,6 +346,45 @@ public class HomeworkServiceImpl {
             return wordPreviewResource(attachment, kind);
         }
         return fileResource(attachment, true);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public SuccessVO deleteHomework(String authorization, String courseId, String homeworkId) {
+        AuthUser authUser = authTokenService.parseBearerToken(authorization);
+        Course course = resolveCourse(courseId);
+        requireTeacher(course.getId(), authUser.getId());
+        CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
+
+        LocalDateTime now = DateTimeUtils.now();
+        int updated = courseActivityMapper.update(null, new UpdateWrapper<CourseActivity>()
+                .eq("deleted", 0)
+                .eq("course_id", course.getId())
+                .eq("id", activity.getId())
+                .eq("type", TYPE_HOMEWORK)
+                .set("deleted", 1)
+                .set("updated_at", now));
+        if (updated == 0) {
+            throw new BusinessException(ResponseCode.NOT_FOUND, "作业不存在");
+        }
+
+        homeworkSubmissionMapper.delete(new LambdaQueryWrapper<HomeworkSubmission>()
+                .eq(HomeworkSubmission::getCourseId, course.getId())
+                .eq(HomeworkSubmission::getHomeworkId, activity.getId()));
+
+        homeworkAttachmentMapper.delete(new LambdaQueryWrapper<HomeworkAttachment>()
+                .eq(HomeworkAttachment::getCourseId, course.getId())
+                .eq(HomeworkAttachment::getHomeworkId, activity.getId()));
+
+        homeworkContentAttachmentMapper.delete(new LambdaQueryWrapper<HomeworkContentAttachment>()
+                .eq(HomeworkContentAttachment::getCourseId, course.getId())
+                .eq(HomeworkContentAttachment::getHomeworkId, activity.getId()));
+
+        gradeMapper.delete(new LambdaQueryWrapper<Grade>()
+                .eq(Grade::getCourseId, course.getId())
+                .eq(Grade::getType, TYPE_HOMEWORK)
+                .eq(Grade::getSourceId, activity.getId()));
+
+        return new SuccessVO(true);
     }
 
     public HomeworkFileResource downloadContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {

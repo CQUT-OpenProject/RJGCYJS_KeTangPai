@@ -518,6 +518,10 @@ function TeachingContent({
           }
           await onContentChanged();
         }}
+        onDeleteAssignment={async (assignmentId) => {
+          await api.deleteHomework(course.id, assignmentId);
+          await onContentChanged();
+        }}
       />
     );
   }

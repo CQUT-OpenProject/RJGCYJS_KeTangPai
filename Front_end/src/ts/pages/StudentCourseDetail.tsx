@@ -413,7 +413,7 @@ function ActivityRow({ activity, courseId, compact = false }: { activity: api.Ac
           {getActivityTypeLabel(activity.type)}
           {activity.createdAt ? ` · ${formatDateTime(activity.createdAt)}` : ""}
         </div>
-        {activity.content ? <div className="teacher-course-activity-detail">{activity.content}</div> : null}
+        {activity.content ? <div className="teacher-course-activity-detail">{plainTextFromHtml(activity.content)}</div> : null}
       </div>
     </article>
   );
@@ -527,4 +527,15 @@ function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof api.ApiRequestError) return error.message || fallback;
   if (error instanceof Error) return error.message || fallback;
   return fallback;
+}
+
+/** 从 HTML 提取纯文本 */
+function plainTextFromHtml(value: string) {
+  if (!value) return "";
+  if (typeof document === "undefined") {
+    return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+  const template = document.createElement("template");
+  template.innerHTML = value;
+  return (template.content.textContent || "").replace(/\s+/g, " ").trim();
 }

@@ -56,6 +56,7 @@ interface CourseAssignmentPanelProps {
   memberCount: number;
   onNotice?: (message: string) => void;
   onCreateAssignment?: (payload: AssignmentCreatePayload) => Promise<void>;
+  onDeleteAssignment?: (assignmentId: string) => Promise<void>;
 }
 
 /** 下拉菜单名称 */
@@ -128,11 +129,12 @@ const tableOptions = [
 const MAX_ASSIGNMENT_SCORE = 9999;
 
 /** 作业面板主入口 */
-export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment }: CourseAssignmentPanelProps) {
+export default function CourseAssignmentPanel({ activities, courseId, memberCount, onNotice, onCreateAssignment, onDeleteAssignment }: CourseAssignmentPanelProps) {
   const [openDropdown, setOpenDropdown] = React.useState<DropdownName>(null);
   const [openRowMenu, setOpenRowMenu] = React.useState<string | null>(null);
   const [batchMode, setBatchMode] = React.useState(false);
   const [modalOpen, setModalOpen] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
 
   const assignments = React.useMemo(
     () => buildAssignments(activities, memberCount),
@@ -149,6 +151,27 @@ export default function CourseAssignmentPanel({ activities, courseId, memberCoun
   const showNotice = (message: string) => {
     onNotice?.(message);
     closeMenus();
+  };
+
+  /** 删除作业 */
+  const handleDeleteAssignment = async (assignmentId: string, title: string) => {
+    if (!onDeleteAssignment) {
+      showNotice("删除作业接口暂未接入");
+      return;
+    }
+    if (!window.confirm(`确定要删除作业「${title}」吗？删除后不可恢复。`)) {
+      closeMenus();
+      return;
+    }
+    setDeletingId(assignmentId);
+    try {
+      await onDeleteAssignment(assignmentId);
+      showNotice("作业已删除");
+    } catch (error) {
+      onNotice?.(error instanceof Error ? error.message : "删除作业失败");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -281,11 +304,26 @@ export default function CourseAssignmentPanel({ activities, courseId, memberCoun
                   </button>
                   {openRowMenu === assignment.id ? (
                     <div className="ktp-assignment-menu row-menu" role="menu">
-                      {rowMenuOptions.map((option) => (
-                        <button key={option} type="button" role="menuitem" onClick={() => showNotice(`${option}作业功能暂未开放`)}>
-                          {option}
-                        </button>
-                      ))}
+                      {rowMenuOptions.map((option) => {
+                        if (option === "编辑") {
+                          return (
+                            <button
+                              key={option}
+                              type="button"
+                              role="menuitem"
+                              disabled={deletingId === assignment.id}
+                              onClick={() => handleDeleteAssignment(assignment.id, assignment.title)}
+                            >
+                              {deletingId === assignment.id ? "删除中..." : option}
+                            </button>
+                          );
+                        }
+                        return (
+                          <button key={option} type="button" role="menuitem" onClick={() => showNotice(`${option}作业功能暂未开放`)}>
+                            {option}
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : null}
                 </div>

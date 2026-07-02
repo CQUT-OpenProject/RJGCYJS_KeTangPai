@@ -882,6 +882,13 @@ export async function uploadHomeworkContentAttachment(courseId: string, homework
   });
 }
 
+// 删除作业（仅教师）
+export async function deleteHomework(courseId: string, homeworkId: string): Promise<ApiResponse<{ success: boolean }>> {
+  return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}`, {
+    method: "DELETE",
+  });
+}
+
 export async function submitHomework(courseId: string, homeworkId: string, params: SubmitHomeworkParams): Promise<ApiResponse<HomeworkSubmission>> {
   return request(`/courses/${encodeURIComponent(courseId)}/homeworks/${encodeURIComponent(homeworkId)}/submissions/me`, {
     method: "POST",

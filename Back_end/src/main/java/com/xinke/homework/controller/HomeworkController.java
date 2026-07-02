@@ -2,6 +2,7 @@ package com.xinke.homework.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
+import com.xinke.common.vo.SuccessVO;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
 import com.xinke.homework.dto.ReturnHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
@@ -17,6 +18,7 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -48,9 +50,16 @@ public class HomeworkController {
         return homeworkService.detail(authorization, courseId, homeworkId);
     }
 
-    /**
-     * 文件上传
-     */
+    @DeleteMapping
+    @SaCheckRole("teacher")
+    public SuccessVO delete(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String courseId,
+            @PathVariable String homeworkId
+    ) {
+        return homeworkService.deleteHomework(authorization, courseId, homeworkId);
+    }
+
     @PostMapping("/submissions/attachments")
     @SaCheckRole("student")
     public HomeworkAttachmentVO uploadAttachment(

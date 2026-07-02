@@ -2,7 +2,7 @@ package com.xinke.homework.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-import com.xinke.homework.entity.Grade;
+import com.xinke.homework.entity.*;
 import com.xinke.homework.mapper.HomeworkGradeMapper;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.UserMapper;
@@ -24,9 +24,6 @@ import com.xinke.homework.HomeworkStorageProperties;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
 import com.xinke.homework.dto.ReturnHomeworkRequest;
 import com.xinke.homework.dto.SubmitHomeworkRequest;
-import com.xinke.homework.entity.HomeworkAttachment;
-import com.xinke.homework.entity.HomeworkContentAttachment;
-import com.xinke.homework.entity.HomeworkSubmission;
 import com.xinke.homework.mapper.HomeworkAttachmentMapper;
 import com.xinke.homework.mapper.HomeworkContentAttachmentMapper;
 import com.xinke.homework.mapper.HomeworkSubmissionMapper;
@@ -412,10 +409,10 @@ public class HomeworkServiceImpl {
                 .eq(HomeworkContentAttachment::getCourseId, course.getId())
                 .eq(HomeworkContentAttachment::getHomeworkId, activity.getId()));
 
-        homeworkGradeMapper.delete(new LambdaQueryWrapper<Grade>()
-                .eq(Grade::getCourseId, course.getId())
-                .eq(Grade::getType, TYPE_HOMEWORK)
-                .eq(Grade::getSourceId, activity.getId()));
+        homeworkGradeMapper.delete(new LambdaQueryWrapper<HomeworkGrade>()
+                .eq(HomeworkGrade::getCourseId, course.getId())
+                .eq(HomeworkGrade::getType, TYPE_HOMEWORK)
+                .eq(HomeworkGrade::getSourceId, activity.getId()));
 
         return new SuccessVO(true);
     }
@@ -807,37 +804,37 @@ public class HomeworkServiceImpl {
     }
 
     private void upsertGrade(String courseId, String homeworkId, HomeworkSubmission submission, LocalDateTime now) {
-        Grade grade = homeworkGradeMapper.selectOne(new LambdaQueryWrapper<Grade>()
-                .eq(Grade::getCourseId, courseId)
-                .eq(Grade::getStudentId, submission.getStudentId())
-                .eq(Grade::getType, TYPE_HOMEWORK)
-                .eq(Grade::getSourceId, homeworkId)
+        HomeworkGrade homeworkGrade = homeworkGradeMapper.selectOne(new LambdaQueryWrapper<HomeworkGrade>()
+                .eq(HomeworkGrade::getCourseId, courseId)
+                .eq(HomeworkGrade::getStudentId, submission.getStudentId())
+                .eq(HomeworkGrade::getType, TYPE_HOMEWORK)
+                .eq(HomeworkGrade::getSourceId, homeworkId)
                 .last("LIMIT 1"));
-        if (grade == null) {
-            grade = new Grade();
-            grade.id = UUID.randomUUID().toString();
-            grade.courseId = courseId;
-            grade.studentId = submission.getStudentId();
-            grade.studentName = submission.getStudentName();
-            grade.type = TYPE_HOMEWORK;
-            grade.sourceId = homeworkId;
-            grade.createdAt = now;
+        if (homeworkGrade == null) {
+            homeworkGrade = new HomeworkGrade();
+            homeworkGrade.id = UUID.randomUUID().toString();
+            homeworkGrade.courseId = courseId;
+            homeworkGrade.studentId = submission.getStudentId();
+            homeworkGrade.studentName = submission.getStudentName();
+            homeworkGrade.type = TYPE_HOMEWORK;
+            homeworkGrade.sourceId = homeworkId;
+            homeworkGrade.createdAt = now;
         }
-        grade.score = submission.getScore();
-        grade.total = submission.getTotalScore();
-        grade.updatedAt = now;
-        if (homeworkGradeMapper.selectById(grade.id) == null) {
-            homeworkGradeMapper.insert(grade);
+        homeworkGrade.score = submission.getScore();
+        homeworkGrade.total = submission.getTotalScore();
+        homeworkGrade.updatedAt = now;
+        if (homeworkGradeMapper.selectById(homeworkGrade.id) == null) {
+            homeworkGradeMapper.insert(homeworkGrade);
         } else {
-            homeworkGradeMapper.updateById(grade);
+            homeworkGradeMapper.updateById(homeworkGrade);
         }
     }
 
     private void deleteGrade(String courseId, String homeworkId, String studentId) {
-        homeworkGradeMapper.delete(new LambdaQueryWrapper<Grade>()
-                .eq(Grade::getCourseId, courseId)
-                .eq(Grade::getStudentId, studentId)
-                .eq(Grade::getType, TYPE_HOMEWORK)
-                .eq(Grade::getSourceId, homeworkId));
+        homeworkGradeMapper.delete(new LambdaQueryWrapper<HomeworkGrade>()
+                .eq(HomeworkGrade::getCourseId, courseId)
+                .eq(HomeworkGrade::getStudentId, studentId)
+                .eq(HomeworkGrade::getType, TYPE_HOMEWORK)
+                .eq(HomeworkGrade::getSourceId, homeworkId));
     }
 }

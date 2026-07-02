@@ -1,7 +1,7 @@
 package com.xinke.homework.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.xinke.homework.entity.Grade;
+import com.xinke.homework.entity.HomeworkGrade;
 import com.xinke.homework.mapper.HomeworkGradeMapper;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.UserMapper;
@@ -131,7 +131,7 @@ class HomeworkServiceImplTest {
         when(userMapper.selectById("student-1")).thenReturn(studentUser);
         when(homeworkGradeMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
         when(homeworkGradeMapper.selectById(any())).thenReturn(null);
-        when(homeworkGradeMapper.insert(any(Grade.class))).thenReturn(1);
+        when(homeworkGradeMapper.insert(any(HomeworkGrade.class))).thenReturn(1);
 
         HomeworkSubmissionVO result = homeworkService.review(
                 "Bearer token", "course-1", "hw-1", "sub-1",

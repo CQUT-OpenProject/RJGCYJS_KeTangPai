@@ -8,7 +8,7 @@ import lombok.Data;
 
 @Data
 @TableName("grades")
-public class Grade {
+public class HomeworkGrade {
     @TableId
     public String id;
     public String courseId;

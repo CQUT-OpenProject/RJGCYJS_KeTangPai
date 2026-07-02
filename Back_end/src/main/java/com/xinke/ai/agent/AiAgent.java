@@ -1,7 +1,7 @@
 package com.xinke.ai.agent;
 /**获取一些service 数据  包括了课程和课程详情  统一注入提示词到ai */
 import com.xinke.ai.dto.AiChatRequest;
-import com.xinke.common.response.PageResponse;
+import com.xinke.course.vo.CourseListVO;
 import com.xinke.course.service.impl.CourseServiceImpl;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CourseDetailVO;
@@ -56,23 +56,19 @@ public class AiAgent {
     }/*管理异常 */
 /** 获取教学课程列表 */
     private String teachingCourses(String authorization, AiChatRequest request) {
-        PageResponse<CourseVO> response = courseService.listTeachingCourses(
+        CourseListVO response = courseService.listTeachingCourses(
                 authorization,
-                1,
-                20,
                 text(request.pageData(), "search")
         );
-        return courseListSummary("我教的课程", response.getList(), response.getTotal());
+        return courseListSummary("我教的课程", response);
     }
 /** 获取学习课程列表 */
     private String learningCourses(String authorization, AiChatRequest request) {
-        PageResponse<CourseVO> response = courseService.listLearningCourses(
+        CourseListVO response = courseService.listLearningCourses(
                 authorization,
-                1,
-                20,
                 text(request.pageData(), "search")
         );
-        return courseListSummary("我学的课程", response.getList(), response.getTotal());
+        return courseListSummary("我学的课程", response);
     }
 /** 根据课程id或名称获取课程详情 */
     private String courseDetail(String authorization, String courseIdOrName) {
@@ -98,20 +94,22 @@ public class AiAgent {
         return "课程活动：共 " + activities.size() + " 个，最近活动包括：" + names;
     }
 
-    /*课程列表摘要*/
-
-    /*课程列表摘要*/
-    private String courseListSummary(String label, List<CourseVO> courses, long total) {
-        if (courses.isEmpty()) {
+    /*课程列表摘要：合并正常、置顶、归档三组课程供 AI 参考*/
+    private String courseListSummary(String label, CourseListVO courses) {
+        List<CourseVO> all = new ArrayList<>();
+        all.addAll(courses.pinned());
+        all.addAll(courses.list());
+        all.addAll(courses.archived());
+        if (all.isEmpty()) {
             return label + "：暂无课程。";
         }
-        String names = courses.stream()
+        String names = all.stream()
                 .limit(8)
                 .map(CourseVO::name)
                 .filter(StringUtils::hasText)
                 .reduce((left, right) -> left + "、" + right)
                 .orElse("暂无名称");
-        return label + "：共 " + total + " 门，当前可见：" + names;
+        return label + "：共 " + all.size() + " 门，当前可见：" + names;
     }
 
     /*从数据中获取第一个非空文本值*/

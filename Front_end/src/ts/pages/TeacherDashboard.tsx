@@ -40,7 +40,7 @@ type TeacherMenuState =
   | TeacherCourseMenuState
   | null;
 /** 加课码操作 */
-type CourseCodeAction = "disable" | "reset";
+type CourseCodeAction = "disable" | "reset" | "enable";
 /** 学年学期 */
 type AcademicTerm = "全年" | "第一学期" | "第二学期";
 /** 授课模式 */
@@ -97,10 +97,16 @@ const auditModeOptions: { value: CourseAuditMode; label: string }[] = [
 ];
 const registrationFieldDefaults = ["姓名", "手机", "学号", "工号", "学校", "公司"];
 const courseTagOptions = [{ value: "-1", label: "默认标签" }];
-const courseCodeActions: { key: CourseCodeAction; label: string }[] = [
-  { key: "disable", label: "停用" },
-  { key: "reset", label: "重置" },
-];
+/** 根据加课码停用状态返回对应的菜单选项 */
+function getCourseCodeActions(disabled: boolean): { key: CourseCodeAction; label: string }[] {
+  if (disabled) {
+    return [{ key: "enable", label: "恢复加课码" }];
+  }
+  return [
+    { key: "disable", label: "停用加课码" },
+    { key: "reset", label: "重置加课码" },
+  ];
+}
 const courseSettingsActions: CourseSettingsAction[] = [
   "结课",
   "删除",
@@ -567,9 +573,9 @@ export default function TeacherDashboard({
   /** 执行邀请码操作 */
   const runCodeAction = (course: api.Course, action: CourseCodeAction) => {
     setOpenMenu(null);
+    setCourseError("");
     if (action === "disable") {
       if (isJoinCodeDisabled(course.joinCode)) {
-        setCourseError("该课程加课码已停用");
         return;
       }
       const confirmed = window.confirm(`确认停用「${course.name}」的加课码吗？停用后学生将无法通过当前加课码加入课程。`);
@@ -577,6 +583,17 @@ export default function TeacherDashboard({
       api.disableCourseJoinCode(course.id)
         .then((res) => updateCourseInList(res.data))
         .catch((err) => setCourseError(getErrorMessage(err, "停用加课码失败")));
+      return;
+    }
+    if (action === "enable") {
+      if (!isJoinCodeDisabled(course.joinCode)) {
+        return;
+      }
+      const confirmed = window.confirm(`确认恢复「${course.name}」的加课码吗？恢复后将生成新的加课码。`);
+      if (!confirmed) return;
+      api.resetCourseJoinCode(course.id)
+        .then((res) => updateCourseInList(res.data))
+        .catch((err) => setCourseError(getErrorMessage(err, "恢复加课码失败")));
       return;
     }
     const confirmed = window.confirm(`确认重置「${course.name}」的加课码吗？旧加课码将立即失效。`);
@@ -893,7 +910,7 @@ function TeacherCourseCard({
           </button>
           {codeMenuOpen ? (
             <DropdownMenu className="td-home-code-menu" placement="below">
-              {courseCodeActions.map((action) => (
+              {getCourseCodeActions(isJoinCodeDisabled(course.joinCode)).map((action) => (
                 <DropdownItem
                   key={action.key}
                   label={action.label}

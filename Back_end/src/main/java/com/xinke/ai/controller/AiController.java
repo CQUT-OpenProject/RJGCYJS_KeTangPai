@@ -1,6 +1,7 @@
 package com.xinke.ai.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import cn.dev33.satoken.stp.StpUtil;
 import com.xinke.ai.dto.AiChatRequest;
 import com.xinke.ai.service.impl.AiServiceImpl;
 import com.xinke.ai.vo.AiChatVO;
@@ -24,11 +25,9 @@ public class AiController {
     /** 发起 AI 对话并返回本轮回复。 */
     @PostMapping("/chat")
     @SaCheckLogin
-    public AiChatVO chat(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
-            @Valid @RequestBody AiChatRequest request/**支撑快捷命令 */
-    ) {
-        return aiService.chat(authorization, request);
+    public AiChatVO chat(@Valid @RequestBody AiChatRequest request/**支撑快捷命令 */) {
+        String token = StpUtil.getTokenValue();
+        return aiService.chat(token, request);
     }/** */
 }
 

@@ -26,9 +26,9 @@ public class AiController {
     @SaCheckLogin
     public AiChatVO chat(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @Valid @RequestBody AiChatRequest request
+            @Valid @RequestBody AiChatRequest request/**支撑快捷命令 */
     ) {
         return aiService.chat(authorization, request);
-    }
+    }/** */
 }
 

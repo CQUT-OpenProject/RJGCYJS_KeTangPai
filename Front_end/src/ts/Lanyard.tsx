@@ -19,7 +19,7 @@ const BLANK_PIXEL =
 const FRONT_UV_RECT = { x: 0, y: 0, w: 0.5, h: 0.755 };
 const BACK_UV_RECT = { x: 0.5, y: 0, w: 0.5, h: 0.757 };
 
-/** 3D 挂绳卡片组件属性 */
+/** 3D 挂绳卡片组件属性 *///paused连接aiassistant拖动状态暂停挂绳物理模拟
 interface LanyardProps {
   position?: [number, number, number];
   gravity?: [number, number, number];
@@ -54,7 +54,7 @@ export default function Lanyard({
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, []);//移动端相应检测
 
   return (
     <div className="lanyard-wrapper">

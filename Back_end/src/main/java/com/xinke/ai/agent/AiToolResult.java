@@ -5,4 +5,4 @@ public record AiToolResult(
         boolean success,
         String summary
 ) {
-}
+}/** 显示调用结果 */

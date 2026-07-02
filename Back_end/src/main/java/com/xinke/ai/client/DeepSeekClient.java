@@ -68,7 +68,7 @@ public class DeepSeekClient {
             // 系统提示词
             if (systemPrompt != null && !systemPrompt.isBlank()) {
                 ObjectNode sysMsg = messages.addObject();
-                sysMsg.put("role", "system");
+                sysMsg.put("role", "system");/**注入真实课程列表详情和活动 */
                 sysMsg.put("content", systemPrompt);
             }
 
@@ -84,7 +84,7 @@ public class DeepSeekClient {
                     }
                 }
             }
-
+            /** 拼接message数组，包含系统提示词、历史消息和当前用户消息 */
             // 当前用户消息
             ObjectNode userMsg = messages.addObject();
             userMsg.put("role", "user");

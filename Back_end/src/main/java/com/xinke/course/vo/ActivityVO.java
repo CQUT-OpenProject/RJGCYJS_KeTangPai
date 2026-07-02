@@ -16,7 +16,10 @@ public record ActivityVO(
         String assignmentType,
         BigDecimal totalScore,
         Integer order,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Integer gradedCount,
+        Integer ungradedCount,
+        Integer unsubmittedCount
 ) {
     public static ActivityVO from(CourseActivity activity) {
         return new ActivityVO(
@@ -31,8 +34,30 @@ public record ActivityVO(
                 activity.getAssignmentType(),
                 activity.getTotalScore(),
                 activity.getDisplayOrder(),
-                activity.getCreatedAt()
+                activity.getCreatedAt(),
+                null,
+                null,
+                null
+        );
+    }
+
+    public static ActivityVO fromWithStats(CourseActivity activity, Integer gradedCount, Integer ungradedCount, Integer unsubmittedCount) {
+        return new ActivityVO(
+                activity.getId(),
+                activity.getCourseId(),
+                activity.getChapterId(),
+                activity.getTitle(),
+                activity.getType(),
+                activity.getContent(),
+                activity.getDeadline(),
+                activity.getStatus(),
+                activity.getAssignmentType(),
+                activity.getTotalScore(),
+                activity.getDisplayOrder(),
+                activity.getCreatedAt(),
+                gradedCount,
+                ungradedCount,
+                unsubmittedCount
         );
     }
 }
-

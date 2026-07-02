@@ -17,6 +17,7 @@ import com.xinke.course.mapper.CourseMapper;
 import com.xinke.course.mapper.CourseMemberMapper;
 import com.xinke.course.mapper.CoursePackageMapper;
 import com.xinke.course.mapper.TopicCommentMapper;
+import com.xinke.homework.mapper.HomeworkSubmissionMapper;
 import com.xinke.course.vo.CourseVO;
 import com.xinke.course.vo.JoinCourseVO;
 import com.xinke.auth.mapper.UserMapper;
@@ -56,6 +57,8 @@ class CourseServiceImplTest {
     private CoursePackageMapper coursePackageMapper;
     @Mock
     private TopicCommentMapper topicCommentMapper;
+    @Mock
+    private HomeworkSubmissionMapper homeworkSubmissionMapper;
 
     private CourseServiceImpl courseService;
 
@@ -70,7 +73,8 @@ class CourseServiceImplTest {
                 courseActivityMapper,
                 courseCalendarEventMapper,
                 coursePackageMapper,
-                topicCommentMapper
+                topicCommentMapper,
+                homeworkSubmissionMapper
         );
     }
 

@@ -30,6 +30,8 @@ import com.xinke.course.dto.UpdateCourseRequest;
 import com.xinke.course.entity.Course;
 import com.xinke.course.entity.CourseActivity;
 import com.xinke.course.entity.CourseCalendarEvent;
+import com.xinke.homework.entity.HomeworkSubmission;
+import com.xinke.homework.mapper.HomeworkSubmissionMapper;
 import com.xinke.course.entity.CourseChapter;
 import com.xinke.course.entity.CourseMember;
 import com.xinke.course.entity.CoursePackage;
@@ -98,6 +100,7 @@ public class CourseServiceImpl {
     private final CourseCalendarEventMapper courseCalendarEventMapper;
     private final CoursePackageMapper coursePackageMapper;
     private final TopicCommentMapper topicCommentMapper;
+    private final HomeworkSubmissionMapper homeworkSubmissionMapper;
     private final SecureRandom secureRandom = new SecureRandom();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -110,7 +113,8 @@ public class CourseServiceImpl {
             CourseActivityMapper courseActivityMapper,
             CourseCalendarEventMapper courseCalendarEventMapper,
             CoursePackageMapper coursePackageMapper,
-            TopicCommentMapper topicCommentMapper
+            TopicCommentMapper topicCommentMapper,
+            HomeworkSubmissionMapper homeworkSubmissionMapper
     ) {
         this.authTokenService = authTokenService;
         this.userMapper = userMapper;
@@ -121,6 +125,7 @@ public class CourseServiceImpl {
         this.courseCalendarEventMapper = courseCalendarEventMapper;
         this.coursePackageMapper = coursePackageMapper;
         this.topicCommentMapper = topicCommentMapper;
+        this.homeworkSubmissionMapper = homeworkSubmissionMapper;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -435,14 +440,58 @@ public class CourseServiceImpl {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         CourseMember member = requireMember(course.getId(), authUser.getId());
-        return courseActivityMapper.selectList(new LambdaQueryWrapper<CourseActivity>()
+        List<CourseActivity> activities = courseActivityMapper.selectList(new LambdaQueryWrapper<CourseActivity>()
                         .eq(CourseActivity::getDeleted, 0)
                         .eq(CourseActivity::getCourseId, course.getId())
                         .orderByAsc(CourseActivity::getDisplayOrder)
-                        .orderByDesc(CourseActivity::getCreatedAt))
-                .stream()
+                        .orderByDesc(CourseActivity::getCreatedAt));
+        List<CourseActivity> visibleActivities = activities.stream()
                 .filter(activity -> !ROLE_STUDENT.equals(member.getRole()) || isStudentVisibleActivity(activity))
-                .map(ActivityVO::from)
+                .toList();
+
+        List<String> homeworkIds = visibleActivities.stream()
+                .filter(activity -> "homework".equals(activity.getType()))
+                .map(CourseActivity::getId)
+                .toList();
+
+        if (homeworkIds.isEmpty()) {
+            return visibleActivities.stream().map(ActivityVO::from).toList();
+        }
+
+        Long studentCount = courseMemberMapper.selectCount(new LambdaQueryWrapper<CourseMember>()
+                .eq(CourseMember::getCourseId, course.getId())
+                .eq(CourseMember::getRole, ROLE_STUDENT)
+                .eq(CourseMember::getDeleted, 0));
+        int totalStudents = studentCount != null ? studentCount.intValue() : 0;
+
+        List<HomeworkSubmission> submissions = homeworkSubmissionMapper.selectList(
+                new LambdaQueryWrapper<HomeworkSubmission>()
+                        .eq(HomeworkSubmission::getCourseId, course.getId())
+                        .in(HomeworkSubmission::getHomeworkId, homeworkIds));
+
+        Map<String, int[]> statsByHomework = new HashMap<>();
+        for (HomeworkSubmission submission : submissions) {
+            String status = submission.getStatus();
+            if (status == null) continue;
+            int[] counts = statsByHomework.computeIfAbsent(submission.getHomeworkId(), k -> new int[2]);
+            if ("reviewed".equals(status)) {
+                counts[0]++;
+            } else if ("submitted".equals(status) || "returned".equals(status)) {
+                counts[1]++;
+            }
+        }
+
+        return visibleActivities.stream()
+                .map(activity -> {
+                    if (!"homework".equals(activity.getType())) {
+                        return ActivityVO.from(activity);
+                    }
+                    int[] counts = statsByHomework.getOrDefault(activity.getId(), new int[]{0, 0});
+                    int graded = counts[0];
+                    int ungraded = counts[1];
+                    int unsubmitted = Math.max(0, totalStudents - graded - ungraded);
+                    return ActivityVO.fromWithStats(activity, graded, ungraded, unsubmitted);
+                })
                 .toList();
     }
 

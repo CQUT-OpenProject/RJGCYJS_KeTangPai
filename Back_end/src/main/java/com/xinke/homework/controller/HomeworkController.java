@@ -40,6 +40,9 @@ public class HomeworkController {
         this.homeworkService = homeworkService;
     }
 
+    /**
+     * 获取作业详情
+     */
     @GetMapping
     @SaCheckLogin
     public HomeworkDetailVO detail(
@@ -50,6 +53,9 @@ public class HomeworkController {
         return homeworkService.detail(token, courseId, homeworkId);
     }
 
+    /**
+     * 删除对应的作业
+     */
     @DeleteMapping
     @SaCheckRole("teacher")
     public SuccessVO delete(
@@ -60,6 +66,10 @@ public class HomeworkController {
         return homeworkService.deleteHomework(token, courseId, homeworkId);
     }
 
+    /**
+     * 上传文件
+     * 学生专用
+     */
     @PostMapping("/submissions/attachments")
     @SaCheckRole("student")
     public HomeworkAttachmentVO uploadAttachment(
@@ -71,6 +81,10 @@ public class HomeworkController {
         return homeworkService.uploadAttachment(token, courseId, homeworkId, file);
     }
 
+    /**
+     * 上传文件
+     * 老师专用
+     */
     @PostMapping("/attachments")
     @SaCheckRole("teacher")
     public HomeworkAttachmentVO uploadContentAttachment(
@@ -117,6 +131,9 @@ public class HomeworkController {
         return homeworkService.returnSubmission(token, courseId, homeworkId, submissionId, request);
     }
 
+    /**
+     * 下载文件
+     */
     @GetMapping("/submissions/{submissionId}/attachments/{attachmentId}/download")
     @SaCheckLogin
     public ResponseEntity<Resource> downloadAttachment(

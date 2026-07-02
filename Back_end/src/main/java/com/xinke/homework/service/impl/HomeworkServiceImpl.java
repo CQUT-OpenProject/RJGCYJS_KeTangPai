@@ -60,6 +60,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * 作业模块业务实现
+ */
 @Service
 public class HomeworkServiceImpl {
 
@@ -108,6 +111,10 @@ public class HomeworkServiceImpl {
         this.storageProperties = storageProperties;
     }
 
+    /**
+     * 获取作业详情
+     * // todo 此处AI写的，一堆问题，需要重构
+     */
     public HomeworkDetailVO detail(String authorization, String courseId, String homeworkId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
@@ -148,6 +155,9 @@ public class HomeworkServiceImpl {
         return new HomeworkDetailVO(courseVO, ActivityVO.from(activity), stats, rows, mySubmission, assignmentAttachments);
     }
 
+    /**
+     * 老师上传文件
+     */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkAttachmentVO uploadAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -190,6 +200,14 @@ public class HomeworkServiceImpl {
         return HomeworkAttachmentVO.of(attachment);
     }
 
+    /**
+     * 学生上传文件
+     * @param authorization
+     * @param courseId
+     * @param homeworkId
+     * @param file
+     * @return
+     */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkAttachmentVO uploadContentAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -230,6 +248,9 @@ public class HomeworkServiceImpl {
         return HomeworkAttachmentVO.ofContent(attachment);
     }
 
+    /**
+     * 学生提交作业
+     */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO submit(String authorization, String courseId, String homeworkId, SubmitHomeworkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -267,6 +288,9 @@ public class HomeworkServiceImpl {
         return toSubmissionVO(submission, student);
     }
 
+    /**
+     * 老师批阅作业
+     */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO review(String authorization, String courseId, String homeworkId, String submissionId, ReviewHomeworkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -304,6 +328,9 @@ public class HomeworkServiceImpl {
         return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
     }
 
+    /**
+     * 下载文件
+     */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO returnSubmission(String authorization, String courseId, String homeworkId, String submissionId, ReturnHomeworkRequest request) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
@@ -336,6 +363,9 @@ public class HomeworkServiceImpl {
         return fileResource(attachment, false);
     }
 
+    /**
+     * 预览文件
+     */
     public HomeworkFileResource previewAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId) {
         HomeworkAttachment attachment = resolveAttachmentForRead(authorization, courseId, homeworkId, submissionId, attachmentId);
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
@@ -348,6 +378,9 @@ public class HomeworkServiceImpl {
         return fileResource(attachment, true);
     }
 
+    /**
+     * 老师删除作业
+     */
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO deleteHomework(String authorization, String courseId, String homeworkId) {
         AuthUser authUser = authTokenService.parseBearerToken(authorization);

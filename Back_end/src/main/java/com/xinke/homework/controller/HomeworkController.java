@@ -48,6 +48,9 @@ public class HomeworkController {
         return homeworkService.detail(authorization, courseId, homeworkId);
     }
 
+    /**
+     * 文件上传
+     */
     @PostMapping("/submissions/attachments")
     @SaCheckRole("student")
     public HomeworkAttachmentVO uploadAttachment(

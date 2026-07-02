@@ -9,7 +9,6 @@ import {
   Download,
   Eye,
   FileText,
-  HelpCircle,
   Image,
   Link,
   ListTree,
@@ -17,15 +16,12 @@ import {
   Paperclip,
   PenLine,
   Plus,
-  Presentation,
   Sigma,
   Settings,
   Share2,
   Sparkles,
   Table2,
-  Trophy,
   UsersRound,
-  Video,
   X,
 } from "lucide-react";
 import * as api from "../api";
@@ -194,16 +190,6 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
     { label: "学生视角", icon: <Eye size={15} /> },
     { label: "分享 & 评审", icon: <Share2 size={15} /> },
   ];
-  const floatingTools = [
-    { label: "考勤", icon: <CalendarDays size={16} /> },
-    { label: "表现", icon: <Trophy size={16} /> },
-    { label: "提问", icon: <HelpCircle size={16} /> },
-    { label: "抢答", icon: <Presentation size={16} /> },
-    { label: "黑板", icon: <FileText size={16} /> },
-    { label: "直播", icon: <Video size={16} /> },
-    { label: "录屏", icon: <CirclePlay size={16} /> },
-  ];
-
   /** 显示非阻断提示 */
   const showContentNotice = (message: string) => {
     setContentNotice(message);
@@ -440,26 +426,6 @@ export default function TeacherCourseDetail({ showAiAssistant = true }: TeacherC
           )}
         </main>
 
-        <aside className="teacher-course-floating-tools" aria-label="课堂快捷工具">
-          {floatingTools.map((tool) => (
-            <button
-              key={tool.label}
-              type="button"
-              onClick={() => {
-                if (tool.label === "考勤") api.takeAttendance(course.id, "qrcode").catch((err) => showActionNotice(err, "考勤功能暂未开放"));
-                else if (tool.label === "提问") api.askQuestion(course.id, "").catch((err) => showActionNotice(err, "提问功能暂未开放"));
-                else if (tool.label === "抢答") api.rushAnswer(course.id, "").catch((err) => showActionNotice(err, "抢答功能暂未开放"));
-                else if (tool.label === "黑板") api.getBlackboard(course.id).catch((err) => showActionNotice(err, "黑板功能暂未开放"));
-                else if (tool.label === "直播") api.startLive(course.id).catch((err) => showActionNotice(err, "直播功能暂未开放"));
-                else if (tool.label === "录屏") api.startRecord(course.id).catch((err) => showActionNotice(err, "录屏功能暂未开放"));
-                else api.getAnalytics(course.id).catch((err) => showActionNotice(err, "表现数据功能暂未开放"));
-              }}
-            >
-              {tool.icon}
-              <span>{tool.label}</span>
-            </button>
-          ))}
-        </aside>
       </div>
       {showAiAssistant ? (
         <AiAssistant

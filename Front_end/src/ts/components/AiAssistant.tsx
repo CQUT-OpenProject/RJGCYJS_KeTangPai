@@ -208,7 +208,7 @@ export default function AiAssistant({
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, loading]);
-
+/******************************************************************************************************* */
   React.useEffect(() => {
     return () => {
       if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
@@ -217,7 +217,7 @@ export default function AiAssistant({
       if (resizeRafRef.current !== null) cancelAnimationFrame(resizeRafRef.current);
     };
   }, []);
-
+/********************************************************************************************************* */
   /**
    * 顶部横线：长按3秒后才能拖动整个面板。
    * 长按期间如果有明显移动则取消（避免误触）。
@@ -262,7 +262,7 @@ export default function AiAssistant({
         const clampedX = Math.max(-100, Math.min(window.innerWidth - 160, posX + dx));
         const clampedY = Math.max(0, Math.min(window.innerHeight - 60, posY + dy));
         pendingPosRef.current = { x: clampedX, y: clampedY };
-        if (rafRef.current === null) {
+        if (rafRef.current === null) {/*节流防卡 */
           rafRef.current = requestAnimationFrame(() => {
             rafRef.current = null;
             if (pendingPosRef.current) {
@@ -339,7 +339,7 @@ export default function AiAssistant({
       const now = Date.now();
       if (now - lastClickTimeRef.current < 300) {
         if (clickTimerRef.current) {
-          clearTimeout(clickTimerRef.current);
+          clearTimeout(clickTimerRef.current);//双击隐藏
           clickTimerRef.current = null;
         }
         lastClickTimeRef.current = 0;
@@ -348,7 +348,7 @@ export default function AiAssistant({
       }
       lastClickTimeRef.current = now;
       clickTimerRef.current = setTimeout(() => {
-        clickTimerRef.current = null;
+        clickTimerRef.current = null;//250没来双击就反转卡片
         setFlipped(true);
       }, 250);
     };

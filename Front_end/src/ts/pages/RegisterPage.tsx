@@ -1,4 +1,5 @@
 import React from "react";
+import { Eye, EyeOff } from "lucide-react";
 import * as api from "../api";
 import ImageCaptchaField from "../components/ImageCaptchaField";
 import { useImageCaptcha } from "../hooks/useImageCaptcha";
@@ -136,8 +137,9 @@ export default function RegisterPage() {
                 disabled={loading}
                 onClick={() => setShowPw(!showPw)}
                 title={showPw ? "隐藏密码" : "显示密码"}
+                aria-label={showPw ? "隐藏密码" : "显示密码"}
               >
-                {showPw ? "隐" : "显"}
+                {showPw ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
             </div>
 
@@ -157,8 +159,9 @@ export default function RegisterPage() {
                 disabled={loading}
                 onClick={() => setShowPw2(!showPw2)}
                 title={showPw2 ? "隐藏密码" : "显示密码"}
+                aria-label={showPw2 ? "隐藏密码" : "显示密码"}
               >
-                {showPw2 ? "隐" : "显"}
+                {showPw2 ? <Eye size={16} /> : <EyeOff size={16} />}
               </button>
             </div>
 

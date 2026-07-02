@@ -1,4 +1,4 @@
-package com.xinke.analytics.entity;
+package com.xinke.homework.entity;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;

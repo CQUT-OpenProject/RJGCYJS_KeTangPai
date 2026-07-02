@@ -2,8 +2,8 @@ package com.xinke.homework.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-import com.xinke.analytics.entity.Grade;
-import com.xinke.analytics.mapper.GradeMapper;
+import com.xinke.homework.entity.Grade;
+import com.xinke.homework.mapper.HomeworkGradeMapper;
 import com.xinke.auth.entity.User;
 import com.xinke.auth.mapper.UserMapper;
 import com.xinke.common.auth.AuthTokenService;
@@ -81,7 +81,7 @@ public class HomeworkServiceImpl {
     private final HomeworkSubmissionMapper homeworkSubmissionMapper;
     private final HomeworkAttachmentMapper homeworkAttachmentMapper;
     private final HomeworkContentAttachmentMapper homeworkContentAttachmentMapper;
-    private final GradeMapper gradeMapper;
+    private final HomeworkGradeMapper homeworkGradeMapper;
     private final HomeworkStorageProperties storageProperties;
 
     public HomeworkServiceImpl(
@@ -93,7 +93,7 @@ public class HomeworkServiceImpl {
             HomeworkSubmissionMapper homeworkSubmissionMapper,
             HomeworkAttachmentMapper homeworkAttachmentMapper,
             HomeworkContentAttachmentMapper homeworkContentAttachmentMapper,
-            GradeMapper gradeMapper,
+            HomeworkGradeMapper homeworkGradeMapper,
             HomeworkStorageProperties storageProperties
     ) {
         this.authTokenService = authTokenService;
@@ -104,7 +104,7 @@ public class HomeworkServiceImpl {
         this.homeworkSubmissionMapper = homeworkSubmissionMapper;
         this.homeworkAttachmentMapper = homeworkAttachmentMapper;
         this.homeworkContentAttachmentMapper = homeworkContentAttachmentMapper;
-        this.gradeMapper = gradeMapper;
+        this.homeworkGradeMapper = homeworkGradeMapper;
         this.storageProperties = storageProperties;
     }
 
@@ -379,7 +379,7 @@ public class HomeworkServiceImpl {
                 .eq(HomeworkContentAttachment::getCourseId, course.getId())
                 .eq(HomeworkContentAttachment::getHomeworkId, activity.getId()));
 
-        gradeMapper.delete(new LambdaQueryWrapper<Grade>()
+        homeworkGradeMapper.delete(new LambdaQueryWrapper<Grade>()
                 .eq(Grade::getCourseId, course.getId())
                 .eq(Grade::getType, TYPE_HOMEWORK)
                 .eq(Grade::getSourceId, activity.getId()));
@@ -774,7 +774,7 @@ public class HomeworkServiceImpl {
     }
 
     private void upsertGrade(String courseId, String homeworkId, HomeworkSubmission submission, LocalDateTime now) {
-        Grade grade = gradeMapper.selectOne(new LambdaQueryWrapper<Grade>()
+        Grade grade = homeworkGradeMapper.selectOne(new LambdaQueryWrapper<Grade>()
                 .eq(Grade::getCourseId, courseId)
                 .eq(Grade::getStudentId, submission.getStudentId())
                 .eq(Grade::getType, TYPE_HOMEWORK)
@@ -793,15 +793,15 @@ public class HomeworkServiceImpl {
         grade.score = submission.getScore();
         grade.total = submission.getTotalScore();
         grade.updatedAt = now;
-        if (gradeMapper.selectById(grade.id) == null) {
-            gradeMapper.insert(grade);
+        if (homeworkGradeMapper.selectById(grade.id) == null) {
+            homeworkGradeMapper.insert(grade);
         } else {
-            gradeMapper.updateById(grade);
+            homeworkGradeMapper.updateById(grade);
         }
     }
 
     private void deleteGrade(String courseId, String homeworkId, String studentId) {
-        gradeMapper.delete(new LambdaQueryWrapper<Grade>()
+        homeworkGradeMapper.delete(new LambdaQueryWrapper<Grade>()
                 .eq(Grade::getCourseId, courseId)
                 .eq(Grade::getStudentId, studentId)
                 .eq(Grade::getType, TYPE_HOMEWORK)

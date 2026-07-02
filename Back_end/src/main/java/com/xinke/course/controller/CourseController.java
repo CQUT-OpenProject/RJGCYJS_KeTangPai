@@ -2,6 +2,7 @@ package com.xinke.course.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.stp.StpUtil;
 import com.xinke.common.response.PageResponse;
 import com.xinke.common.vo.IdVO;
 import com.xinke.common.vo.SuccessVO;
@@ -41,7 +42,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -62,329 +62,328 @@ public class CourseController {
     @PostMapping("/create")
     @SaCheckRole("teacher")
     public CourseVO createCourse(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody CreateCourseRequest request
     ) {
-        return courseService.createCourse(authorization, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.createCourse(token, request);
     }
 
     /** 学生通过邀请码加入课程。 */
     @PostMapping("/join")
     @SaCheckRole("student")
     public JoinCourseVO joinCourse(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody JoinCourseRequest request
     ) {
-        return courseService.joinCourse(authorization, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.joinCourse(token, request);
     }
 
     /** 查询教师正在教学的课程列表。 */
     @GetMapping("/teaching")
     @SaCheckRole("teacher")
     public PageResponse<CourseVO> teaching(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String search
     ) {
-        return courseService.listTeachingCourses(authorization, page, pageSize, search);
+        String token = StpUtil.getTokenValue();
+        return courseService.listTeachingCourses(token, page, pageSize, search);
     }
 
     /** 查询学生正在学习的课程列表。 */
     @GetMapping("/learning")
     @SaCheckRole("student")
     public PageResponse<CourseVO> learning(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String search
     ) {
-        return courseService.listLearningCourses(authorization, page, pageSize, search);
+        String token = StpUtil.getTokenValue();
+        return courseService.listLearningCourses(token, page, pageSize, search);
     }
 
     /** 查询当前用户协助管理的课程列表。 */
     @GetMapping("/assisting")
     @SaCheckLogin
     public PageResponse<CourseVO> assisting(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String search
     ) {
-        return courseService.listAssistingCourses(authorization, page, pageSize, search);
+        String token = StpUtil.getTokenValue();
+        return courseService.listAssistingCourses(token, page, pageSize, search);
     }
 
     /** 查询当前用户置顶的课程列表。 */
     @GetMapping("/pinned")
     @SaCheckLogin
     public PageResponse<CourseVO> pinned(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String search
     ) {
-        return courseService.listPinnedCourses(authorization, page, pageSize, search);
+        String token = StpUtil.getTokenValue();
+        return courseService.listPinnedCourses(token, page, pageSize, search);
     }
 
     /** 查询当前用户归档的课程列表。 */
     @GetMapping("/archived")
     @SaCheckLogin
     public PageResponse<CourseVO> archived(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String search
     ) {
-        return courseService.listArchivedCourses(authorization, page, pageSize, search);
+        String token = StpUtil.getTokenValue();
+        return courseService.listArchivedCourses(token, page, pageSize, search);
     }
 
     /** 查询指定课程详情。 */
     @GetMapping("/{courseId}")
     @SaCheckLogin
     public CourseDetailVO detail(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.getCourseDetail(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.getCourseDetail(token, courseId);
     }
 
     /** 教师更新指定课程信息。 */
     @PutMapping("/{courseId}")
     @SaCheckRole("teacher")
     public CourseVO update(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @RequestBody UpdateCourseRequest request
     ) {
-        return courseService.updateCourse(authorization, courseId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.updateCourse(token, courseId, request);
     }
 
     /** 教师停用指定课程的加课码。 */
     @PutMapping("/{courseId}/join-code/disable")
     @SaCheckRole("teacher")
     public CourseVO disableJoinCode(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.disableJoinCode(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.disableJoinCode(token, courseId);
     }
 
     /** 教师重置指定课程的加课码。 */
     @PutMapping("/{courseId}/join-code/reset")
     @SaCheckRole("teacher")
     public CourseVO resetJoinCode(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.resetJoinCode(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.resetJoinCode(token, courseId);
     }
 
     /** 设置或取消当前用户对指定课程的置顶。 */
     @PutMapping("/{courseId}/pin")
     @SaCheckLogin
     public SuccessVO pin(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @Valid @RequestBody PinCourseRequest request
     ) {
-        return courseService.togglePin(authorization, courseId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.togglePin(token, courseId, request);
     }
 
     /** 教师结课指定课程。 */
     @PutMapping("/{courseId}/close")
     @SaCheckRole("teacher")
     public SuccessVO close(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.closeCourse(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.closeCourse(token, courseId);
     }
 
     /** 当前用户归档指定课程。 */
     @PutMapping("/{courseId}/archive")
     @SaCheckLogin
     public SuccessVO archive(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.archiveCourse(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.archiveCourse(token, courseId);
     }
 
     /** 当前用户恢复指定归档课程。 */
     @PutMapping("/{courseId}/restore")
     @SaCheckLogin
     public SuccessVO restore(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.restoreCourse(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.restoreCourse(token, courseId);
     }
 
     /** 教师删除指定课程。 */
     @DeleteMapping("/{courseId}")
     @SaCheckRole("teacher")
     public SuccessVO delete(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.deleteCourse(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.deleteCourse(token, courseId);
     }
 
     /** 当前用户退出指定课程。 */
     @DeleteMapping("/{courseId}/members/me")
     @SaCheckLogin
     public SuccessVO leave(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.leaveCourse(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.leaveCourse(token, courseId);
     }
 
     /** 教师复制指定课程为新课程。 */
     @PostMapping("/{courseId}/copy")
     @SaCheckRole("teacher")
     public CourseVO copy(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.copyCourse(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.copyCourse(token, courseId);
     }
 
     /** 查询指定课程的成员列表。 */
     @GetMapping("/{courseId}/members")
     @SaCheckLogin
     public List<MemberVO> members(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.listMembers(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.listMembers(token, courseId);
     }
 
     /** 保存当前用户的课程排序。 */
     @PutMapping("/sort")
     @SaCheckLogin
     public SuccessVO sort(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody SortCoursesRequest request
     ) {
-        return courseService.sortCourses(authorization, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.sortCourses(token, request);
     }
 
     /** 查询指定课程的动态列表。 */
     @GetMapping("/{courseId}/activities")
     @SaCheckLogin
     public List<ActivityVO> activities(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.listActivities(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.listActivities(token, courseId);
     }
 
     /** 查询指定课程的章节目录。 */
     @GetMapping("/{courseId}/chapters")
     @SaCheckLogin
     public List<ChapterVO> chapters(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.listChapters(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.listChapters(token, courseId);
     }
 
     /** 教师为指定课程新增章节。 */
     @PostMapping("/{courseId}/chapters")
     @SaCheckRole("teacher")
     public IdVO addChapter(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @Valid @RequestBody AddChapterRequest request
     ) {
-        return courseService.addChapter(authorization, courseId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.addChapter(token, courseId, request);
     }
 
     /** 教师为指定课程新增内容资源。 */
     @PostMapping("/{courseId}/contents")
     @SaCheckRole("teacher")
     public IdVO addContent(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @Valid @RequestBody AddContentRequest request
     ) {
-        return courseService.addContent(authorization, courseId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.addContent(token, courseId, request);
     }
 
     /** 查询指定话题详情及评论。 */
     @GetMapping("/{courseId}/topics/{topicId}")
     @SaCheckLogin
     public TopicDetailVO topicDetail(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String topicId
     ) {
-        return courseService.getTopicDetail(authorization, courseId, topicId);
+        String token = StpUtil.getTokenValue();
+        return courseService.getTopicDetail(token, courseId, topicId);
     }
 
     /** 查询指定话题评论。 */
     @GetMapping("/{courseId}/topics/{topicId}/comments")
     @SaCheckLogin
     public List<TopicCommentVO> topicComments(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String topicId
     ) {
-        return courseService.listTopicComments(authorization, courseId, topicId);
+        String token = StpUtil.getTokenValue();
+        return courseService.listTopicComments(token, courseId, topicId);
     }
 
     /** 当前课程成员发表话题评论。 */
     @PostMapping("/{courseId}/topics/{topicId}/comments")
     @SaCheckLogin
     public TopicCommentVO addTopicComment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String topicId,
             @Valid @RequestBody TopicCommentRequest request
     ) {
-        return courseService.addTopicComment(authorization, courseId, topicId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.addTopicComment(token, courseId, topicId, request);
     }
 
     /** 查询指定资料评论。 */
     @GetMapping("/{courseId}/materials/{activityId}/comments")
     @SaCheckLogin
     public List<TopicCommentVO> materialComments(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String activityId
     ) {
-        return courseService.listMaterialComments(authorization, courseId, activityId);
+        String token = StpUtil.getTokenValue();
+        return courseService.listMaterialComments(token, courseId, activityId);
     }
 
     /** 当前课程成员发表资料评论。 */
     @PostMapping("/{courseId}/materials/{activityId}/comments")
     @SaCheckLogin
     public TopicCommentVO addMaterialComment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String activityId,
             @Valid @RequestBody TopicCommentRequest request
     ) {
-        return courseService.addMaterialComment(authorization, courseId, activityId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.addMaterialComment(token, courseId, activityId, request);
     }
 
     /** 教师从外链导入资料。 */
     @PostMapping("/{courseId}/materials/link")
     @SaCheckRole("teacher")
     public IdVO addMaterialLink(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @Valid @RequestBody AddMaterialLinkRequest request
     ) {
-        return courseService.addMaterialLink(authorization, courseId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.addMaterialLink(token, courseId, request);
     }
 
     /** 教师上传本机资料。 */
     @PostMapping("/{courseId}/materials/upload")
     @SaCheckRole("teacher")
     public IdVO uploadMaterial(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @RequestPart("file") MultipartFile file,
             @RequestParam(required = false) String title,
@@ -395,19 +394,20 @@ public class CourseController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) Boolean publish
     ) {
-        return courseService.uploadMaterial(authorization, courseId, file, title, chapterId, stage, materialType, copyright, category, publish);
+        String token = StpUtil.getTokenValue();
+        return courseService.uploadMaterial(token, courseId, file, title, chapterId, stage, materialType, copyright, category, publish);
     }
 
     /** 下载或预览资料文件。 */
     @GetMapping("/{courseId}/materials/{activityId}/file")
     @SaCheckLogin
     public ResponseEntity<Resource> materialFile(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String activityId,
             @RequestParam(defaultValue = "false") boolean inline
     ) {
-        CourseMaterialFileResource file = courseService.downloadMaterial(authorization, courseId, activityId, inline);
+        String token = StpUtil.getTokenValue();
+        CourseMaterialFileResource file = courseService.downloadMaterial(token, courseId, activityId, inline);
         ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
                 .filename(file.fileName(), StandardCharsets.UTF_8)
                 .build();
@@ -422,66 +422,66 @@ public class CourseController {
     @PostMapping("/{courseId}/materials/{activityId}/study")
     @SaCheckLogin
     public SuccessVO studyMaterial(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String activityId,
             @RequestParam(defaultValue = "learning") String status
     ) {
-        return courseService.markMaterialStudy(authorization, courseId, activityId, status);
+        String token = StpUtil.getTokenValue();
+        return courseService.markMaterialStudy(token, courseId, activityId, status);
     }
 
     /** 发布或取消发布资料。 */
     @PutMapping("/{courseId}/materials/{activityId}/publish")
     @SaCheckRole("teacher")
     public SuccessVO publishMaterial(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String activityId,
             @RequestParam(defaultValue = "true") boolean published
     ) {
-        return courseService.setMaterialPublished(authorization, courseId, activityId, published);
+        String token = StpUtil.getTokenValue();
+        return courseService.setMaterialPublished(token, courseId, activityId, published);
     }
 
     /** 删除资料。 */
     @DeleteMapping("/{courseId}/materials/{activityId}")
     @SaCheckRole("teacher")
     public SuccessVO deleteMaterial(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String activityId
     ) {
-        return courseService.deleteMaterial(authorization, courseId, activityId);
+        String token = StpUtil.getTokenValue();
+        return courseService.deleteMaterial(token, courseId, activityId);
     }
 
     /** 教师保存资料排序。 */
     @PutMapping("/{courseId}/materials/order")
     @SaCheckRole("teacher")
     public SuccessVO sortMaterials(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @RequestBody SortMaterialActivitiesRequest request
     ) {
-        return courseService.sortMaterials(authorization, courseId, request);
+        String token = StpUtil.getTokenValue();
+        return courseService.sortMaterials(token, courseId, request);
     }
 
     /** 查询指定课程的日历事件。 */
     @GetMapping("/{courseId}/calendar")
     @SaCheckLogin
     public List<CalendarEventVO> calendar(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.listCalendar(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.listCalendar(token, courseId);
     }
 
     /** 生成指定课程的课程包。 */
     @PostMapping("/{courseId}/package")
     @SaCheckLogin
     public CoursePackageVO createPackage(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId
     ) {
-        return courseService.createPackage(authorization, courseId);
+        String token = StpUtil.getTokenValue();
+        return courseService.createPackage(token, courseId);
     }
 }
 

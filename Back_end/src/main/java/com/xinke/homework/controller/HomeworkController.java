@@ -2,6 +2,7 @@ package com.xinke.homework.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.stp.StpUtil;
 import com.xinke.common.vo.SuccessVO;
 import com.xinke.homework.dto.ReviewHomeworkRequest;
 import com.xinke.homework.dto.ReturnHomeworkRequest;
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,127 +43,127 @@ public class HomeworkController {
     @GetMapping
     @SaCheckLogin
     public HomeworkDetailVO detail(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId
     ) {
-        return homeworkService.detail(authorization, courseId, homeworkId);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.detail(token, courseId, homeworkId);
     }
 
     @DeleteMapping
     @SaCheckRole("teacher")
     public SuccessVO delete(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId
     ) {
-        return homeworkService.deleteHomework(authorization, courseId, homeworkId);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.deleteHomework(token, courseId, homeworkId);
     }
 
     @PostMapping("/submissions/attachments")
     @SaCheckRole("student")
     public HomeworkAttachmentVO uploadAttachment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @RequestPart("file") MultipartFile file
     ) {
-        return homeworkService.uploadAttachment(authorization, courseId, homeworkId, file);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.uploadAttachment(token, courseId, homeworkId, file);
     }
 
     @PostMapping("/attachments")
     @SaCheckRole("teacher")
     public HomeworkAttachmentVO uploadContentAttachment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @RequestPart("file") MultipartFile file
     ) {
-        return homeworkService.uploadContentAttachment(authorization, courseId, homeworkId, file);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.uploadContentAttachment(token, courseId, homeworkId, file);
     }
 
     @PostMapping("/submissions/me")
     @SaCheckRole("student")
     public HomeworkSubmissionVO submit(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @RequestBody(required = false) SubmitHomeworkRequest request
     ) {
-        return homeworkService.submit(authorization, courseId, homeworkId, request);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.submit(token, courseId, homeworkId, request);
     }
 
     @PutMapping("/submissions/{submissionId}/review")
     @SaCheckRole("teacher")
     public HomeworkSubmissionVO review(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @PathVariable String submissionId,
             @Valid @RequestBody ReviewHomeworkRequest request
     ) {
-        return homeworkService.review(authorization, courseId, homeworkId, submissionId, request);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.review(token, courseId, homeworkId, submissionId, request);
     }
 
     @PutMapping("/submissions/{submissionId}/return")
     @SaCheckRole("teacher")
     public HomeworkSubmissionVO returnSubmission(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @PathVariable String submissionId,
             @RequestBody(required = false) ReturnHomeworkRequest request
     ) {
-        return homeworkService.returnSubmission(authorization, courseId, homeworkId, submissionId, request);
+        String token = StpUtil.getTokenValue();
+        return homeworkService.returnSubmission(token, courseId, homeworkId, submissionId, request);
     }
 
     @GetMapping("/submissions/{submissionId}/attachments/{attachmentId}/download")
     @SaCheckLogin
     public ResponseEntity<Resource> downloadAttachment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @PathVariable String submissionId,
             @PathVariable String attachmentId
     ) {
-        HomeworkFileResource file = homeworkService.downloadAttachment(authorization, courseId, homeworkId, submissionId, attachmentId);
+        String token = StpUtil.getTokenValue();
+        HomeworkFileResource file = homeworkService.downloadAttachment(token, courseId, homeworkId, submissionId, attachmentId);
         return fileResponse(file, false);
     }
 
     @GetMapping("/submissions/{submissionId}/attachments/{attachmentId}/preview")
     @SaCheckLogin
     public ResponseEntity<Resource> previewAttachment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @PathVariable String submissionId,
             @PathVariable String attachmentId
     ) {
-        HomeworkFileResource file = homeworkService.previewAttachment(authorization, courseId, homeworkId, submissionId, attachmentId);
+        String token = StpUtil.getTokenValue();
+        HomeworkFileResource file = homeworkService.previewAttachment(token, courseId, homeworkId, submissionId, attachmentId);
         return fileResponse(file, true);
     }
 
     @GetMapping("/attachments/{attachmentId}/download")
     @SaCheckLogin
     public ResponseEntity<Resource> downloadContentAttachment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @PathVariable String attachmentId
     ) {
-        HomeworkFileResource file = homeworkService.downloadContentAttachment(authorization, courseId, homeworkId, attachmentId);
+        String token = StpUtil.getTokenValue();
+        HomeworkFileResource file = homeworkService.downloadContentAttachment(token, courseId, homeworkId, attachmentId);
         return fileResponse(file, false);
     }
 
     @GetMapping("/attachments/{attachmentId}/preview")
     @SaCheckLogin
     public ResponseEntity<Resource> previewContentAttachment(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String courseId,
             @PathVariable String homeworkId,
             @PathVariable String attachmentId
     ) {
-        HomeworkFileResource file = homeworkService.previewContentAttachment(authorization, courseId, homeworkId, attachmentId);
+        String token = StpUtil.getTokenValue();
+        HomeworkFileResource file = homeworkService.previewContentAttachment(token, courseId, homeworkId, attachmentId);
         return fileResponse(file, true);
     }
 

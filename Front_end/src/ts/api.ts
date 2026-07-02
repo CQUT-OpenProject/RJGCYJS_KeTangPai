@@ -1136,11 +1136,6 @@ export async function getFriends(): Promise<ApiResponse<Friend[]>> {
   return TODO("getFriends");
 }
 
-// 提交反馈
-export async function submitFeedback(content: string): Promise<ApiResponse<{ success: boolean }>> {
-  return TODO("submitFeedback");
-}
-
 // ---------- 公共模块 ----------
 
 // 获取新闻列表

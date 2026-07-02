@@ -212,18 +212,6 @@ CREATE TABLE grades (
   CONSTRAINT fk_grades_student FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='成绩表';
 
-CREATE TABLE feedback (
-  id VARCHAR(36) NOT NULL COMMENT '反馈ID',
-  user_id VARCHAR(36) NOT NULL COMMENT '提交用户ID',
-  content TEXT NOT NULL COMMENT '反馈内容',
-  status VARCHAR(20) NOT NULL DEFAULT 'open' COMMENT '处理状态：open、processed',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (id),
-  KEY idx_feedback_user (user_id, created_at),
-  CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='反馈表';
-
 CREATE TABLE ai_conversations (
   id VARCHAR(36) NOT NULL COMMENT 'AI会话ID',
   user_id VARCHAR(36) NULL COMMENT '用户ID，未登录时为空',

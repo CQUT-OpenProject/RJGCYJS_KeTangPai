@@ -776,7 +776,6 @@ export default function TeacherDashboard({
                 if (item.label === "待办") api.getTodos().catch(() => {});
                 else if (item.label === "私信") api.getMessages().catch(() => {});
                 else if (item.label === "好友") api.getFriends().catch(() => {});
-                else if (item.label === "反馈") api.submitFeedback("").catch(() => {});
               }}
             >
               {item.icon}

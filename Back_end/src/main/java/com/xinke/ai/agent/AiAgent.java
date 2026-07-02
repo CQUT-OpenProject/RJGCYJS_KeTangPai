@@ -6,7 +6,6 @@ import com.xinke.course.service.impl.CourseServiceImpl;
 import com.xinke.course.vo.ActivityVO;
 import com.xinke.course.vo.CourseDetailVO;
 import com.xinke.course.vo.CourseVO;
-import com.xinke.usercenter.service.impl.UserCenterServiceImpl;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,18 +13,15 @@ import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-@Component/*被spring管理  注入两个service可以查询课程数据和用户中心数据 */
+@Component/*被spring管理  注入service可以查询课程数据 */
 public class AiAgent {
 
     private final CourseServiceImpl courseService;
-    private final UserCenterServiceImpl userCenterService;
 
     public AiAgent(
-            CourseServiceImpl courseService,
-            UserCenterServiceImpl userCenterService
+            CourseServiceImpl courseService
     ) {
         this.courseService = courseService;
-        this.userCenterService = userCenterService;
     }
 /*获取课程列表  包含了课程id根据id获取详情  涉及教学活动额外获取教学活动 */
     public AiAgentResult run(String authorization, AiChatRequest request) {

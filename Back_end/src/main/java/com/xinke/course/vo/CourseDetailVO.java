@@ -2,6 +2,9 @@ package com.xinke.course.vo;
 
 import com.xinke.course.entity.Course;
 
+/**
+ * 课程细节，主要包括当前课程的相关信息
+ */
 public record CourseDetailVO(
         String id,
         String name,

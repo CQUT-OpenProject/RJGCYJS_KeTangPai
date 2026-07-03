@@ -35,9 +35,9 @@ export default function RegisterPage() {
   const [showPw, setShowPw] = React.useState(false);
   const [showPw2, setShowPw2] = React.useState(false);
   const [form, setForm] = React.useState<RegisterForm>(initialForm);
+  const captcha = useImageCaptcha();
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
-  const captcha = useImageCaptcha();
 
   /** 更新表单字段 */
   const updateForm = <K extends keyof RegisterForm>(key: K, value: RegisterForm[K]) => {

@@ -470,8 +470,8 @@ export default function TeacherDashboard({
       const res = await api.createCourse(payload);
       setSearch("");
       setCourseError("");
-      setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]);
-      setSemesters((current) => ({ ...current, [res.data.semester || "未设置学期"]: true }));
+      setTeacherCourses((courses) => [res.data, ...courses.filter((course) => course.id !== res.data.id)]); // 插入列表头部
+      setSemesters((current) => ({ ...current, [res.data.semester || "未设置学期"]: true })); // 展开学期
       setCreateOpen(false);
       setCreateForm(createInitialCourseForm());
     } catch (err) {
@@ -557,6 +557,7 @@ export default function TeacherDashboard({
   const toggleCreateMenu = () => {
     setOpenMenu((current) => current?.type === "create" ? null : { type: "create" });
   };
+
   /** 切换课程菜单 */
   const toggleCourseMenu = (event: React.MouseEvent, nextMenu: TeacherCourseMenuState) => {
     event.preventDefault();
@@ -570,6 +571,7 @@ export default function TeacherDashboard({
         : nextMenu
     ));
   };
+
   /** 执行邀请码操作 */
   const runCodeAction = (course: api.Course, action: CourseCodeAction) => {
     setOpenMenu(null);

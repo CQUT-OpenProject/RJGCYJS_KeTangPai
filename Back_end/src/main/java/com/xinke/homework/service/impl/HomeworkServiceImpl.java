@@ -110,13 +110,16 @@ public class HomeworkServiceImpl {
 
     /**
      * 获取作业详情
-     * // todo 此处AI写的，一堆问题，需要重构
+     * // todo 此处AI生成
      */
     public HomeworkDetailVO detail(String authorization, String courseId, String homeworkId) {
+        // 解析当前登录用户，校验课程与作业是否存在，并获取请求者在课程中的成员身份
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         CourseMember requester = requireMember(course.getId(), authUser.getId());
         CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
+
+        // 获取课程所有学生成员及其作业提交记录，并按学生ID建立索引映射
         List<CourseMember> studentMembers = listStudentMembers(course.getId());
         List<HomeworkSubmission> storedSubmissions = listStoredSubmissions(course.getId(), activity.getId());
         Map<String, HomeworkSubmission> byStudentId = new HashMap<>();
@@ -124,6 +127,7 @@ public class HomeworkServiceImpl {
             byStudentId.put(submission.getStudentId(), submission);
         }
 
+        // 遍历所有学生，构建提交记录列表；教师可查看所有学生记录，学生只能看到自己的提交
         List<HomeworkSubmissionVO> rows = new ArrayList<>();
         HomeworkSubmissionVO mySubmission = null;
         for (CourseMember member : studentMembers) {
@@ -140,6 +144,7 @@ public class HomeworkServiceImpl {
             }
         }
 
+        // 构建作业统计数据、课程概要信息以及作业内容附件列表
         HomeworkStatsVO stats = buildStats(studentMembers.size(), storedSubmissions);
         CourseDetailVO courseVO = CourseDetailVO.of(course, countMembers(course.getId()), requester.getPinned() != null && requester.getPinned() == 1);
         List<HomeworkAttachmentVO> assignmentAttachments = homeworkContentAttachmentMapper.selectList(new LambdaQueryWrapper<HomeworkContentAttachment>()
@@ -149,17 +154,23 @@ public class HomeworkServiceImpl {
                 .stream()
                 .map(HomeworkAttachmentVO::ofContent)
                 .toList();
+
+        // 组装并返回完整的作业详情
         return new HomeworkDetailVO(courseVO, ActivityVO.from(activity), stats, rows, mySubmission, assignmentAttachments);
     }
 
     /**
-     * 老师上传文件
+     * 学生上传作业附件。
+     * <p>
+     * 验证当前用户的学生身份及作业有效性后，将文件保存到本地存储并持久化附件元数据。
+     * 仅允许上传图片、文本、PDF、Word 或 ZIP 类型的文件。
      */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkAttachmentVO uploadAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "上传文件不能为空");
         }
+        // 校验学生身份并获取课程、作业活动及提交记录
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireStudent(course.getId(), authUser.getId());
@@ -170,12 +181,14 @@ public class HomeworkServiceImpl {
         LocalDateTime now = DateTimeUtils.now();
         String attachmentId = UUID.randomUUID().toString();
         String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "homework-file";
+        // 校验文件类型是否属于允许的类别
         if ("other".equals(fileKind(originalName, file.getContentType()))) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "仅支持上传图片、文本、PDF、Word 或 ZIP 作业文件");
         }
         String safeName = sanitizeFileName(originalName);
         Path targetPath = buildStoragePath(course.getId(), activity.getId(), submission.getId(), attachmentId + "-" + safeName);
 
+        // 创建目录并将文件写入磁盘
         try {
             Files.createDirectories(targetPath.getParent());
             file.transferTo(targetPath);
@@ -183,6 +196,7 @@ public class HomeworkServiceImpl {
             throw new BusinessException(ResponseCode.INTERNAL_ERROR, "作业附件保存失败");
         }
 
+        // 构建附件实体并持久化到数据库
         HomeworkAttachment attachment = new HomeworkAttachment();
         attachment.setId(attachmentId);
         attachment.setCourseId(course.getId());
@@ -198,23 +212,21 @@ public class HomeworkServiceImpl {
     }
 
     /**
-     * 学生上传文件
-     * @param authorization
-     * @param courseId
-     * @param homeworkId
-     * @param file
-     * @return
+     * 教师上传作业内容附件（如作业说明、参考资料等）
+     * <p>校验文件类型后保存到磁盘，并在数据库中创建内容附件记录。</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkAttachmentVO uploadContentAttachment(String authorization, String courseId, String homeworkId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "上传文件不能为空");
         }
+        // 鉴权并校验教师身份，定位作业活动
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
         CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
 
+        // 生成唯一附件ID，校验文件类型，构建存储路径并写入磁盘
         LocalDateTime now = DateTimeUtils.now();
         String attachmentId = UUID.randomUUID().toString();
         String originalName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "homework-content-file";
@@ -232,6 +244,7 @@ public class HomeworkServiceImpl {
             throw new BusinessException(ResponseCode.INTERNAL_ERROR, "作业内容附件保存失败");
         }
 
+        // 持久化内容附件元数据并返回
         HomeworkContentAttachment attachment = new HomeworkContentAttachment();
         attachment.setId(attachmentId);
         attachment.setCourseId(course.getId());
@@ -247,15 +260,19 @@ public class HomeworkServiceImpl {
 
     /**
      * 学生提交作业
+     * <p>校验附件存在性后，将提交状态更新为已提交，并重置评分与批阅信息。</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO submit(String authorization, String courseId, String homeworkId, SubmitHomeworkRequest request) {
+        // 鉴权并定位学生的作业提交记录
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireStudent(course.getId(), authUser.getId());
         CourseActivity activity = resolveHomeworkActivity(course.getId(), homeworkId);
         User student = getUser(authUser.getId());
         HomeworkSubmission submission = findOrCreateStudentSubmission(course.getId(), activity, student);
+
+        // 校验附件是否已上传，并验证请求中的附件ID均属于当前提交
         List<HomeworkAttachment> attachments = homeworkAttachmentMapper.selectList(new LambdaQueryWrapper<HomeworkAttachment>()
                 .eq(HomeworkAttachment::getSubmissionId, submission.getId()));
         if (attachments.isEmpty()) {
@@ -269,6 +286,8 @@ public class HomeworkServiceImpl {
                 }
             }
         }
+
+        // 更新提交状态、清空历史批阅信息，并持久化
         LocalDateTime now = DateTimeUtils.now();
         String message = request == null ? "" : request.message();
 
@@ -286,10 +305,12 @@ public class HomeworkServiceImpl {
     }
 
     /**
-     * 老师批阅作业
+     * 教师批阅作业提交
+     * <p>校验提交状态与分数合法性后，更新批阅信息并同步成绩记录。</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO review(String authorization, String courseId, String homeworkId, String submissionId, ReviewHomeworkRequest request) {
+        // 鉴权、校验教师身份，并定位作业提交记录
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
@@ -302,6 +323,7 @@ public class HomeworkServiceImpl {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "学生尚未确认提交");
         }
 
+        // 校验分数合法性，更新批阅状态并持久化
         BigDecimal score = request.score();
         BigDecimal totalScore = request.totalScore() == null ? homeworkTotalScore(activity) : request.totalScore();
         if (score != null && score.compareTo(totalScore) > 0) {
@@ -317,6 +339,7 @@ public class HomeworkServiceImpl {
         submission.setReviewCount(submission.getReviewCount() == null ? 1 : submission.getReviewCount() + 1);
         submission.setUpdatedAt(now);
         homeworkSubmissionMapper.updateById(submission);
+        // 根据是否有分数，决定新增/更新或删除成绩记录
         if (score == null) {
             deleteGrade(course.getId(), activity.getId(), submission.getStudentId());
         } else {
@@ -326,10 +349,12 @@ public class HomeworkServiceImpl {
     }
 
     /**
-     * 下载文件
+     * 教师退回作业提交
+     * <p>将已提交的作业退回给学生，清空评分并删除成绩记录。</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public HomeworkSubmissionVO returnSubmission(String authorization, String courseId, String homeworkId, String submissionId, ReturnHomeworkRequest request) {
+        // 鉴权、校验教师身份，并定位作业提交记录
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
@@ -342,6 +367,7 @@ public class HomeworkServiceImpl {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "学生尚未提交作业");
         }
 
+        // 更新状态为已退回，清空评分，删除成绩记录
         LocalDateTime now = DateTimeUtils.now();
         submission.setStatus(STATUS_RETURNED);
         submission.setScore(null);
@@ -355,16 +381,21 @@ public class HomeworkServiceImpl {
         return toSubmissionVO(submission, userMapper.selectById(submission.getStudentId()));
     }
 
+    /**
+     * 下载作业提交附件
+     */
     public HomeworkFileResource downloadAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId) {
         HomeworkAttachment attachment = resolveAttachmentForRead(authorization, courseId, homeworkId, submissionId, attachmentId);
         return fileResource(attachment, false);
     }
 
     /**
-     * 预览文件
+     * 在线预览作业提交附件
+     * <p>ZIP 文件不支持预览；Word 文件转换为 HTML 后返回，其他文件直接返回在线资源。</p>
      */
     public HomeworkFileResource previewAttachment(String authorization, String courseId, String homeworkId, String submissionId, String attachmentId) {
         HomeworkAttachment attachment = resolveAttachmentForRead(authorization, courseId, homeworkId, submissionId, attachmentId);
+        // 根据文件类型选择不同的预览策略
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
         if ("zip".equals(kind)) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "压缩包不支持在线预览，请下载后查看");
@@ -376,10 +407,12 @@ public class HomeworkServiceImpl {
     }
 
     /**
-     * 老师删除作业
+     * 教师删除作业
+     * <p>软删除作业活动，并级联物理删除该作业下的所有提交、附件、内容附件和成绩记录。</p>
      */
     @Transactional(rollbackFor = Exception.class)
     public SuccessVO deleteHomework(String authorization, String courseId, String homeworkId) {
+        // 鉴权、校验教师身份，软删除作业活动
         AuthUser authUser = authTokenService.parseBearerToken(authorization);
         Course course = resolveCourse(courseId);
         requireTeacher(course.getId(), authUser.getId());
@@ -397,6 +430,7 @@ public class HomeworkServiceImpl {
             throw new BusinessException(ResponseCode.NOT_FOUND, "作业不存在");
         }
 
+        // 级联删除该作业下的提交、附件、内容附件和成绩记录
         homeworkSubmissionMapper.delete(new LambdaQueryWrapper<HomeworkSubmission>()
                 .eq(HomeworkSubmission::getCourseId, course.getId())
                 .eq(HomeworkSubmission::getHomeworkId, activity.getId()));
@@ -417,13 +451,23 @@ public class HomeworkServiceImpl {
         return new SuccessVO(true);
     }
 
+    /**
+     * 下载作业内容附件
+     *
+     * @param authorization 用户认证令牌
+     */
     public HomeworkFileResource downloadContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {
         HomeworkContentAttachment attachment = resolveContentAttachmentForRead(authorization, courseId, homeworkId, attachmentId);
         return fileResource(attachment, false);
     }
 
+    /**
+     * 在线预览作业内容附件
+     * <p>ZIP 文件不支持预览；Word 文件转换为 HTML 后返回，其他文件直接返回在线资源。</p>
+     */
     public HomeworkFileResource previewContentAttachment(String authorization, String courseId, String homeworkId, String attachmentId) {
         HomeworkContentAttachment attachment = resolveContentAttachmentForRead(authorization, courseId, homeworkId, attachmentId);
+        // 根据文件类型选择不同的预览策略
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
         if ("zip".equals(kind)) {
             throw new BusinessException(ResponseCode.BAD_REQUEST, "压缩包不支持在线预览，请下载后查看");
@@ -434,6 +478,9 @@ public class HomeworkServiceImpl {
         return fileResource(attachment, true);
     }
 
+    /**
+     * 根据ID查找并校验课程是否存在且未被删除
+     */
     private Course resolveCourse(String courseId) {
         Course course = courseMapper.selectById(courseId);
         if (course == null || course.getDeleted() == null || course.getDeleted() == 1) {
@@ -442,6 +489,9 @@ public class HomeworkServiceImpl {
         return course;
     }
 
+    /**
+     * 根据课程ID和作业ID查找未删除的作业活动
+     */
     private CourseActivity resolveHomeworkActivity(String courseId, String homeworkId) {
         CourseActivity activity = courseActivityMapper.selectOne(new LambdaQueryWrapper<CourseActivity>()
                 .eq(CourseActivity::getDeleted, 0)
@@ -455,6 +505,9 @@ public class HomeworkServiceImpl {
         return activity;
     }
 
+    /**
+     * 校验用户是否为课程成员，不存在则抛出异常
+     */
     private CourseMember requireMember(String courseId, String userId) {
         CourseMember member = courseMemberMapper.selectOne(new LambdaQueryWrapper<CourseMember>()
                 .eq(CourseMember::getDeleted, 0)
@@ -467,6 +520,9 @@ public class HomeworkServiceImpl {
         return member;
     }
 
+    /**
+     * 校验用户是否为课程教师
+     */
     private void requireTeacher(String courseId, String userId) {
         CourseMember member = requireMember(courseId, userId);
         if (!ROLE_TEACHER.equals(member.getRole())) {
@@ -474,6 +530,9 @@ public class HomeworkServiceImpl {
         }
     }
 
+    /**
+     * 校验用户是否为课程学生
+     */
     private void requireStudent(String courseId, String userId) {
         CourseMember member = requireMember(courseId, userId);
         if (!ROLE_STUDENT.equals(member.getRole())) {
@@ -481,6 +540,9 @@ public class HomeworkServiceImpl {
         }
     }
 
+    /**
+     * 根据ID获取有效用户，不存在或已禁用则抛出异常
+     */
     private User getUser(String userId) {
         User user = userMapper.selectById(userId);
         if (user == null || user.getDeleted() == null || user.getDeleted() == 1) {
@@ -489,6 +551,9 @@ public class HomeworkServiceImpl {
         return user;
     }
 
+    /**
+     * 获取课程下所有学生成员，按加入时间升序排列
+     */
     private List<CourseMember> listStudentMembers(String courseId) {
         return courseMemberMapper.selectList(new LambdaQueryWrapper<CourseMember>()
                 .eq(CourseMember::getDeleted, 0)
@@ -497,6 +562,9 @@ public class HomeworkServiceImpl {
                 .orderByAsc(CourseMember::getJoinedAt));
     }
 
+    /**
+     * 获取指定作业的所有提交记录，按提交时间和更新时间降序排列
+     */
     private List<HomeworkSubmission> listStoredSubmissions(String courseId, String homeworkId) {
         return homeworkSubmissionMapper.selectList(new LambdaQueryWrapper<HomeworkSubmission>()
                 .eq(HomeworkSubmission::getCourseId, courseId)
@@ -505,7 +573,11 @@ public class HomeworkServiceImpl {
                 .orderByDesc(HomeworkSubmission::getUpdatedAt));
     }
 
+    /**
+     * 查找学生的作业提交记录，若不存在则自动创建一条草稿状态的记录
+     */
     private HomeworkSubmission findOrCreateStudentSubmission(String courseId, CourseActivity activity, User student) {
+        // 先查询是否已有提交记录，有则更新学生姓名并返回
         HomeworkSubmission submission = homeworkSubmissionMapper.selectOne(new LambdaQueryWrapper<HomeworkSubmission>()
                 .eq(HomeworkSubmission::getCourseId, courseId)
                 .eq(HomeworkSubmission::getHomeworkId, activity.getId())
@@ -518,6 +590,7 @@ public class HomeworkServiceImpl {
             return submission;
         }
 
+        // 不存在则创建新的草稿状态提交记录
         LocalDateTime now = DateTimeUtils.now();
         HomeworkSubmission created = new HomeworkSubmission();
         created.setId(UUID.randomUUID().toString());
@@ -535,6 +608,9 @@ public class HomeworkServiceImpl {
         return created;
     }
 
+    /**
+     * 构建一条未提交状态的占位提交记录，用于在详情列表中展示尚未提交的学生
+     */
     private HomeworkSubmissionVO unsubmittedRow(CourseActivity activity, CourseMember member, User student) {
         HomeworkSubmission submission = new HomeworkSubmission();
         submission.setId(activity.getId() + ":" + member.getUserId());
@@ -549,6 +625,9 @@ public class HomeworkServiceImpl {
         return HomeworkSubmissionVO.of(submission, student == null ? null : student.getAvatar(), List.of());
     }
 
+    /**
+     * 将作业提交实体转换为视图对象，包含附件列表和学生头像
+     */
     private HomeworkSubmissionVO toSubmissionVO(HomeworkSubmission submission, User student) {
         List<HomeworkAttachmentVO> attachments = homeworkAttachmentMapper.selectList(new LambdaQueryWrapper<HomeworkAttachment>()
                         .eq(HomeworkAttachment::getSubmissionId, submission.getId())
@@ -559,6 +638,10 @@ public class HomeworkServiceImpl {
         return HomeworkSubmissionVO.of(submission, student == null ? null : student.getAvatar(), attachments);
     }
 
+    /**
+     * 解析并校验作业提交附件的读取权限
+     * <p>仅教师或提交者本人有权查看附件。</p>
+     */
     private HomeworkAttachment resolveAttachmentForRead(
             String authorization,
             String courseId,
@@ -584,6 +667,10 @@ public class HomeworkServiceImpl {
         return attachment;
     }
 
+    /**
+     * 解析并校验作业内容附件的读取权限
+     * <p>仅课程成员可查看内容附件。</p>
+     */
     private HomeworkContentAttachment resolveContentAttachmentForRead(
             String authorization,
             String courseId,
@@ -603,6 +690,9 @@ public class HomeworkServiceImpl {
         return attachment;
     }
 
+    /**
+     * 将作业附件转换为文件资源，支持下载和预览两种模式
+     */
     private HomeworkFileResource fileResource(HomeworkAttachment attachment, boolean inline) {
         Path path = Path.of(attachment.getStoragePath()).toAbsolutePath().normalize();
         if (!Files.exists(path) || !Files.isRegularFile(path)) {
@@ -613,6 +703,9 @@ public class HomeworkServiceImpl {
         return new HomeworkFileResource(resource, attachment.getOriginalName(), contentType, attachment.getSizeBytes() == null ? 0L : attachment.getSizeBytes());
     }
 
+    /**
+     * 将作业内容附件转换为文件资源，支持下载和预览两种模式
+     */
     private HomeworkFileResource fileResource(HomeworkContentAttachment attachment, boolean inline) {
         Path path = Path.of(attachment.getStoragePath()).toAbsolutePath().normalize();
         if (!Files.exists(path) || !Files.isRegularFile(path)) {
@@ -623,10 +716,16 @@ public class HomeworkServiceImpl {
         return new HomeworkFileResource(resource, attachment.getOriginalName(), contentType, attachment.getSizeBytes() == null ? 0L : attachment.getSizeBytes());
     }
 
+    /**
+     * 将 Word 附件转换为 HTML 预览资源
+     */
     private HomeworkFileResource wordPreviewResource(HomeworkAttachment attachment, String kind) {
         return wordPreviewResource(attachment.getStoragePath(), attachment.getOriginalName(), kind);
     }
 
+    /**
+     * 根据存储路径读取 Word 文件并生成 HTML 预览页面
+     */
     private HomeworkFileResource wordPreviewResource(String storagePath, String originalName, String kind) {
         Path path = Path.of(storagePath).toAbsolutePath().normalize();
         if (!Files.exists(path) || !Files.isRegularFile(path)) {
@@ -655,6 +754,9 @@ public class HomeworkServiceImpl {
         return new HomeworkFileResource(new ByteArrayResource(bytes), originalName + ".html", "text/html;charset=UTF-8", bytes.length);
     }
 
+    /**
+     * 从 Word 文件中提取纯文本内容，支持 doc 和 docx 格式
+     */
     private String extractWordText(Path path, String kind) {
         try {
             if ("doc".equals(kind)) {
@@ -677,6 +779,9 @@ public class HomeworkServiceImpl {
         }
     }
 
+    /**
+     * 从 docx 文件的 XML 内容中提取纯文本（降级方案）
+     */
     private String extractDocxXmlText(Path path) {
         try (ZipInputStream zipInputStream = new ZipInputStream(Files.newInputStream(path))) {
             ZipEntry entry;
@@ -701,6 +806,9 @@ public class HomeworkServiceImpl {
         return "";
     }
 
+    /**
+     * 根据学生人数和提交记录计算作业统计数据
+     */
     private HomeworkStatsVO buildStats(long studentCount, List<HomeworkSubmission> submissions) {
         long reviewed = submissions.stream().filter(item -> STATUS_REVIEWED.equals(item.getStatus())).count();
         long submitted = submissions.stream().filter(item -> STATUS_SUBMITTED.equals(item.getStatus()) || STATUS_REVIEWED.equals(item.getStatus()) || STATUS_RETURNED.equals(item.getStatus())).count();
@@ -709,6 +817,9 @@ public class HomeworkServiceImpl {
         return new HomeworkStatsVO(studentCount, reviewed, unreviewed, unsubmitted, submitted);
     }
 
+    /**
+     * 统计课程成员总数
+     */
     private long countMembers(String courseId) {
         Long count = courseMemberMapper.selectCount(new LambdaQueryWrapper<CourseMember>()
                 .eq(CourseMember::getDeleted, 0)
@@ -716,10 +827,16 @@ public class HomeworkServiceImpl {
         return count == null ? 0 : count;
     }
 
+    /**
+     * 获取作业的满分值，若未设置则返回默认满分
+     */
     private BigDecimal homeworkTotalScore(CourseActivity activity) {
         return activity.getTotalScore() == null ? DEFAULT_TOTAL_SCORE : activity.getTotalScore();
     }
 
+    /**
+     * 构建附件存储路径，按课程/作业/提交分层组织
+     */
     private Path buildStoragePath(String courseId, String homeworkId, String submissionId, String fileName) {
         return Path.of(storageProperties.getUploadDir())
                 .toAbsolutePath()
@@ -731,10 +848,16 @@ public class HomeworkServiceImpl {
                 .normalize();
     }
 
+    /**
+     * 对文件名进行安全处理，替换非法字符为下划线
+     */
     private String sanitizeFileName(String fileName) {
         return fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
     }
 
+    /**
+     * 根据文件名和 Content-Type 判断文件类型分类
+     */
     private String fileKind(String fileName, String contentType) {
         String normalizedName = fileName == null ? "" : fileName.toLowerCase();
         String normalizedContentType = contentType == null ? "" : contentType.toLowerCase();
@@ -754,6 +877,9 @@ public class HomeworkServiceImpl {
         return "other";
     }
 
+    /**
+     * 判断文件类型是否属于允许上传的内容附件类型
+     */
     private boolean isAllowedContentAttachment(String kind) {
         return "image".equals(kind)
                 || "text".equals(kind)
@@ -763,6 +889,9 @@ public class HomeworkServiceImpl {
                 || "zip".equals(kind);
     }
 
+    /**
+     * 根据附件类型确定在线预览时的 Content-Type
+     */
     private String previewContentType(HomeworkAttachment attachment) {
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
         if ("image".equals(kind) || "text".equals(kind)) return downloadContentType(attachment);
@@ -772,10 +901,16 @@ public class HomeworkServiceImpl {
         return downloadContentType(attachment);
     }
 
+    /**
+     * 获取作业附件下载时的 Content-Type
+     */
     private String downloadContentType(HomeworkAttachment attachment) {
         return StringUtils.hasText(attachment.getContentType()) ? attachment.getContentType() : "application/octet-stream";
     }
 
+    /**
+     * 根据内容附件类型确定在线预览时的 Content-Type
+     */
     private String previewContentType(HomeworkContentAttachment attachment) {
         String kind = fileKind(attachment.getOriginalName(), attachment.getContentType());
         if ("image".equals(kind) || "text".equals(kind)) return downloadContentType(attachment);
@@ -785,10 +920,16 @@ public class HomeworkServiceImpl {
         return downloadContentType(attachment);
     }
 
+    /**
+     * 获取内容附件下载时的 Content-Type
+     */
     private String downloadContentType(HomeworkContentAttachment attachment) {
         return StringUtils.hasText(attachment.getContentType()) ? attachment.getContentType() : "application/octet-stream";
     }
 
+    /**
+     * 对字符串进行 HTML 实体转义，防止 XSS 注入
+     */
     private String escapeHtml(String value) {
         return value
                 .replace("&", "&amp;")
@@ -798,12 +939,21 @@ public class HomeworkServiceImpl {
                 .replace("'", "&#39;");
     }
 
+    /**
+     * 统计文本字数（按字符长度计算）
+     */
     private int countWords(String text) {
         String trimmed = text == null ? "" : text.trim();
         return trimmed.isEmpty() ? 0 : trimmed.length();
     }
 
+    /**
+     * 新增或更新作业成绩记录
+     * <p>查找已有成绩记录，不存在则创建新记录，存在则更新分数。</p>
+     * @param now        当前时间
+     */
     private void upsertGrade(String courseId, String homeworkId, HomeworkSubmission submission, LocalDateTime now) {
+        // 查找已有成绩记录，不存在则初始化新记录
         HomeworkGrade homeworkGrade = homeworkGradeMapper.selectOne(new LambdaQueryWrapper<HomeworkGrade>()
                 .eq(HomeworkGrade::getCourseId, courseId)
                 .eq(HomeworkGrade::getStudentId, submission.getStudentId())
@@ -820,6 +970,7 @@ public class HomeworkServiceImpl {
             homeworkGrade.sourceId = homeworkId;
             homeworkGrade.createdAt = now;
         }
+        // 更新分数并执行插入或更新
         homeworkGrade.score = submission.getScore();
         homeworkGrade.total = submission.getTotalScore();
         homeworkGrade.updatedAt = now;
@@ -830,6 +981,9 @@ public class HomeworkServiceImpl {
         }
     }
 
+    /**
+     * 删除指定学生的作业成绩记录
+     */
     private void deleteGrade(String courseId, String homeworkId, String studentId) {
         homeworkGradeMapper.delete(new LambdaQueryWrapper<HomeworkGrade>()
                 .eq(HomeworkGrade::getCourseId, courseId)

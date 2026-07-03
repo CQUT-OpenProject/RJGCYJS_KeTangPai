@@ -8,14 +8,18 @@ public record HomeworkAttachmentVO(
         String id,
         String fileName,
         String contentType,
-        Long sizeBytes,
-        String fileKind,
-        boolean previewable,
-        boolean downloadable,
+        Long sizeBytes,             // 文件大小
+        String fileKind,            // 文件类型
+        boolean previewable,        // 是否可预览 此处因为多次修改，其值已不可信
+        boolean downloadable,       // 是否可下载
         String previewUrl,
         String downloadUrl,
         LocalDateTime createdAt
 ) {
+
+    /**
+     * 将HomeworkAttachment转换为HomeworkAttachmentVO
+     */
     public static HomeworkAttachmentVO of(HomeworkAttachment attachment) {
         String fileKind = detectFileKind(attachment.getOriginalName(), attachment.getContentType());
         String baseUrl = "/courses/" + attachment.getCourseId()
@@ -37,6 +41,9 @@ public record HomeworkAttachmentVO(
         );
     }
 
+    /**
+     * 将HomeworkContentAttachment转换为HomeworkAttachmentVO
+     */
     public static HomeworkAttachmentVO ofContent(HomeworkContentAttachment attachment) {
         String fileKind = detectFileKind(attachment.getOriginalName(), attachment.getContentType());
         String baseUrl = "/courses/" + attachment.getCourseId()
@@ -57,6 +64,9 @@ public record HomeworkAttachmentVO(
         );
     }
 
+    /**
+     * 检查文件类型
+     */
     private static String detectFileKind(String fileName, String contentType) {
         String normalizedName = fileName == null ? "" : fileName.toLowerCase();
         String normalizedContentType = contentType == null ? "" : contentType.toLowerCase();

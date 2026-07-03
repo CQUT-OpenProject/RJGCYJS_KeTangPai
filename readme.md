@@ -1,5 +1,7 @@
 # 软件工程与计算Ⅱ
 
+要求借助ai工具，开发一个仿照课堂派的系统
+
 ## 已实现功能
 ### 老师端
 
@@ -61,7 +63,7 @@
 
 ## 运行
 1. 在[Back_end/src/main/resources/application.yml](Back_end/src/main/resources/application.yml)修改数据库选项
-2. 手动建立`xinke`表，将[Back_end/src/main/resources/db/schema.sql](Back_end/src/main/resources/db/schema.sql)文件运行以初始化数据库。程序不会主动初始化数据库
+2. 手动建立数据库`xinke`，将[Back_end/src/main/resources/db/schema.sql](Back_end/src/main/resources/db/schema.sql)文件运行以初始化数据库。程序不会主动初始化数据库
 3. 设置AI的 `API Key`。当前默认为 `deepseek`，但理应兼容所有 `OpenAI` 格式的AI（可选，不填写不会影响到程序除了AI部分正常运行）
 4. 运行[一键启动脚本](start.bat)
 
@@ -78,3 +80,10 @@ npm install dev
 cd ./Back_end
 mvn spring-boot:run
 ```
+
+## 当前项目存在缺陷
+1. 本人之前一直进行的 `jdk1.8` 的开发，此次后端使用 `jdk17` ，加之使用到了 AI 作为辅助，因此既使用了 `lombok` 的 `@Data` 注解，也用到了 JAVA14 的 `record` 特性，导致代码较为混乱
+2. 前端用户设置界面存在问题，用户的修改无法保存。后端根本没有预留相关的接口
+3. 前端大量使用到了AI工具，因此有些部分样式较为混乱
+4. 前端文件预览存在大量问题
+5. 前端富文本编辑框虽然实现了基础功能，但是很难用
